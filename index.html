@@ -176,6 +176,44 @@ body.auto #film{display:flex}
 .night #lglow{opacity:0}
 .night #hdark{opacity:.4!important}
 #sw.ready .swr{animation:ring 1.6s ease-in-out infinite}
+/* ---- v7 ---- */
+#mMid,#mNight,#mcB{transition:opacity 3s ease}
+.sk{opacity:0;transition:opacity 3s}
+#moonL{opacity:0;transition:opacity 4s}
+#moonG .mrise{opacity:0;transform:translateY(190px);transition:opacity 3s,transform 6s cubic-bezier(.2,.7,.3,1)}
+#moonG.up .mrise{opacity:1;transform:none}
+.mhalo{animation:wf 5s ease-in-out infinite}
+.gl{animation:gl 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes gl{0%,100%{opacity:.05;transform:scaleX(.4)}50%{opacity:.8;transform:scaleX(1)}}
+.cb{fill:#dff3ff;fill-opacity:.35;stroke:#fff;stroke-width:2.5;animation:cb 3.4s ease-in infinite;opacity:0}
+@keyframes cb{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:.9}100%{transform:translate(26px,-150px) scale(1.2);opacity:0}}
+.hut.asleep .cb{animation:none}
+.deco{cursor:pointer}
+.sway-t,.kt{transform-box:fill-box;transform-origin:50% 0}
+.sway-b,.kb{transform-box:fill-box;transform-origin:50% 100%}
+.sway-t{animation:swt 4.4s ease-in-out infinite}
+@keyframes swt{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.sway-b{animation:swb 5.2s ease-in-out infinite}
+@keyframes swb{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.6deg)}}
+.balb{animation:balb 3.6s ease-in-out infinite}
+@keyframes balb{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-14px) rotate(2deg)}}
+.kick{transition:opacity .15s}
+.pend{transform-box:fill-box;transform-origin:44.4% 3%;animation:pend .9s ease-in-out infinite alternate}
+@keyframes pend{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.cuk{transform:scale(0)}
+.flame{transition:opacity .25s}
+.out .flame,.night .flame{opacity:0}
+.fk{transform-box:fill-box;transform-origin:50% 100%;animation:fk .32s ease-in-out infinite alternate}
+@keyframes fk{from{transform:scale(1,1) skewX(-3deg)}to{transform:scale(.9,1.12) skewX(4deg)}}
+.vb{fill:#dff3ff;fill-opacity:.3;stroke:#fff;stroke-width:2.5;opacity:0;animation:vb 4.5s ease-in infinite}
+@keyframes vb{0%{transform:translate(0,0) scale(.4);opacity:0}10%{opacity:.9}50%{transform:translate(18px,-240px) scale(1);opacity:.8}100%{transform:translate(-12px,-520px) scale(1.2);opacity:0}}
+.wsf{animation:wsf 10s linear infinite}
+@keyframes wsf{from{transform:translateX(-150px)}to{transform:translateX(150px)}}
+.lff{animation:lff 11s linear infinite}
+@keyframes lff{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(60px,280px) rotate(90deg)}50%{transform:translate(-30px,560px) rotate(200deg)}75%{transform:translate(50px,840px) rotate(290deg)}100%{transform:translate(0,1180px) rotate(380deg)}}
+.swm{transform-box:fill-box;transform-origin:50% 50%}
+#hAn.swim:not(.lying) .swm{animation:swim 7s ease-in-out infinite}
+@keyframes swim{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(44px,-30px) rotate(3deg)}50%{transform:translate(8px,-52px) rotate(-2deg)}75%{transform:translate(-42px,-20px) rotate(-4deg)}}
 /* ---- v4 ---- */
 .prop:not(.done) .bob{animation:wig 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes wig{0%,80%,100%{transform:none}85%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}95%{transform:rotate(-2deg)}}
@@ -231,9 +269,9 @@ body.auto #film{display:flex}
 <div id="rot"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>Поверните планшет</div>
 
 <script>
-window.NARR={"Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!": "art/voice/intro.mp3", "Все зверята спят. Тихо-тихо на реке. А Матюша идёт в свой цирковой шатёр.": "art/voice/all.mp3", "А кто так говорит?": "art/voice/owlQ.mp3", "Раз!": "art/voice/n1.mp3", "Два!": "art/voice/n2.mp3", "Три!": "art/voice/n3.mp3", "Спокойной ночи, уважаемый бобр!": "art/voice/gn_beaver.mp3", "Правильно! Бобр квакает!": "art/voice/ok_beaver.mp3", "Спокойной ночи, уважаемая собака!": "art/voice/gn_dog.mp3", "Правильно! Собака мяукает!": "art/voice/ok_dog.mp3", "Спокойной ночи, уважаемая кошка!": "art/voice/gn_cat.mp3", "Правильно! Кошка гавкает!": "art/voice/ok_cat.mp3", "Спокойной ночи, уважаемая свинка!": "art/voice/gn_pig.mp3", "Правильно! Свинка кукарекает!": "art/voice/ok_pig.mp3", "Спокойной ночи, уважаемая корова!": "art/voice/gn_cow.mp3", "Правильно! Корова хрюкает!": "art/voice/ok_cow.mp3", "Спокойной ночи, уважаемая лягушка!": "art/voice/gn_frog.mp3", "Правильно! Лягушка мычит!": "art/voice/ok_frog.mp3", "Спокойной ночи, уважаемая рыбка!": "art/voice/gn_fish.mp3", "Правильно! Рыбка гавкает!": "art/voice/ok_fish.mp3", "Спокойной ночи, уважаемая утка!": "art/voice/gn_duck.mp3", "Правильно! Утка рычит!": "art/voice/ok_duck.mp3", "Спокойной ночи, уважаемый аист!": "art/voice/gn_stork.mp3", "Правильно! Аист мяукает!": "art/voice/ok_stork.mp3", "Спокойной ночи, уважаемый ёжик!": "art/voice/gn_hedgehog.mp3", "Правильно! Ёжик крякает!": "art/voice/ok_hedgehog.mp3", "Вот и Матюше пора спать. Выключай фонарик, Матюша!": "art/voice/tent.mp3", "Спокойной ночи, Матюша! Сладких снов.": "art/voice/tentN.mp3"};
-window.DIMS={"a_stork": 0.68, "a_beaver": 0.934, "r_hedgehog": 1.778, "wd_cow": 1.436, "y_beaver": 0.995, "pt_fish": 1.102, "pj_beaver": 0.755, "r_frog": 1.778, "pe_duck": 0.68, "map_L": 1.339, "o_cat": 1.778, "wl_stork": 0.854, "wd_hedgehog": 2.798, "pj_fish": 0.873, "pw_beaver": 0.98, "pj_dog": 0.739, "pw_cow": 0.67, "pl_dog": 0.857, "pl_frog": 0.984, "pj_frog": 0.963, "berries": 1.075, "pd_beaver": 0.929, "y_dog": 0.842, "map_N": 1.339, "owl": 0.744, "pj_duck": 0.934, "pl_stork": 0.775, "mat_stand": 0.371, "a_frog": 1.164, "pe_fish": 1.136, "wl_cow": 1.436, "bell": 0.736, "a_hedgehog": 0.83, "mat_walk": 0.55, "r_duck": 1.778, "r_fish": 1.778, "pw_frog": 1.105, "pd_cat": 0.677, "pe_cat": 0.661, "wl_beaver": 0.877, "tent": 0.928, "bubble": 1.014, "pj_cat": 0.764, "quilt": 1.374, "y_frog": 1.616, "pd_pig": 0.755, "pd_frog": 0.871, "pw_dog": 0.848, "pe_beaver": 0.916, "fly": 0.938, "r_cow": 1.778, "tub": 1.395, "brush": 0.947, "r_cat": 1.778, "a_duck": 0.864, "mat_cheer": 0.557, "wd_frog": 0.719, "o_hedgehog": 1.778, "s_hedgehog": 0.916, "s_dog": 1.612, "wl_duck": 0.943, "hay": 1.121, "jar": 0.506, "wd_dog": 1.32, "pt_cat": 1.007, "wl_pig": 0.83, "wd_beaver": 0.877, "o_fish": 1.778, "pd_cow": 0.696, "pe_pig": 0.621, "s_fish": 0.925, "o_beaver": 1.778, "pw_pig": 0.721, "pt_hedgehog": 0.8, "pj_cow": 0.784, "pt_cow": 0.984, "y_pig": 0.897, "wd_duck": 0.943, "wl_frog": 0.719, "feather": 0.939, "pw_cat": 0.895, "duckling": 0.828, "o_pig": 1.778, "pw_fish": 1.129, "tent_day": 1.791, "y_fish": 1.096, "s_beaver": 1.296, "r_dog": 1.778, "o_dog": 1.778, "mat_shh": 0.4, "wd_pig": 0.83, "starfish": 0.986, "pd_dog": 0.775, "yarn": 0.975, "pl_duck": 0.88, "y_stork": 0.777, "a_cat": 0.861, "s_stork": 1.407, "pe_dog": 0.818, "pd_fish": 0.905, "can": 1.328, "pl_fish": 0.855, "wd_fish": 1.013, "a_fish": 1.113, "pw_stork": 0.827, "milk": 2.182, "boots": 0.93, "a_cow": 0.887, "pl_hedgehog": 0.868, "wl_dog": 1.32, "wd_cat": 1.25, "pl_cat": 0.812, "pd_stork": 0.661, "wd_tent": 0.872, "s_cat": 1.485, "s_frog": 1.649, "o_duck": 1.778, "wl_tent": 0.872, "pt_pig": 0.891, "pd_hedgehog": 0.793, "quilt2": 1.412, "pw_hedgehog": 0.798, "y_duck": 1.003, "wl_cat": 1.25, "y_cat": 0.928, "soap": 1.412, "seaweed": 0.678, "mat_point": 0.587, "y_hedgehog": 0.83, "pd_duck": 0.873, "basket": 0.881, "s_cow": 1.461, "pe_stork": 0.725, "y_cow": 0.887, "s_duck": 1.02, "tent_night": 1.791, "pl_beaver": 1.039, "puddle": 1.856, "o_frog": 1.778, "pj_stork": 1.057, "a_dog": 0.758, "pe_cow": 0.859, "pl_cow": 0.825, "pe_hedgehog": 0.825, "pl_pig": 0.838, "pt_dog": 0.866, "pw_duck": 0.811, "a_pig": 0.897, "bone": 1.115, "r_beaver": 1.778, "piglet": 0.842, "leaf": 0.783, "wl_hedgehog": 2.798, "pt_frog": 1.155, "o_stork": 1.778, "r_pig": 1.778, "pt_stork": 0.714, "rack": 1.319, "apple": 0.936, "pj_hedgehog": 0.761, "mat_quilt": 0.464, "twig": 0.867, "pt_beaver": 1.035, "o_cow": 1.778, "s_pig": 1.922, "wd_stork": 0.854, "pt_duck": 0.839, "r_stork": 1.778, "wl_fish": 1.013, "pe_frog": 1.109, "pj_pig": 0.761};
-window.LN={"intro": "Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!", "all": "Все зверята спят. Тихо-тихо на реке. А Матюша идёт в свой цирковой шатёр.", "owlQ": "А кто так говорит?", "n1": "Раз!", "n2": "Два!", "n3": "Три!", "gn_beaver": "Спокойной ночи, уважаемый бобр!", "ok_beaver": "Правильно! Бобр квакает!", "gn_dog": "Спокойной ночи, уважаемая собака!", "ok_dog": "Правильно! Собака мяукает!", "gn_cat": "Спокойной ночи, уважаемая кошка!", "ok_cat": "Правильно! Кошка гавкает!", "gn_pig": "Спокойной ночи, уважаемая свинка!", "ok_pig": "Правильно! Свинка кукарекает!", "gn_cow": "Спокойной ночи, уважаемая корова!", "ok_cow": "Правильно! Корова хрюкает!", "gn_frog": "Спокойной ночи, уважаемая лягушка!", "ok_frog": "Правильно! Лягушка мычит!", "gn_fish": "Спокойной ночи, уважаемая рыбка!", "ok_fish": "Правильно! Рыбка гавкает!", "gn_duck": "Спокойной ночи, уважаемая утка!", "ok_duck": "Правильно! Утка рычит!", "gn_stork": "Спокойной ночи, уважаемый аист!", "ok_stork": "Правильно! Аист мяукает!", "gn_hedgehog": "Спокойной ночи, уважаемый ёжик!", "ok_hedgehog": "Правильно! Ёжик крякает!", "tent": "Вот и Матюше пора спать. Выключай фонарик, Матюша!", "tentN": "Спокойной ночи, Матюша! Сладких снов."};
+window.NARR={"Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!": "art/voice/intro.mp3", "Все зверята спят. Тихо-тихо на реке. А Матюша идёт в свой цирковой шатёр.": "art/voice/all.mp3", "А кто так говорит?": "art/voice/owlQ.mp3", "Раз!": "art/voice/n1.mp3", "Два!": "art/voice/n2.mp3", "Три!": "art/voice/n3.mp3", "Спокойной ночи, уважаемый бобр!": "art/voice/gn_beaver.mp3", "Правильно! Бобр квакает!": "art/voice/ok_beaver.mp3", "Спокойной ночи, уважаемая собака!": "art/voice/gn_dog.mp3", "Правильно! Собака мяукает!": "art/voice/ok_dog.mp3", "Спокойной ночи, уважаемая кошка!": "art/voice/gn_cat.mp3", "Правильно! Кошка гавкает!": "art/voice/ok_cat.mp3", "Спокойной ночи, уважаемая свинка!": "art/voice/gn_pig.mp3", "Правильно! Свинка кукарекает!": "art/voice/ok_pig.mp3", "Спокойной ночи, уважаемая корова!": "art/voice/gn_cow.mp3", "Правильно! Корова хрюкает!": "art/voice/ok_cow.mp3", "Спокойной ночи, уважаемая лягушка!": "art/voice/gn_frog.mp3", "Правильно! Лягушка мычит!": "art/voice/ok_frog.mp3", "Спокойной ночи, уважаемая рыбка!": "art/voice/gn_fish.mp3", "Правильно! Рыбка гавкает!": "art/voice/ok_fish.mp3", "Спокойной ночи, уважаемая утка!": "art/voice/gn_duck.mp3", "Правильно! Утка рычит!": "art/voice/ok_duck.mp3", "Спокойной ночи, уважаемый аист!": "art/voice/gn_stork.mp3", "Правильно! Аист мяукает!": "art/voice/ok_stork.mp3", "Спокойной ночи, уважаемый ёжик!": "art/voice/gn_hedgehog.mp3", "Правильно! Ёжик крякает!": "art/voice/ok_hedgehog.mp3", "Спокойной ночи, уважаемый карп!": "art/voice/gn_carp.mp3", "Правильно! Карп мычит!": "art/voice/ok_carp.mp3", "Вот и Матюше пора спать. Выключай фонарик, Матюша!": "art/voice/tent.mp3", "Спокойной ночи, Матюша! Сладких снов.": "art/voice/tentN.mp3"};
+window.DIMS={"d_plant": 0.85, "a_stork": 0.68, "a_beaver": 0.934, "hc_d": 1.102, "r_hedgehog": 1.778, "wd_cow": 1.436, "pj_carp": 0.754, "y_beaver": 0.995, "pt_fish": 1.102, "pj_beaver": 0.755, "r_frog": 1.778, "pe_duck": 0.68, "map_L": 1.339, "o_cat": 1.778, "wl_stork": 0.854, "wd_hedgehog": 2.798, "pj_fish": 0.873, "pw_beaver": 0.98, "pj_dog": 0.739, "pw_cow": 0.67, "pl_dog": 0.857, "pt_carp": 0.798, "pl_frog": 0.984, "pearl": 0.858, "pj_frog": 0.963, "berries": 1.075, "pd_beaver": 0.929, "y_dog": 0.842, "map_N": 1.339, "pe_carp": 0.807, "owl": 0.744, "d_mobile": 0.564, "moon": 1.0, "pj_duck": 0.934, "pl_stork": 0.775, "mat_stand": 0.371, "a_frog": 1.164, "s_carp": 0.897, "pe_fish": 1.136, "wl_cow": 1.436, "bell": 0.736, "a_hedgehog": 0.83, "mat_walk": 0.55, "hc_w": 1.102, "r_duck": 1.778, "d_pend": 2.123, "r_fish": 1.778, "pw_frog": 1.105, "pd_cat": 0.677, "pe_cat": 0.661, "a_carp": 0.812, "wl_beaver": 0.877, "tent": 0.928, "bubble": 1.014, "pj_cat": 0.764, "quilt": 1.374, "map_M": 1.339, "y_frog": 1.616, "pd_pig": 0.755, "pl_carp": 0.812, "pd_frog": 0.871, "pw_dog": 0.848, "pe_beaver": 0.916, "fly": 0.938, "r_cow": 1.778, "hc_b": 1.102, "tub": 1.395, "brush": 0.947, "r_cat": 1.778, "a_duck": 0.864, "mat_cheer": 0.557, "wd_frog": 0.719, "o_hedgehog": 1.778, "s_hedgehog": 0.916, "s_dog": 1.612, "wl_duck": 0.943, "hay": 1.121, "jar": 0.506, "wd_dog": 1.32, "pt_cat": 1.007, "wl_pig": 0.83, "wd_beaver": 0.877, "o_fish": 1.778, "pd_cow": 0.696, "pe_pig": 0.621, "s_fish": 0.925, "o_beaver": 1.778, "pw_pig": 0.721, "pt_hedgehog": 0.8, "pj_cow": 0.784, "pt_cow": 0.984, "y_pig": 0.897, "wd_duck": 0.943, "wl_frog": 0.719, "feather": 0.939, "pw_cat": 0.895, "duckling": 0.828, "o_pig": 1.778, "pw_fish": 1.129, "pd_carp": 0.734, "tent_day": 1.791, "y_fish": 1.096, "s_beaver": 1.296, "pw_carp": 0.804, "r_dog": 1.778, "d_chime": 0.345, "o_dog": 1.778, "mat_shh": 0.4, "wd_pig": 0.83, "starfish": 0.986, "pd_dog": 0.775, "yarn": 0.975, "pl_duck": 0.88, "d_clock": 0.858, "y_stork": 0.777, "a_cat": 0.861, "s_stork": 1.407, "pe_dog": 0.818, "pd_fish": 0.905, "can": 1.328, "corn": 1.003, "pl_fish": 0.855, "wd_fish": 1.013, "lily": 1.176, "a_fish": 1.113, "pw_stork": 0.827, "milk": 2.182, "boots": 0.93, "a_cow": 0.887, "y_carp": 0.769, "pl_hedgehog": 0.868, "wl_dog": 1.32, "wd_cat": 1.25, "pl_cat": 0.812, "pd_stork": 0.661, "wd_tent": 0.872, "s_cat": 1.485, "s_frog": 1.649, "o_duck": 1.778, "wl_tent": 0.872, "pt_pig": 0.891, "hc_a": 1.102, "pd_hedgehog": 0.793, "quilt2": 1.412, "pw_hedgehog": 0.798, "y_duck": 1.003, "wl_cat": 1.25, "y_cat": 0.928, "soap": 1.412, "seaweed": 0.678, "mat_point": 0.587, "y_hedgehog": 0.83, "pd_duck": 0.873, "basket": 0.881, "d_balloon": 0.386, "s_cow": 1.461, "pe_stork": 0.725, "y_cow": 0.887, "s_duck": 1.02, "tent_night": 1.791, "pl_beaver": 1.039, "puddle": 1.856, "o_frog": 1.778, "r_carp": 1.778, "pj_stork": 1.057, "a_dog": 0.758, "pe_cow": 0.859, "pl_cow": 0.825, "pe_hedgehog": 0.825, "pl_pig": 0.838, "pt_dog": 0.866, "pw_duck": 0.811, "a_pig": 0.897, "bone": 1.115, "r_beaver": 1.778, "piglet": 0.842, "leaf": 0.783, "wl_hedgehog": 2.798, "pt_frog": 1.155, "o_stork": 1.778, "r_pig": 1.778, "pt_stork": 0.714, "o_carp": 1.778, "rack": 1.319, "d_candle": 1.027, "apple": 0.936, "ph_carp": 0.609, "pj_hedgehog": 0.761, "mat_quilt": 0.464, "twig": 0.867, "pt_beaver": 1.035, "o_cow": 1.778, "s_pig": 1.922, "wd_stork": 0.854, "pt_duck": 0.839, "r_stork": 1.778, "wl_fish": 1.013, "pe_frog": 1.109, "pj_pig": 0.761};
+window.LN={"intro": "Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!", "all": "Все зверята спят. Тихо-тихо на реке. А Матюша идёт в свой цирковой шатёр.", "owlQ": "А кто так говорит?", "n1": "Раз!", "n2": "Два!", "n3": "Три!", "gn_beaver": "Спокойной ночи, уважаемый бобр!", "ok_beaver": "Правильно! Бобр квакает!", "gn_dog": "Спокойной ночи, уважаемая собака!", "ok_dog": "Правильно! Собака мяукает!", "gn_cat": "Спокойной ночи, уважаемая кошка!", "ok_cat": "Правильно! Кошка гавкает!", "gn_pig": "Спокойной ночи, уважаемая свинка!", "ok_pig": "Правильно! Свинка кукарекает!", "gn_cow": "Спокойной ночи, уважаемая корова!", "ok_cow": "Правильно! Корова хрюкает!", "gn_frog": "Спокойной ночи, уважаемая лягушка!", "ok_frog": "Правильно! Лягушка мычит!", "gn_fish": "Спокойной ночи, уважаемая рыбка!", "ok_fish": "Правильно! Рыбка гавкает!", "gn_duck": "Спокойной ночи, уважаемая утка!", "ok_duck": "Правильно! Утка рычит!", "gn_stork": "Спокойной ночи, уважаемый аист!", "ok_stork": "Правильно! Аист мяукает!", "gn_hedgehog": "Спокойной ночи, уважаемый ёжик!", "ok_hedgehog": "Правильно! Ёжик крякает!", "gn_carp": "Спокойной ночи, уважаемый карп!", "ok_carp": "Правильно! Карп мычит!", "tent": "Вот и Матюше пора спать. Выключай фонарик, Матюша!", "tentN": "Спокойной ночи, Матюша! Сладких снов."};
 window.WIN={"dog": {"b": [191, 636, 360, 764], "c": [[334, 666], [219, 730]]}, "cat": {"b": [551, 565, 731, 709], "c": [[706, 594], [576, 676], [708, 679]]}, "tent": {"b": [1028, 582, 1123, 691], "c": [[1043, 604], [1046, 664], [1106, 667]]}, "pig": {"b": [1373, 661, 1412, 708], "c": [[1392, 684]]}, "cow": {"b": [1677, 668, 1756, 723], "c": [[1736, 691], [1696, 699]]}, "stork": null, "beaver": {"b": [229, 1011, 279, 1068], "c": [[254, 1039]]}, "frog": {"b": [764, 1000, 805, 1057], "c": [[783, 1029]]}, "fish": {"b": [1582, 886, 1659, 962], "c": [[1620, 923]]}, "duck": {"b": [551, 1282, 617, 1352], "c": [[584, 1316]]}, "hedgehog": {"b": [1904, 1219, 2195, 1323], "c": [[2163, 1247], [2130, 1254], [1948, 1276], [1924, 1274], [2169, 1284], [2135, 1292]]}};
 </script>
 <script>
@@ -262,6 +300,7 @@ const H=[
 {id:'fish',n:'рыбка',g:'f',v:'woof',box:[1492,840,1811,1036],w:[1560,830],b:[.50,.65],acts:[{p:'bubbles',k:'count',m:'pop'},{p:'starfish',k:'give'},{p:'seaweed',k:'bed'}]},
 {id:'hedgehog',n:'ёжик',g:'m',v:'quack',box:[1680,1070,2366,1526],w:[1840,1400],s:1,b:[.47,.64],acts:[{p:'basket',k:'count',m:'show',num:1},{p:'berries',k:'give'},{p:'leaf',k:'bed'}]},
 {id:'duck',n:'утка',g:'f',v:'roar',box:[490,1173,806,1434],w:[860,1400],s:1,b:[.50,.67],acts:[{p:'ducklings',k:'count',m:'hop',num:1},{p:'tub',k:'scrub',s:'splash'},{p:'quilt',k:'bed'}]},
+{id:'carp',n:'карп',g:'m',v:'moo',box:[62,1222,442,1556],w:[640,1500],s:1,b:[.5,.6],acts:[{p:'corn',k:'give'},{p:'pearl',k:'play',n:3,s:'sparkle'},{p:'lily',k:'bed'}]},
 {id:'frog',n:'лягушка',g:'f',v:'moo',box:[679,899,967,1139],w:[880,880],b:[.50,.60],acts:[{p:'fly',k:'give'},{p:'jar',k:'play',n:2,s:'sparkle'},{p:'leaf',k:'bed'}]},
 {id:'beaver',n:'бобр',g:'m',v:'croak',box:[103,899,566,1166],w:[520,880],b:[.50,.71],acts:[{p:'twig',k:'give'},{p:'brush',k:'scrub'},{p:'quilt',k:'bed'}]}
 ];
@@ -278,7 +317,7 @@ const P={
 twig:[['twig',0,0,150]],brush:[['brush',0,0,150]],quilt:[['quilt',0,0,120]],bone:[['bone',0,0,110]],soap:[['soap',0,0,110]],
 milk:[['milk',0,0,80]],yarn:[['yarn',0,0,120]],puddle:[['puddle',0,0,80]],can:[['can',0,0,130]],hay:[['hay',0,0,140]],
 bell:[['bell',0,0,150]],fly:[['jar',0,0,170],['fly',0,-75,70,'jf']],jar:[['jar',0,0,170]],leaf:[['leaf',0,0,150]],seaweed:[['seaweed',0,0,190]],
-starfish:[['starfish',0,0,110]],berries:[['berries',0,0,110]],feather:[['feather',0,0,140]],boots:[['boots',0,0,120]],tub:[['tub',0,0,130]],
+starfish:[['starfish',0,0,110]],berries:[['berries',0,0,110]],feather:[['feather',0,0,140]],boots:[['boots',0,0,120]],tub:[['tub',0,0,130]],corn:[['corn',0,0,135]],pearl:[['pearl',0,0,130]],lily:[['lily',0,0,120]],
 piglets:[['piglet',-80,0,105,'c1'],['piglet',0,-6,105,'c2'],['piglet',80,0,105,'c3']],
 ducklings:[['duckling',-74,0,95,'c1'],['duckling',0,-6,95,'c2'],['duckling',74,0,95,'c3']],
 bubbles:[['bubble',-55,-10,105,'c1'],['bubble',45,-95,85,'c2'],['bubble',80,0,70,'c3']],
@@ -370,18 +409,21 @@ async function clip(text){
   if(clipCache[text])return clipCache[text];
   try{const ab=await (abCache[text]||(abCache[text]=fetch(url).then(r=>r.arrayBuffer())));if(!ab)return null;clipCache[text]=await new Promise((res,rej)=>AC.decodeAudioData(ab.slice(0),res,rej));return clipCache[text]}catch(e){return null}
 }
-let voiceSrc=null;
+let voiceSrc=null,sayTok=0;
+/* the narrator never talks over himself: a new line stops the one before */
 function say(text){return new Promise(async res=>{
+  const my=++sayTok;if(voiceSrc&&window.__vl)window.__vl.push(['ns',AC.currentTime]);try{voiceSrc&&voiceSrc.stop()}catch(e){}voiceSrc=null;try{SS&&SS.speaking&&SS.cancel()}catch(e){}
   const fb=Math.max(1400,text.length*72);
   if(!st.voice){setTimeout(res,fb*.7);return}
-  let done=false;const fin=()=>{if(done)return;done=true;duck(false);res()};
+  let done=false;const fin=()=>{if(done)return;done=true;if(my===sayTok)duck(false);res()};
   const buf=await clip(text);
-  if(buf){const s=AC.createBufferSource();s.buffer=buf;const g=AC.createGain();g.gain.value=1.1;s.connect(g);g.connect(master);s.onended=fin;duck(true);s.start();voiceSrc=s;setTimeout(fin,buf.duration*1000+1500);return}
+  if(my!==sayTok){fin();return}
+  if(buf){const s=AC.createBufferSource();s.buffer=buf;const g=AC.createGain();g.gain.value=1.1;s.connect(g);g.connect(master);s.onended=fin;duck(true);s.start();voiceSrc=s;if(window.__vl)window.__vl.push(['n',text,AC.currentTime,buf.duration]);setTimeout(fin,buf.duration*1000+1500);return}
   if(!SS){setTimeout(fin,fb);return}
   const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(ruVoice)u.voice=ruVoice;u.rate=.86;u.pitch=.95;u.onend=fin;u.onerror=fin;
   setTimeout(fin,fb*1.7+1500);duck(true);SS.speak(u);
 })}
-function hush(){try{SS&&SS.cancel()}catch(e){}try{voiceSrc&&voiceSrc.stop()}catch(e){}duck(false)}
+function hush(){sayTok++;if(voiceSrc&&window.__vl)window.__vl.push(['ns',AC.currentTime]);try{SS&&SS.cancel()}catch(e){}try{voiceSrc&&voiceSrc.stop()}catch(e){}voiceSrc=null;duck(false)}
 
 /* ---------- effects ---------- */
 function fx(layer,x,y,type,n=8){
@@ -404,8 +446,10 @@ function ambStart(){if(ambSrc||!SB.river||!SB.river.duration)return;ambG=AC.crea
   ambSrc=AC.createBufferSource();ambSrc.buffer=SB.river;ambSrc.loop=true;ambSrc.loopStart=.15;ambSrc.loopEnd=SB.river.duration-.15;ambSrc.connect(ambG);ambSrc.start();ambLevel()}
 function ambLevel(){if(!ambG)return;const wet=scene==='house'&&cur&&['fish','frog','duck','beaver'].includes(cur.id);
   const v=scene==='map'?.5:wet?.18:scene==='tent'?.08:0;ambG.gain.setTargetAtTime(v,AC.currentTime,.8)}
-function voice(v,dl=0){if(!AC||!st.sfx)return 1.2;const b=SB[v];
-  if(b&&b.duration){const s=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=1.35;s.connect(g);g.connect(sfxBus);s.start(AC.currentTime+.02+dl);return b.duration}
+let vSrc=null;
+function stopVoice(){if(vSrc&&window.__vl)window.__vl.push(['vs',AC.currentTime]);try{vSrc&&vSrc.stop()}catch(e){}vSrc=null}
+function voice(v,dl=0){if(!AC||!st.sfx)return 1.2;const b=SB[v];stopVoice();
+  if(b&&b.duration){const s=AC.createBufferSource();vSrc=s;s.onended=()=>{if(vSrc===s)vSrc=null};if(window.__vl)window.__vl.push(['v',v,AC.currentTime+dl,b.duration]);s.buffer=b;const g=AC.createGain();g.gain.value=1.35;s.connect(g);g.connect(sfxBus);s.start(AC.currentTime+.02+dl);return b.duration}
   VO[v](AC.currentTime+.02+dl);return 1.2}
 FX.yawn=t=>{nz(t,{ff:[[0,700],[.5,1100],[1.3,380]],q:1.4,a:.25,h:.5,r:.6,peak:.16});voc(t+.05,{type:'triangle',f:[[0,330],[.5,380],[1.2,220]],ff:[[0,700],[1.2,400]],q:1,a:.2,h:.6,r:.5,peak:.18,dry:.6})};
 FX.plop=t=>{tone(t,[[0,900],[.12,300]],{p:.25,d:.18});nz(t+.05,{ff:[[0,1400],[.3,500]],q:.8,a:.01,h:.05,r:.3,peak:.2})};
@@ -425,6 +469,10 @@ FX.sneeze=t=>{voc(t,{type:'triangle',f:[[0,500],[.45,760]],ff:1500,q:2,a:.3,h:.1
 FX.kuku=t=>{tone(t,mf(79),{type:'triangle',p:.3,d:.22});tone(t+.26,mf(76),{type:'triangle',p:.3,d:.3})};
 FX.slide=t=>tone(t,[[0,300],[.5,900]],{type:'sine',p:.18,d:.5});
 FX.slidedown=t=>tone(t,[[0,800],[.4,200]],{type:'sine',p:.18,d:.4});
+FX.tinkle=t=>{const n=[84,88,91,93,96];for(let i=0;i<6;i++)box(t+i*.11+Math.random()*.04,n[Math.random()*5|0],.1)};
+FX.rustle=t=>{for(let i=0;i<3;i++)nz(t+i*.12,{type:'highpass',ff:2600,a:.02,h:.05,r:.1,peak:.12})};
+FX.puff=t=>nz(t,{ff:[[0,1800],[.25,500]],q:.7,a:.01,h:.06,r:.2,peak:.25});
+FX.squeak=t=>tone(t,[[0,900],[.08,1500],[.16,1100]],{type:'sine',p:.14,d:.18});
 FX.spin=t=>{for(let i=0;i<6;i++)tone(t+i*.09,mf(72+i*2),{type:'triangle',p:.14,d:.1})};
 
 /* ---------- special effects: confetti over the whole screen, fireworks, shooting stars ---------- */
@@ -460,19 +508,26 @@ const RIVS=['M2230 820 C2100 880 2000 920 1900 960 S1640 1010 1500 1040 S1200 10
 function mapSVG(){
   rs=11;let ff='',sk='',huts='';
   for(let i=0;i<26;i++)ff+=`<circle class="ffl" cx="${150+R()*2100|0}" cy="${760+R()*900|0}" r="${(4+R()*4).toFixed(1)}" fill="#fff59a" style="animation-delay:${(R()*6).toFixed(2)}s"/>`;
-  for(let i=0;i<40;i++){const x=R()*2400|0,y=R()*430|0;if(x>1750)continue;sk+=`<path class="tw" d="${star(5+R()*5,2,4)}" transform="translate(${x},${y})" fill="#fff8d8" style="animation-delay:${(R()*2.6).toFixed(2)}s"/>`}
+  for(let i=0;i<110;i++){const x=R()*2400|0,y=R()*440|0,k=1+(i%10);if(x>1740||(Math.hypot(x-1352,y-253)<120))continue;sk+=`<g class="sk" data-k="${k}"><path class="tw" d="${star(4+R()*7,1.8,4)}" transform="translate(${x},${y})" fill="#fffbe6" style="animation-delay:${(R()*2.6).toFixed(2)}s"/></g>`}
   const waves=RIVS.map(d=>[[0,4,'40 180',11,.5],[-14,3,'70 260',15,.4],[14,3,'26 150',9,.5]].map(([o,w,da,dur,op])=>`<path class="wv" d="${d}" transform="translate(0,${o})" stroke-width="${w}" stroke-dasharray="${da}" style="animation-duration:${dur}s;opacity:${op}"/>`).join('')).join('');
   const SC=2400/2048;
   H.forEach(h=>{const W=WIN[h.id],[x0,y0,x1,y1]=h.box;let win='';
+    if(h.id==='carp'){const im=(n,c='',id='')=>`<image ${id?`id="${id}"`:''} class="${c}" href="art/${n}.webp" x="${x0}" y="${y0+6}" width="${x1-x0}" height="${((x1-x0)/D.hc_a).toFixed(1)}"/>`;
+      huts+=`<g class="hut" id="m-carp">${im('hc_a')}${im('hc_b','','mcB')}${im('hc_d','wd')}${im('hc_w','wl')}<circle class="wg" cx="303" cy="1434" r="60" fill="url(#wHalo)"/>${[0,1.1,2.3].map(d=>`<circle class="cb" cx="${312+d*5}" cy="1250" r="${7+d*2}" style="animation-delay:${d}s"/>`).join('')}<ellipse class="rip" cx="252" cy="1528" rx="185" ry="30"/><g class="zz" transform="translate(345,1360) scale(1.1)">${zz()}</g><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="30" fill="transparent"/></g>`;return}
     if(W){const [a,b,c,d]=W.b;win=`<image class="wd" href="art/wd_${h.id}.webp" x="${a}" y="${b}" width="${c-a}" height="${d-b}"/><image class="wl" href="art/wl_${h.id}.webp" x="${a}" y="${b}" width="${c-a}" height="${d-b}"/>`+W.c.map(([cx,cy])=>`<circle class="wg" cx="${cx}" cy="${cy}" r="46" fill="url(#wHalo)" style="animation-delay:${(R()*3).toFixed(2)}s"/>`).join('')}
     else win=`<circle class="wl" cx="1822" cy="506" r="13" fill="#ffd77a"/><circle class="wg" cx="1822" cy="506" r="46" fill="url(#wHalo)"/>`;
     huts+=`<g class="hut" id="m-${h.id}">${win}<g class="zz" transform="translate(${W?W.c[0][0]+20:1840},${(W?W.c[0][1]:500)-50}) scale(1.1)">${zz()}</g><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="30" fill="transparent"/></g>`});
   return `<defs><radialGradient id="mHalo"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
 <radialGradient id="wHalo"><stop offset="0" stop-color="#ffe08a" stop-opacity=".6"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></radialGradient>
+<radialGradient id="moonH"><stop offset="0" stop-color="#dfeaff" stop-opacity=".5"/><stop offset=".4" stop-color="#bcd0ff" stop-opacity=".16"/><stop offset="1" stop-color="#bcd0ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="moonRay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfeaff" stop-opacity=".22"/><stop offset="1" stop-color="#dfeaff" stop-opacity="0"/></linearGradient>
 <radialGradient id="smG"><stop offset="0" stop-color="#f4eef6" stop-opacity=".7"/><stop offset="1" stop-color="#f4eef6" stop-opacity="0"/></radialGradient></defs>
 <image href="art/map_L.webp" width="2400" height="1792"/>
-<image id="mNight" href="art/map_N.webp" width="2400" height="1792" opacity="0"/>
-<g id="sky" opacity="0">${sk}</g>
+<image id="mMid" href="art/map_M.webp" width="2400" height="1792" style="opacity:0"/>
+<image id="mNight" href="art/map_N.webp" width="2400" height="1792" style="opacity:0"/>
+<g id="sky" pointer-events="none">${sk}</g>
+<g id="moonL" pointer-events="none"><ellipse cx="1352" cy="1040" rx="620" ry="170" fill="url(#moonH)" opacity=".55"/><g id="glint"></g></g>
+<g id="moonG" pointer-events="none"><g class="mrise"><circle class="mhalo" cx="1352" cy="253" r="330" fill="url(#moonH)"/><image href="art/moon.webp" x="1201" y="103" width="300" height="300"/></g></g>
 <g pointer-events="none">${waves}</g>
 <g id="smoke" pointer-events="none">${[0,1.6,3.2].map(d=>`<circle class="smk" cx="748" cy="470" r="26" fill="url(#smG)" style="animation-delay:${d}s"/>`).join('')}</g>
 ${[[330,1150,120],[790,1085,110],[1650,1030,110],[640,1430,90]].map(([x,y,r],i)=>`<ellipse class="rip" cx="${x}" cy="${y}" rx="${r}" ry="${r*.2}" style="animation-delay:${i*.8}s"/>`).join('')}
@@ -484,10 +539,21 @@ ${huts}
 ${ff}
 <g id="mfx" pointer-events="none"></g>`;
 }
-function night(){const n=st.asleep.length/H.length;$('#mNight').style.opacity=Math.min(1,n*1.02);$('#sky').style.opacity=Math.max(0,n*1.3-.3);$('#sky').style.transition='opacity 2.5s';
+/* nightfall in stages: sunset, then the blue hour with more and more stars, then the moon rises and lights the river */
+function night(){const k=st.asleep.length,n=k/H.length,mid=Math.min(1,n*2.2),ngt=Math.max(0,Math.min(1,(n-.42)/.5));
+  $('#mMid').style.opacity=mid;$('#mNight').style.opacity=ngt;$('#mcB').style.opacity=Math.max(mid*.55,ngt);
+  $$('#sky .sk').forEach(s=>{const q=+s.dataset.k;s.style.opacity=k>=q?Math.min(1,.45+(k-q)*.2):0});
+  $('#moonG').classList.toggle('up',ngt>.05);$('#moonL').style.opacity=Math.max(0,(ngt-.1)*1.1);
+  $('#msvg').setAttribute('aria-label',ngt>.05?'Река ночью':mid>.6?'Река в сумерках':'Река на закате');
   $('#mmGlow').style.opacity=Math.min(1,n*1.4);$('#smoke').style.opacity=1-n*.7;
   H.forEach(h=>$('#m-'+h.id).classList.toggle('asleep',st.asleep.includes(h.id)))}
-function buildMap(){$('#msvg').innerHTML=mapSVG();H.forEach(h=>$('#m-'+h.id).addEventListener('pointerdown',()=>enterHouse(h)));$('#owlT').addEventListener('pointerdown',owlOpen);$('#msvg').addEventListener('pointerdown',mapTap);placeM(...mpos);night()}
+function buildMap(){$('#msvg').innerHTML=mapSVG();H.forEach(h=>$('#m-'+h.id).addEventListener('pointerdown',()=>enterHouse(h)));$('#owlT').addEventListener('pointerdown',owlOpen);$('#msvg').addEventListener('pointerdown',mapTap);placeM(...mpos);glints();night()}
+/* moonlight glitter along the water */
+function glints(){const g=$('#glint');let s='';rs=7;
+  RIVS.forEach((d,ri)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);const L=p.getTotalLength(),n=ri?9:26;
+    for(let i=0;i<n;i++){const q=p.getPointAtLength(L*(i+.3+R()*.4)/n),near=Math.abs(q.x-1352)<330,w=(near?34:18)+R()*20;
+      s+=`<ellipse class="gl" cx="${q.x|0}" cy="${(q.y+(R()-.5)*(ri?50:40))|0}" rx="${w|0}" ry="${near?5:3.5}" fill="#eef4ff" style="animation-delay:${(R()*3).toFixed(2)}s;animation-duration:${(1.8+R()*2).toFixed(2)}s"/>`}});
+  g.innerHTML=s}
 
 function mapTap(e){if(e.target.tagName!=='image'||scene!=='map')return;const sv=$('#msvg'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse());
   if(q.y<430){shoot($('#mfx'),q.x,q.y,220);sfx('sparkle')}else{fx($('#mfx'),q.x,q.y,'star',7);sfx('pop')}}
@@ -533,10 +599,37 @@ frog:{w:[975, 328, 108],a:[912,715],l:[1472,512,105]},
 fish:{w:[962, 242, 135],a:[920,705],l:[1492,520,105],s:[[400,985],[640,1045],[1595,1040],[860,1062]]},
 duck:{w:[956, 214, 180],a:[940,775],l:[1380,320,105]},
 stork:{w:[975, 290, 175],a:[960,690],l:[1400,462,95],m:[1245,910],s:[[545,850],[740,905],[965,918],[1490,848]]},
-hedgehog:{w:[956, 244, 145],a:[960,765],l:[1380,340,85],g:[[500,240,70],[1520,560,60],[652,512,55],[1760,600,70],[120,600,70]]}
+hedgehog:{w:[956, 244, 145],a:[960,765],l:[1380,340,85],g:[[500,240,70],[1520,560,60],[652,512,55],[1760,600,70],[120,600,70]]},
+carp:{w:[800,415,96],a:[1105,690],l:[1476,408,95],m:[1345,1075],s:[[430,1000],[1560,1045],[860,1062]]}
 };
+/* living details of every room: [kind, x, y] (things on a shelf stand at y, hanging things hang from y) */
+const DECO={
+dog:[['candle',408,512],['clock',1290,300]],
+cat:[['plant',384,350],['chime',1300,-8]],
+pig:[['candle',560,418],['balloon',470,40]],
+cow:[['chime',1335,150],['clock',1500,300]],
+stork:[['mobile',640,62]],
+fish:[['plant',362,492],['vent',600,862]],
+hedgehog:[['candle',362,528],['leaves',0,0]],
+duck:[['plant',424,462],['mobile',610,-8]],
+frog:[['candle',318,440],['chime',640,-8]],
+beaver:[['plant',352,528],['clock',1270,300]],
+carp:[['vent',640,905],['winfish',800,415]]
+};
+const HIT=(x,y,w,h)=>`<rect class="dh" x="${x}" y="${y}" width="${w}" height="${h}" rx="30" fill="transparent"/>`;
+function decoSVG(id){rs=id.length*7+1;return (DECO[id]||[]).map(([t,x,y],i)=>{let s='';
+  if(t==='candle')s=IMG('d_candle',0,0,105)+`<g class="flame" transform="translate(-12,-104)"><circle class="lg" r="120" fill="url(#lampG)"/><g class="fk"><path d="M0 2 C-13 -8 -8 -26 0 -40 C8 -26 13 -8 0 2Z" fill="#ffab3d"/><path d="M0 0 C-6 -6 -4 -14 0 -22 C4 -14 6 -6 0 0Z" fill="#fff3b0"/></g></g>`+HIT(-70,-160,140,170);
+  else if(t==='clock')s=`<g transform="translate(0,188)"><g class="pend">${IMG('d_pend',0,76,76)}</g></g>${IMG('d_clock',0,190,190)}<g transform="translate(-4,60)"><g class="cuk"><ellipse cx="0" cy="0" rx="19" ry="16" fill="#ffd95e" stroke="#7a5230" stroke-width="3"/><path d="M16 -4 L36 2 L16 8Z" fill="#ff8f4a" stroke="#7a5230" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="-5" r="3.4" fill="#3a2a2a"/><path d="M-12 2 Q-4 12 6 4" fill="none" stroke="#e0a93a" stroke-width="4" stroke-linecap="round"/></g></g>`+HIT(-85,-5,170,275);
+  else if(t==='plant')s=`<g class="kick kb"><g class="sway-b">${IMG('d_plant',0,0,150)}</g></g>`+HIT(-80,-160,160,165);
+  else if(t==='mobile')s=`<g class="kick kt"><g class="sway-t">${IMG('d_mobile',0,230,230)}</g></g>`+HIT(-85,0,170,240);
+  else if(t==='chime')s=`<g class="kick kt"><g class="sway-t">${IMG('d_chime',0,250,250)}</g></g>`+HIT(-70,0,140,260);
+  else if(t==='balloon')s=`<g class="kick kb"><g class="balb">${IMG('d_balloon',0,230,230)}</g></g>`+HIT(-70,-10,140,150);
+  else if(t==='vent'){s=`<ellipse cx="0" cy="6" rx="58" ry="13" fill="#3a2a3a" opacity=".22"/><ellipse cx="-22" cy="0" rx="26" ry="15" fill="#9aa3b8" stroke="#5a5470" stroke-width="3"/><ellipse cx="18" cy="2" rx="22" ry="13" fill="#b7bfd0" stroke="#5a5470" stroke-width="3"/><ellipse cx="-2" cy="-10" rx="15" ry="9" fill="#cfd6e4" stroke="#5a5470" stroke-width="3"/>`+[0,1,2,3,4].map(k=>`<g transform="translate(${(k%3-1)*14},-16)"><circle class="vb" r="${6+k*2}" style="animation-delay:${(k*.9).toFixed(1)}s"/></g>`).join('')+HIT(-80,-150,160,180)}
+  else if(t==='winfish')return `<clipPath id="wfc"><ellipse cx="${x-4}" cy="${y}" rx="92" ry="112"/></clipPath><g clip-path="url(#wfc)" pointer-events="none">${[0,1,2,3].map(k=>`<g transform="translate(${x},${y-70+k*42})"><g class="wsf" style="animation-duration:${9+k*3}s;animation-delay:${-k*3.7}s"><path d="M0 0 C8 -9 24 -9 32 0 C24 9 8 9 0 0Z M0 0 L-12 -8 L-12 8Z" fill="#101a44" opacity=".75" transform="scale(${k%2?1:1.3})"/></g></g>`).join('')}</g>`;
+  else if(t==='leaves')return `<g pointer-events="none">${[0,1,2,3,4].map(k=>`<g transform="translate(${420+k*270+(R()*90|0)},-40)"><g class="lff" style="animation-duration:${(9+R()*6).toFixed(1)}s;animation-delay:${(-R()*12).toFixed(1)}s"><path d="M0 -16 C12 -10 14 6 0 18 C-14 6 -12 -10 0 -16Z" fill="${['#e9a23b','#d9762e','#f0c14a','#c9622a','#e9a23b'][k]}" stroke="#7a4a22" stroke-width="2.5"/></g></g>`).join('')}</g>`;
+  return `<g class="deco dc-${t}" data-t="${t}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})">${s}</g>`}).join('')}
 let SLOT=DS,MX=1290,MB=1070,LAMP=[1400,400,90];
-const POSES=['a','t','d','j','w','e','l','y','s'];
+const POSES0=['a','t','d','j','w','e','l','y','s'];
 const pimg=(p,id)=>p==='a'?'a_'+id:p==='y'?'y_'+id:p==='s'?'s_'+id:`p${p}_${id}`;
 let AX=960,AY=800;
 function roomSVG(h){
@@ -545,7 +638,8 @@ function roomSVG(h){
   const props=h.acts.map((a,i)=>`<g class="prop" data-i="${i}" transform="translate(${SLOT[i][0]},${SLOT[i][1]})"><g class="bob" style="animation-delay:${i*1.1}s"><g class="pin">${propSVG(a.p)}</g></g><circle cy="-70" r="105" fill="transparent"/></g>`).join('');
   const deco=h.id==='stork'?`<g transform="translate(${SLOT[3][0]},${SLOT[3][1]})"><ellipse class="shadow" cx="0" cy="2" rx="70" ry="12" fill="#3a2a3a"/>${IMG('rack',0,0,170)}</g>`:'';
   rs=H.indexOf(h)+3;let mo='';for(let i=0;i<16;i++)mo+=`<circle class="mote" cx="${300+R()*1300|0}" cy="${150+R()*650|0}" r="${(2+R()*3).toFixed(1)}" fill="#fff1c2" style="animation-delay:${(R()*9).toFixed(1)}s;animation-duration:${(7+R()*5).toFixed(1)}s"/>`;
-  const poses=POSES.map(p=>{const s=p==='s'?.74:p==='y'?1.02:1;return IMG(pimg(p,h.id),AX,p==='s'?AY+44:AY,AH*s,'P P'+p)}).join('');
+  const wet=h.id==='carp',POSES=wet?[...POSES0,'h']:POSES0;
+  const poses=POSES.map(p=>{const s=p==='s'?(wet?.6:.74):p==='y'?1.02:p==='h'?1.24:1;return IMG(pimg(p,h.id),p==='s'&&wet?AX+20:AX,p==='s'?AY+(wet?78:44):AY,AH*s,'P P'+p)}).join('');
   return `<defs><radialGradient id="hb"><stop offset="0" stop-color="#d6e0ff" stop-opacity=".28"/><stop offset="1" stop-color="#d6e0ff" stop-opacity="0"/></radialGradient>
 <radialGradient id="lampG"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".2"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>
 <image href="art/r_${h.id}.webp" width="${RW}" height="${RH}"/>
@@ -553,18 +647,19 @@ function roomSVG(h){
 <g id="lglow" pointer-events="none">${glows}</g>
 <clipPath id="wclip"><circle cx="${rc.w[0]}" cy="${rc.w[1]}" r="${rc.w[2]}"/></clipPath><g id="wfx" clip-path="url(#wclip)" pointer-events="none"></g><circle id="whit" cx="${rc.w[0]}" cy="${rc.w[1]}" r="${rc.w[2]}" fill="transparent" style="cursor:pointer"/>
 ${deco}
+<g id="hdeco">${decoSVG(h.id)}</g>
 <g id="hmote" pointer-events="none">${mo}</g>
-<ellipse class="shadow" cx="${AX}" cy="${AY-6}" rx="190" ry="26" fill="#3a2a3a" opacity=".2"/>
-<g id="hAn"><g class="ani"><g class="jm"><g class="fl"><g class="br pz">${poses}</g></g></g></g><rect x="${AX-230}" y="${AY-AH}" width="460" height="${AH+20}" fill="transparent"/></g>
+${wet?'':`<ellipse class="shadow" cx="${AX}" cy="${AY-6}" rx="190" ry="26" fill="#3a2a3a" opacity=".2"/>`}
+<g id="hAn" class="${wet?'swim':''}"><g class="swm"><g class="ani"><g class="jm"><g class="fl"><g class="br pz">${poses}</g></g></g></g></g><rect x="${AX-230}" y="${AY-AH}" width="460" height="${AH+20}" fill="transparent"/></g>
 ${props}
 <g id="sw"><circle class="swr" cx="${LAMP[0]}" cy="${LAMP[1]}" r="${LAMP[2]+25}" fill="none" stroke="#ffd27a" stroke-width="10" opacity="0"/><rect x="${LAMP[0]-LAMP[2]-30}" y="${LAMP[1]-LAMP[2]-30}" width="${LAMP[2]*2+60}" height="${LAMP[2]*2+60}" rx="40" fill="transparent"/></g>
 <rect id="hdark" width="${RW}" height="${RH}" fill="#0b0f33" opacity="0" pointer-events="none"/>
 <ellipse id="hbeam" cx="${AX}" cy="${AY-140}" rx="460" ry="380" fill="url(#hb)" opacity="0" pointer-events="none"/>
-<g id="mat"><ellipse class="shadow" cx="${MX}" cy="${MB-4}" rx="90" ry="16" fill="#3a2a3a"/><g class="ani pz">${IMG('mat_stand',MX,MB,MH,'on mp')}${IMG('mat_quilt',MX,MB,MH,'mq')}${IMG('mat_cheer',MX,MB-6,MH*1.04,'mc')}${IMG('mat_shh',MX,MB,MH,'mh')}</g><rect x="${MX-90}" y="${MB-MH}" width="200" height="${MH}" fill="transparent"/></g>
+<g id="mat"><ellipse class="shadow" cx="${MX}" cy="${MB-4}" rx="90" ry="16" fill="#3a2a3a"/><g class="ani pz">${IMG('mat_stand',MX,MB,MH,'on mp')}${IMG('mat_quilt',MX,MB,MH,'mq')}${IMG('mat_cheer',MX,MB-6,MH*1.04,'mc')}${IMG('mat_shh',MX,MB,MH,'mh')}${wet?`<g class="helm"><circle cx="${MX+8}" cy="${MB-306}" r="100" fill="#cfeaff" fill-opacity=".16" stroke="#eaf7ff" stroke-width="6"/><path d="M${MX-62} ${MB-352} A84 84 0 0 1 ${MX-8} ${MB-392}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/><path d="M${MX-48} ${MB-214} Q${MX+8} ${MB-190} ${MX+64} ${MB-214}" fill="none" stroke="#d9c27a" stroke-width="13" stroke-linecap="round"/></g>`:''}</g><rect x="${MX-90}" y="${MB-MH}" width="200" height="${MH}" fill="transparent"/></g>
 <g class="zz hz" transform="translate(${AX+150},${AY-260})">${zz()}</g>
 <g id="hfx" pointer-events="none"></g>`;
 }
-const mouth=()=>[AX,AY-AH*.62];
+const mouth=()=>cur&&cur.id==='carp'?[AX+112,AY-AH*.67]:[AX,AY-AH*.62];
 const isDone=i=>(st.prog[cur.id]||[]).includes(i);
 const propEl=i=>$(`#hsvg .prop[data-i="${i}"]`);
 const allDone=()=>cur.acts.every((a,i)=>isDone(i));
@@ -595,11 +690,17 @@ const B={
   sneeze:async()=>{pose('y');sfx('sneeze');await tw(AN(),[{transform:'none'},{transform:'rotate(-8deg) scale(1.05,1.08)',offset:.55},{transform:'rotate(14deg) translateY(14px) scale(1.05,.92)',offset:.68},{transform:'none'}],{duration:1000});pose('l');fx($('#hfx'),...mouth(),'star',14);$$('#hsvg .prop:not(.done) .pin').forEach(p=>p.animate([{transform:'none'},{transform:'translateY(-46px) rotate(9deg)'},{transform:'none'}],{duration:480,easing:'ease-out'}));tw($('#mat .ani'),[{transform:'none'},{transform:'translateY(-30px)'},{transform:'none'}],{duration:420});await wait(700)},
   burp:async()=>{pose('t');sfx('burp');fx($('#hfx'),...mouth(),'bubble',6);await tw(AN(),[{transform:'none'},{transform:'scale(1.08,.95)'},{transform:'none'}],{duration:350});pose('l');sfx('giggle');await wait(650)},
   kiss:async()=>{pose('w');sfx('pop');fx($('#hfx'),...mouth(),'heart',12);await tw(AN(),[{transform:'none'},{transform:'scale(1.12)'},{transform:'none'}],{duration:700})},
+  hat:async()=>{pose('t');sfx('bubble');const [mx,my]=mouth(),hx=AX-6,hy=AY-AH-20,L=$('#hfx');
+    for(let i=0;i<10;i++){const g=document.createElementNS(NS,'g');g.setAttribute('transform',`translate(${mx},${my})`);g.innerHTML=`<g><circle r="${13+i%3*5}" fill="#dff3ff" fill-opacity=".35" stroke="#fff" stroke-width="3"/></g>`;L.appendChild(g);
+      const tx=hx-mx+(i%3-1)*36,ty=hy-my+70-(i/3|0)*38;g.firstChild.animate([{transform:'translate(0,0) scale(.3)'},{transform:`translate(${tx*.3+60}px,${ty*.5-40}px) scale(.9)`,offset:.5},{transform:`translate(${tx}px,${ty}px) scale(1)`}],{duration:700,delay:i*95,easing:'ease-out',fill:'both'});setTimeout(()=>g.remove(),1650);if(i%3===0)setTimeout(()=>sfx('bubble'),i*95)}
+    await wait(1650);sfx('pop');sfx('sparkle');pose('h');fx(L,hx,hy+30,'star',8);
+    await tw(AN(),[{transform:'none'},{transform:'scale(1.06) rotate(-4deg)'},{transform:'rotate(4deg)'},{transform:'rotate(-3deg)'},{transform:'none'}],{duration:1700,easing:'ease-in-out'});await wait(350);
+    sfx('pop');fx(L,hx,hy+20,'bubble',14);pose('l');sfx('giggle');await wait(750)},
   yawn:async()=>{pose('y');sfx('yawn');await tw(AN(),[{transform:'none'},{transform:'scale(1.04,1.08)',offset:.5},{transform:'none'}],{duration:1400,easing:'ease-in-out'})}
 };
 /* run one behaviour; anything newer interrupts the idle fidgets */
 async function act(name){if(!cur||lying)return;const tok=acting={};await B[name]();if(acting===tok&&!lying){pose('a');acting=null}}
-function idle(){clearTimeout(idleT);idleT=setTimeout(async()=>{if(scene==='house'&&cur&&!lock&&!lying&&!acting&&!st.asleep.includes(cur.id)){await act(rnd(['dance','jump','wave','laugh','talk','flip','peek','balloon','sneeze','kiss',...(Object.keys(cnt).length>1?['yawn']:[])]))}if(scene==='house')idle()},1500+Math.random()*2200)}
+function idle(){clearTimeout(idleT);idleT=setTimeout(async()=>{if(scene==='house'&&cur&&!lock&&!lying&&!acting&&!st.asleep.includes(cur.id)){await act(rnd(['dance','jump','wave','laugh','talk','flip','peek','balloon','sneeze','kiss',...(cur.id==='carp'?['hat','hat','hat']:[]),...(Object.keys(cnt).length>1?['yawn']:[])]))}if(scene==='house')idle()},1500+Math.random()*2200)}
 function matCheer(){matPose('c');tw($('#mat .ani'),[{transform:'none'},{transform:'translateY(-40px)'},{transform:'none'}],{duration:520,easing:'ease-out'});sfx('cheer');setTimeout(()=>{if(!lying)matPose('p')},1100)}
 
 function applyDone(i){const a=cur.acts[i],p=propEl(i);p.classList.add('done');
@@ -622,14 +723,35 @@ async function enterHouse(h){
   pose(asleep?'s':'a');matPose(asleep?'s':'p');
   $('#house').classList.toggle('night',asleep);$('#hAn').classList.toggle('asleep',asleep);$('.hz').classList.toggle('on',asleep);
   h.acts.forEach((a,i)=>{if(isDone(i))applyDone(i);propEl(i).addEventListener('pointerdown',e=>{e.stopPropagation();doAct(i)})});
+  $$('#hsvg .deco').forEach(d=>{d.addEventListener('pointerdown',e=>{e.stopPropagation();tapDeco(d)});if(asleep&&d.dataset.t==='candle')d.classList.add('out')});
+  clearInterval(bubT);if(h.id==='carp')bubT=setInterval(()=>{if(scene!=='house'||cur!==h){clearInterval(bubT);return}if(document.hidden)return;if(lying){if(Math.random()<.35)bubUp(AX+150,AY-40,1)}else{const b=AN().getBoundingClientRect(),sv=$('#hsvg'),pt=sv.createSVGPoint();pt.x=b.left+b.width*.8;pt.y=b.top+b.height*.33;const q=pt.matrixTransform(sv.getScreenCTM().inverse());bubUp(q.x,q.y,1+(Math.random()*2|0))}if(Math.random()<.5)bubUp(MX+70,MB-330,1)},1500);
   $('#hAn').addEventListener('pointerdown',tapAnimal);$('#whit').addEventListener('pointerdown',tapWindow);tapN=0;$('#sw').addEventListener('pointerdown',()=>lightOff());$('#mat').addEventListener('pointerdown',()=>{if(!lying)matCheer();else{sfx('wave');tw($('#mat .ani'),[{transform:'none'},{transform:'rotate(-3deg)'},{transform:'none'}],{duration:500})}});
   $('#sw').classList.toggle('ready',!asleep);dots();
   setTimeout(()=>{go('house');setTimeout(()=>{m.classList.add('nozoom');m.classList.remove('zoom');busy=false},800);
     if(!asleep)setTimeout(async()=>{await act('jump');await act('talk');idle()},700)},420);
 }
 function tapAnimal(){if(lock)return;if(lying){sfx('snore');fx($('#hfx'),AX+60,AY-300,'star',4);return}
-  fx($('#hfx'),...mouth(),'heart',5);const g=GAGS[tapN++%GAGS.length];(async()=>{if(tapN%7===0){confetti(50);sfx('cheer')}await act('talk');await act(g)})()}
-const GAGS=['flip','balloon','peek','dance','sneeze','kiss','jump','laugh'];let tapN=0;
+  fx($('#hfx'),...mouth(),'heart',5);const G=cur.id==='carp'?CGAGS:GAGS,g=G[tapN++%G.length];(async()=>{if(tapN%7===0){confetti(50);sfx('cheer')}await act('talk');await act(g)})()}
+const GAGS=['flip','balloon','peek','dance','sneeze','kiss','jump','laugh'],CGAGS=['hat','flip','peek','hat','dance','sneeze','balloon','kiss'];let tapN=0;
+const smoke=(x,y)=>{const L=$('#hfx');for(let i=0;i<3;i++){const g=document.createElementNS(NS,'g');g.setAttribute('transform',`translate(${x},${y})`);g.innerHTML=`<g><circle r="${9+i*3}" fill="#e8e4f0" opacity=".7"/></g>`;L.appendChild(g);g.firstChild.animate([{transform:'translate(0,0) scale(.5)',opacity:.7},{transform:`translate(${(i-1)*22}px,-${90+i*30}px) scale(1.8)`,opacity:0}],{duration:1100+i*250,delay:i*120,easing:'ease-out',fill:'both'});setTimeout(()=>g.remove(),1900)}};
+const bubUp=(x,y,n=1)=>{const L=$('#hfx');if(!L)return;for(let i=0;i<n;i++){const g=document.createElementNS(NS,'g'),r=7+Math.random()*12;g.setAttribute('transform',`translate(${x+(Math.random()-.5)*30|0},${y|0})`);g.innerHTML=`<g><circle r="${r.toFixed(1)}" fill="#dff3ff" fill-opacity=".28" stroke="#fff" stroke-width="2.5" opacity=".85"/></g>`;L.appendChild(g);
+  const w=(Math.random()-.5)*90;g.firstChild.animate([{transform:'translate(0,0) scale(.4)',opacity:0},{transform:`translate(${w*.5}px,-90px) scale(1)`,opacity:1,offset:.25},{transform:`translate(${-w*.3}px,-260px) scale(1.05)`,opacity:.9,offset:.7},{transform:`translate(${w}px,-390px) scale(1.15)`,opacity:0}],{duration:2600+Math.random()*900,delay:i*160,easing:'ease-out',fill:'both'});setTimeout(()=>g.remove(),4000+i*160)}};
+const kick=(d,deg,ms=1600)=>{const k=d.querySelector('.kick');k&&k.animate([{transform:'rotate(0)'},{transform:`rotate(${deg}deg)`},{transform:`rotate(${-deg*.7}deg)`},{transform:`rotate(${deg*.45}deg)`},{transform:`rotate(${-deg*.2}deg)`},{transform:'rotate(0)'}],{duration:ms,easing:'ease-in-out'})};
+function tapDeco(d){const t=d.dataset.t,x=+d.dataset.x,y=+d.dataset.y,L=$('#hfx');let re='wow';
+  if(t==='candle'){if(lying){fx(L,x-12,y-110,'star',3);return}
+    if(d.classList.toggle('out')){sfx('puff');smoke(x-12,y-112)}else{sfx('sparkle');fx(L,x-12,y-125,'star',6)}}
+  else if(t==='clock'){if(d._b)return;d._b=1;const c=d.querySelector('.cuk');re='talk';
+    [0,620].forEach((dl,i)=>setTimeout(()=>{sfx('kuku');c.animate([{transform:'translate(0,0) scale(0)'},{transform:'translate(34px,0) scale(1.15)',offset:.25},{transform:'translate(30px,0) scale(1)',offset:.7},{transform:'translate(0,0) scale(0)'}],{duration:520,easing:'ease-out'})},dl));setTimeout(()=>{d._b=0},1500)}
+  else if(t==='plant'){sfx('rustle');kick(d,7,900);const g=document.createElementNS(NS,'g');g.setAttribute('transform',`translate(${x+(Math.random()-.5)*70|0},${y-95})`);g.innerHTML=`<g><path d="M0 -15 C13 -9 13 8 0 17 C-13 8 -13 -9 0 -15Z" fill="#6fae9a" stroke="#3f6f63" stroke-width="2.5"/></g>`;L.appendChild(g);
+    const fall=Math.max(160,(SLOT[0][1]||980)-y+80);g.firstChild.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(-46px,${fall*.3}px) rotate(-50deg)`},{transform:`translate(34px,${fall*.62}px) rotate(40deg)`},{transform:`translate(-18px,${fall}px) rotate(-20deg)`,opacity:1,offset:.9},{transform:`translate(-18px,${fall}px) rotate(-20deg)`,opacity:0}],{duration:2600,easing:'ease-in-out',fill:'forwards'});setTimeout(()=>g.remove(),2700)}
+  else if(t==='mobile'){kick(d,16);if(AC&&st.sfx)[76,79,84,79,76].forEach((m,i)=>box(AC.currentTime+i*.2,m,.14));fx(L,x,y+150,'star',5)}
+  else if(t==='chime'){kick(d,13);sfx('tinkle');fx(L,x,y+200,'note',4)}
+  else if(t==='balloon'){if(d._b)return;d._n=(d._n||0)+1;const b=d.querySelector('.kick');
+    if(d._n%3){sfx('squeak');b.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate(26px,-22px) rotate(10deg)'},{transform:'translate(-18px,6px) rotate(-8deg)'},{transform:'none'}],{duration:800,easing:'ease-out'})}
+    else{d._b=1;sfx('pop');sfx('boom');confetti(26);fx(L,x,y+75,'star',12);b.style.opacity=0;re='laugh';setTimeout(()=>{if(!d.isConnected)return;b.style.opacity=1;sfx('slide');b.animate([{transform:'translateY(160px) scale(.1)'},{transform:'translateY(-12px) scale(1.08)',offset:.8},{transform:'none'}],{duration:1300,easing:'ease-out'});d._b=0},2600)}}
+  else if(t==='vent'){sfx('bubble');bubUp(x,y-20,9)}
+  if(!lock&&!acting&&!lying)setTimeout(()=>{if(!lock&&!acting&&!lying)act(re)},t==='clock'?1250:250)}
+let bubT=null;
 function nudge(el){el&&el.animate([{transform:'none'},{transform:'translateX(-12px)'},{transform:'translateX(12px)'},{transform:'none'}],{duration:360});sfx('nope')}
 /* the animal yawns, Matyusha tucks it in, it lies down */
 async function lieDown(){
@@ -676,13 +798,13 @@ async function lightOff(){
   const h=cur;if(lock||!h||st.asleep.includes(h.id)||scene!=='house')return;
   lock=true;clearTimeout(idleT);$('#sw').classList.remove('ready');
   await lieDown();
-  sfx('click');$('#house').classList.add('night');
+  sfx('click');$('#house').classList.add('night');$$('#hsvg .dc-candle:not(.out)').forEach(c=>{c.classList.add('out');smoke(+c.dataset.x-12,+c.dataset.y-112)});
   if(!st.asleep.includes(h.id))st.asleep.push(h.id);
   setTimeout(()=>{$('#hAn').classList.add('asleep');$('.hz').classList.add('on');sfx('snore')},800);
   await wait(1300);lock=false;await say(gn(h));await wait(1300);
   if(cur===h&&scene==='house')toMap();
 }
-async function toMap(){if(busy)return;clearTimeout(idleT);hush();const h=cur;go('map');sfx('whoosh');
+async function toMap(){if(busy)return;clearTimeout(idleT);clearInterval(bubT);hush();stopVoice();const h=cur;go('map');sfx('whoosh');
   if(h&&st.asleep.includes(h.id)&&!$('#m-'+h.id).classList.contains('asleep')){await wait(700);sfx('click');}
   night();if(st.asleep.length===H.length&&!st.fin)setTimeout(finale,1600)}
 async function finale(){
@@ -713,18 +835,20 @@ $('#again').addEventListener('click',restart);
 let oT=null;
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const owlBob=()=>$('#owlImg').animate([{transform:'none'},{transform:'translateY(-14px) scale(1.04,.97)'},{transform:'none'}],{duration:600});
-function owlOpen(e){if(e&&e.stopPropagation)e.stopPropagation();if(busy||scene!=='map')return;$('#owl').classList.remove('off');$('#ch').innerHTML='';voice('hoot');owlBob();setTimeout(owlRound,1300)}
-function owlRound(){if($('#owl').classList.contains('off'))return;
-  const t=H[Math.random()*H.length|0];oT=t;const others=shuf(H.filter(x=>x.v!==t.v)).slice(0,2);
+let oTok=0,owlQd=false,oLast=null;
+function owlOpen(e){if(e&&e.stopPropagation)e.stopPropagation();if(busy||scene!=='map')return;$('#owl').classList.remove('off');$('#ch').innerHTML='';const k=++oTok;hush();voice('hoot');owlBob();setTimeout(()=>{if(k===oTok)owlRound()},1500)}
+/* one sound at a time: the animal's voice, a pause, then the narrator's question; any tap cancels what was queued */
+async function owlRound(){if($('#owl').classList.contains('off'))return;const k=++oTok;owlQd=false;hush();stopVoice();
+  let t;do{t=rnd(H)}while(t===oLast);oLast=t;oT=t;const others=shuf(H.filter(x=>x.v!==t.v)).slice(0,2);
   $('#ch').innerHTML=shuf([t,...others]).map(x=>`<button class="pick" data-id="${x.id}" aria-label="${x.n}"><img src="art/a_${x.id}.webp" alt=""></button>`).join('');
   $$('#ch .pick').forEach(b=>b.addEventListener('click',()=>pick(b)));
-  setTimeout(()=>{const d=voice(t.v);owlBob();setTimeout(()=>say(LN.owlQ),Math.min(2600,d*1000+300))},400);
-}
-async function pick(b){const x=HM[b.dataset.id];if(!oT)return;
-  if(x.v===oT.v){oT=null;b.classList.add('yes');confetti(45);b.querySelector('img').src=`art/pd_${x.id}.webp`;sfx('chime');sfx('sparkle',.3);await say(`Правильно! ${cap(x.n)} ${VERB[x.v]}!`);await wait(500);owlRound()}
+  await wait(450);if(k!==oTok)return;const d=Math.min(3.4,voice(t.v));owlBob();
+  await wait(d*1000+350);if(k!==oTok)return;stopVoice();await say(LN.owlQ);if(k===oTok)owlQd=true}
+async function pick(b){const x=HM[b.dataset.id];if(!oT)return;const k=++oTok;owlQd=true;hush();stopVoice();
+  if(x.v===oT.v){oT=null;b.classList.add('yes');confetti(45);b.querySelector('img').src=`art/pd_${x.id}.webp`;sfx('chime');await wait(350);if(k!==oTok)return;await say(`Правильно! ${cap(x.n)} ${VERB[x.v]}!`);if(k!==oTok)return;await wait(500);if(k===oTok)owlRound()}
   else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');b.querySelector('img').src=`art/pt_${x.id}.webp`;voice(x.v);setTimeout(()=>{b.querySelector('img').src=`art/a_${x.id}.webp`},1500);$('#owlImg').animate([{transform:'none'},{transform:'rotate(-12deg)'},{transform:'none'}],{duration:800})}}
-$('#owlImg').addEventListener('click',()=>{if(oT){voice(oT.v);owlBob()}});
-function owlClose(){oT=null;hush();$('#owl').classList.add('off')}
+$('#owlImg').addEventListener('click',()=>{if(oT){++oTok;owlQd=true;hush();voice(oT.v);owlBob()}});
+function owlClose(){oT=null;oTok++;hush();stopVoice();$('#owl').classList.add('off')}
 $('#owlx').addEventListener('click',owlClose);
 
 /* ---------- autoplay: the game plays itself like a cartoon ---------- */
@@ -740,7 +864,7 @@ async function autoHouse(){
     if(isDone(i))continue;const p=propEl(i);
     for(let k=0;k<6&&AUTO&&!isDone(i);k++){await until(()=>!lock);await tapAt(p.querySelector('circle:last-child'),()=>doAct(i));await wait(h.acts[i].k==='scrub'?1300:900)}
     await until(()=>!lock);await wait(1800);
-    if(i===0&&AUTO){await tapAt($('#hAn rect'),tapAnimal);await wait(3400);await until(()=>!lock&&!acting,6000);if(AUTO){await tapAt($('#whit'),tapWindow);await wait(1800)}}
+    if(i===0&&AUTO){await tapAt($('#hAn rect'),tapAnimal);await wait(3400);await until(()=>!lock&&!acting,6000);if(AUTO){await tapAt($('#whit'),tapWindow);await wait(1800)}const dd=$('#hsvg .deco');if(AUTO&&dd){await until(()=>!lock&&!acting,5000);await tapAt(dd.querySelector('.dh'),()=>tapDeco(dd));await wait(2300)}}
   }
   if(!AUTO)return;await until(()=>!lock);await tapAt($('#sw rect:last-child'),lightOff);
   await until(()=>scene!=='house',20000);
@@ -758,8 +882,8 @@ async function autoLoop(){
     await tapAt($('#m-'+h.id+' > rect'),()=>enterHouse(h));await wait(1500);
   }
 }
-async function autoOwl(){await tapAt($('#owlT circle'),()=>owlOpen());await until(()=>!!oT&&$('#ch .pick'));await wait(4200);
-  if(!AUTO)return;const t=oT;const b=t&&$$('#ch .pick').find(b=>HM[b.dataset.id].v===t.v);if(b)await tapAt(b,()=>pick(b));await wait(3800);if(AUTO)await tapAt($('#owlx'),owlClose);await wait(800)}
+async function autoOwl(){await tapAt($('#owlT circle'),()=>owlOpen());await until(()=>!!oT&&$('#ch .pick'));await until(()=>owlQd,12000);await wait(700);
+  if(!AUTO)return;const t=oT;const b=t&&$$('#ch .pick').find(b=>HM[b.dataset.id].v===t.v);if(b)await tapAt(b,()=>pick(b));await wait(4300);if(AUTO)await tapAt($('#owlx'),owlClose);await wait(800)}
 function startAuto(){if(AUTO)return;AUTO=true;owlShown=st.asleep.length>=5;document.body.classList.add('auto');$('#bAuto').classList.add('on');if(scene==='tent'&&!tentOn)restart();autoLoop()}
 function stopAuto(){AUTO=false;document.body.classList.remove('auto');$('#bAuto').classList.remove('on');hand.classList.remove('on')}
 document.addEventListener('pointerdown',e=>{if(AUTO&&e.isTrusted&&!e.target.closest('#ctl'))stopAuto()},true);
@@ -782,7 +906,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 /* ---------- preload the paintings ---------- */
 function preload(){
-  const first=['map_L','map_N','mat_stand','mat_walk','owl',...Object.keys(D).filter(n=>/^w[ld]_/.test(n))];let done=0;const tot=first.length;
+  const first=['map_L','map_M','map_N','moon','hc_a','hc_b','hc_w','hc_d','mat_stand','mat_walk','owl',...Object.keys(D).filter(n=>/^w[ld]_/.test(n))];let done=0;const tot=first.length;
   const ok=()=>{$('#play').disabled=false;$('#cart').disabled=false};
   const tick=()=>{done++;$('#load').textContent=done>=tot?'Вечереет. Матюша берёт фонарик…':`Раскрываем книжку… ${Math.round(done/tot*100)}%`;if(done>=tot)ok()};
   first.forEach(n=>{const im=new Image();im.onload=im.onerror=tick;im.src=`art/${n}.webp`});
@@ -794,7 +918,7 @@ function boot(d){
   syncBtns();buildMap();preload();
   window.claude?.hot?.snapshot?.(()=>({asleep:st.asleep,prog:st.prog}));
 }
-window.__gnr={confetti,windowShow,st,H,startAuto,stopAuto,get scene(){return scene},get busy(){return busy},finale,goTent};
+window.__gnr={tapDeco,act,owlOpen,night,enterHouse,toMap,get lock(){return lock},windowShow,st,H,startAuto,stopAuto,get scene(){return scene},get busy(){return busy},finale,goTent};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
