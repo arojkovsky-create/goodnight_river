@@ -214,6 +214,19 @@ body.auto #film{display:flex}
 .swm{transform-box:fill-box;transform-origin:50% 50%}
 #hAn.swim:not(.lying) .swm{animation:swim 7s ease-in-out infinite}
 @keyframes swim{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(44px,-30px) rotate(3deg)}50%{transform:translate(8px,-52px) rotate(-2deg)}75%{transform:translate(-42px,-20px) rotate(-4deg)}}
+/* ---- v8 ---- */
+.my{display:none}
+#mm.yawn .my{display:inline}#mm.yawn .ms{display:none}
+.dream{opacity:0;transition:opacity 2.5s}
+.dream.on{opacity:.82}
+.drf{animation:drf 6s ease-in-out infinite}
+@keyframes drf{0%,100%{transform:translate(0,0)}50%{transform:translate(8px,-14px)}}
+#sleep{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 45%,#141a44 0%,#070a20 70%);opacity:0;transition:opacity 1.2s;display:grid;place-items:start center;padding-top:7vh}
+#sleep.on{opacity:.93;transition:opacity 45s ease-in}
+#sleep.off{display:none}
+#sleep svg{width:min(30vh,30vw);height:min(30vh,30vw);overflow:visible}
+#sleep .bst{transform-box:fill-box;transform-origin:50% 50%;animation:bst 10s ease-in-out infinite}
+@keyframes bst{0%,100%{transform:scale(.72);opacity:.55}45%{transform:scale(1.12);opacity:1}55%{transform:scale(1.12);opacity:1}}
 /* ---- v4 ---- */
 .prop:not(.done) .bob{animation:wig 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes wig{0%,80%,100%{transform:none}85%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}95%{transform:rotate(-2deg)}}
@@ -257,6 +270,7 @@ body.auto #film{display:flex}
   </div>
   <!-- Animal voice recordings: ESC-50 dataset by K. J. Piczak (CC BY-NC), plus generated sounds. Narrator: Gemini TTS. -->
 </div>
+<div id="sleep" class="off" aria-label="Сон. Нажмите, чтобы вернуться"><svg viewBox="-100 -100 200 200"><defs><radialGradient id="bsG"><stop offset="0" stop-color="#fff3c4" stop-opacity=".7"/><stop offset=".45" stop-color="#ffd27a" stop-opacity=".18"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><g class="bst"><circle r="98" fill="url(#bsG)"/><path d="M0 -46 L11 -15 L44 -14 L18 6 L27 38 L0 19 L-27 38 L-18 6 L-44 -14 L-11 -15Z" fill="#ffe9a8" stroke="#ffd27a" stroke-width="5" stroke-linejoin="round"/></g></svg></div>
 <div id="film"><i></i>Мультик</div>
 <div id="ctl">
   <button id="bAuto" class="btn" aria-label="Мультик: играть само"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 2.5 12 6l4-3.5"/><path d="M10 10v5l4-2.5z"/></svg></button>
@@ -269,9 +283,9 @@ body.auto #film{display:flex}
 <div id="rot"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>Поверните планшет</div>
 
 <script>
-window.NARR={"Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!": "art/voice/intro.mp3", "Все зверята спят. Тихо-тихо на реке. А Матюша идёт в свой цирковой шатёр.": "art/voice/all.mp3", "А кто так говорит?": "art/voice/owlQ.mp3", "Раз!": "art/voice/n1.mp3", "Два!": "art/voice/n2.mp3", "Три!": "art/voice/n3.mp3", "Спокойной ночи, уважаемый бобр!": "art/voice/gn_beaver.mp3", "Правильно! Бобр квакает!": "art/voice/ok_beaver.mp3", "Спокойной ночи, уважаемая собака!": "art/voice/gn_dog.mp3", "Правильно! Собака мяукает!": "art/voice/ok_dog.mp3", "Спокойной ночи, уважаемая кошка!": "art/voice/gn_cat.mp3", "Правильно! Кошка гавкает!": "art/voice/ok_cat.mp3", "Спокойной ночи, уважаемая свинка!": "art/voice/gn_pig.mp3", "Правильно! Свинка кукарекает!": "art/voice/ok_pig.mp3", "Спокойной ночи, уважаемая корова!": "art/voice/gn_cow.mp3", "Правильно! Корова хрюкает!": "art/voice/ok_cow.mp3", "Спокойной ночи, уважаемая лягушка!": "art/voice/gn_frog.mp3", "Правильно! Лягушка мычит!": "art/voice/ok_frog.mp3", "Спокойной ночи, уважаемая рыбка!": "art/voice/gn_fish.mp3", "Правильно! Рыбка гавкает!": "art/voice/ok_fish.mp3", "Спокойной ночи, уважаемая утка!": "art/voice/gn_duck.mp3", "Правильно! Утка рычит!": "art/voice/ok_duck.mp3", "Спокойной ночи, уважаемый аист!": "art/voice/gn_stork.mp3", "Правильно! Аист мяукает!": "art/voice/ok_stork.mp3", "Спокойной ночи, уважаемый ёжик!": "art/voice/gn_hedgehog.mp3", "Правильно! Ёжик крякает!": "art/voice/ok_hedgehog.mp3", "Спокойной ночи, уважаемый карп!": "art/voice/gn_carp.mp3", "Правильно! Карп мычит!": "art/voice/ok_carp.mp3", "Вот и Матюше пора спать. Выключай фонарик, Матюша!": "art/voice/tent.mp3", "Спокойной ночи, Матюша! Сладких снов.": "art/voice/tentN.mp3"};
-window.DIMS={"d_plant": 0.85, "a_stork": 0.68, "a_beaver": 0.934, "hc_d": 1.102, "r_hedgehog": 1.778, "wd_cow": 1.436, "pj_carp": 0.754, "y_beaver": 0.995, "pt_fish": 1.102, "pj_beaver": 0.755, "r_frog": 1.778, "pe_duck": 0.68, "map_L": 1.339, "o_cat": 1.778, "wl_stork": 0.854, "wd_hedgehog": 2.798, "pj_fish": 0.873, "pw_beaver": 0.98, "pj_dog": 0.739, "pw_cow": 0.67, "pl_dog": 0.857, "pt_carp": 0.798, "pl_frog": 0.984, "pearl": 0.858, "pj_frog": 0.963, "berries": 1.075, "pd_beaver": 0.929, "y_dog": 0.842, "map_N": 1.339, "pe_carp": 0.807, "owl": 0.744, "d_mobile": 0.564, "moon": 1.0, "pj_duck": 0.934, "pl_stork": 0.775, "mat_stand": 0.371, "a_frog": 1.164, "s_carp": 0.897, "pe_fish": 1.136, "wl_cow": 1.436, "bell": 0.736, "a_hedgehog": 0.83, "mat_walk": 0.55, "hc_w": 1.102, "r_duck": 1.778, "d_pend": 2.123, "r_fish": 1.778, "pw_frog": 1.105, "pd_cat": 0.677, "pe_cat": 0.661, "a_carp": 0.812, "wl_beaver": 0.877, "tent": 0.928, "bubble": 1.014, "pj_cat": 0.764, "quilt": 1.374, "map_M": 1.339, "y_frog": 1.616, "pd_pig": 0.755, "pl_carp": 0.812, "pd_frog": 0.871, "pw_dog": 0.848, "pe_beaver": 0.916, "fly": 0.938, "r_cow": 1.778, "hc_b": 1.102, "tub": 1.395, "brush": 0.947, "r_cat": 1.778, "a_duck": 0.864, "mat_cheer": 0.557, "wd_frog": 0.719, "o_hedgehog": 1.778, "s_hedgehog": 0.916, "s_dog": 1.612, "wl_duck": 0.943, "hay": 1.121, "jar": 0.506, "wd_dog": 1.32, "pt_cat": 1.007, "wl_pig": 0.83, "wd_beaver": 0.877, "o_fish": 1.778, "pd_cow": 0.696, "pe_pig": 0.621, "s_fish": 0.925, "o_beaver": 1.778, "pw_pig": 0.721, "pt_hedgehog": 0.8, "pj_cow": 0.784, "pt_cow": 0.984, "y_pig": 0.897, "wd_duck": 0.943, "wl_frog": 0.719, "feather": 0.939, "pw_cat": 0.895, "duckling": 0.828, "o_pig": 1.778, "pw_fish": 1.129, "pd_carp": 0.734, "tent_day": 1.791, "y_fish": 1.096, "s_beaver": 1.296, "pw_carp": 0.804, "r_dog": 1.778, "d_chime": 0.345, "o_dog": 1.778, "mat_shh": 0.4, "wd_pig": 0.83, "starfish": 0.986, "pd_dog": 0.775, "yarn": 0.975, "pl_duck": 0.88, "d_clock": 0.858, "y_stork": 0.777, "a_cat": 0.861, "s_stork": 1.407, "pe_dog": 0.818, "pd_fish": 0.905, "can": 1.328, "corn": 1.003, "pl_fish": 0.855, "wd_fish": 1.013, "lily": 1.176, "a_fish": 1.113, "pw_stork": 0.827, "milk": 2.182, "boots": 0.93, "a_cow": 0.887, "y_carp": 0.769, "pl_hedgehog": 0.868, "wl_dog": 1.32, "wd_cat": 1.25, "pl_cat": 0.812, "pd_stork": 0.661, "wd_tent": 0.872, "s_cat": 1.485, "s_frog": 1.649, "o_duck": 1.778, "wl_tent": 0.872, "pt_pig": 0.891, "hc_a": 1.102, "pd_hedgehog": 0.793, "quilt2": 1.412, "pw_hedgehog": 0.798, "y_duck": 1.003, "wl_cat": 1.25, "y_cat": 0.928, "soap": 1.412, "seaweed": 0.678, "mat_point": 0.587, "y_hedgehog": 0.83, "pd_duck": 0.873, "basket": 0.881, "d_balloon": 0.386, "s_cow": 1.461, "pe_stork": 0.725, "y_cow": 0.887, "s_duck": 1.02, "tent_night": 1.791, "pl_beaver": 1.039, "puddle": 1.856, "o_frog": 1.778, "r_carp": 1.778, "pj_stork": 1.057, "a_dog": 0.758, "pe_cow": 0.859, "pl_cow": 0.825, "pe_hedgehog": 0.825, "pl_pig": 0.838, "pt_dog": 0.866, "pw_duck": 0.811, "a_pig": 0.897, "bone": 1.115, "r_beaver": 1.778, "piglet": 0.842, "leaf": 0.783, "wl_hedgehog": 2.798, "pt_frog": 1.155, "o_stork": 1.778, "r_pig": 1.778, "pt_stork": 0.714, "o_carp": 1.778, "rack": 1.319, "d_candle": 1.027, "apple": 0.936, "ph_carp": 0.609, "pj_hedgehog": 0.761, "mat_quilt": 0.464, "twig": 0.867, "pt_beaver": 1.035, "o_cow": 1.778, "s_pig": 1.922, "wd_stork": 0.854, "pt_duck": 0.839, "r_stork": 1.778, "wl_fish": 1.013, "pe_frog": 1.109, "pj_pig": 0.761};
-window.LN={"intro": "Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!", "all": "Все зверята спят. Тихо-тихо на реке. А Матюша идёт в свой цирковой шатёр.", "owlQ": "А кто так говорит?", "n1": "Раз!", "n2": "Два!", "n3": "Три!", "gn_beaver": "Спокойной ночи, уважаемый бобр!", "ok_beaver": "Правильно! Бобр квакает!", "gn_dog": "Спокойной ночи, уважаемая собака!", "ok_dog": "Правильно! Собака мяукает!", "gn_cat": "Спокойной ночи, уважаемая кошка!", "ok_cat": "Правильно! Кошка гавкает!", "gn_pig": "Спокойной ночи, уважаемая свинка!", "ok_pig": "Правильно! Свинка кукарекает!", "gn_cow": "Спокойной ночи, уважаемая корова!", "ok_cow": "Правильно! Корова хрюкает!", "gn_frog": "Спокойной ночи, уважаемая лягушка!", "ok_frog": "Правильно! Лягушка мычит!", "gn_fish": "Спокойной ночи, уважаемая рыбка!", "ok_fish": "Правильно! Рыбка гавкает!", "gn_duck": "Спокойной ночи, уважаемая утка!", "ok_duck": "Правильно! Утка рычит!", "gn_stork": "Спокойной ночи, уважаемый аист!", "ok_stork": "Правильно! Аист мяукает!", "gn_hedgehog": "Спокойной ночи, уважаемый ёжик!", "ok_hedgehog": "Правильно! Ёжик крякает!", "gn_carp": "Спокойной ночи, уважаемый карп!", "ok_carp": "Правильно! Карп мычит!", "tent": "Вот и Матюше пора спать. Выключай фонарик, Матюша!", "tentN": "Спокойной ночи, Матюша! Сладких снов."};
+window.NARR={"Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!": "art/voice/intro.mp3", "Все уважаемые звери спят. А теперь и Матюша идёт спать.": "art/voice/all.mp3", "А кто так говорит?": "art/voice/owlQ.mp3", "Раз!": "art/voice/n1.mp3", "Два!": "art/voice/n2.mp3", "Три!": "art/voice/n3.mp3", "Спокойной ночи, уважаемый бобр!": "art/voice/gn_beaver.mp3", "Правильно! Бобр квакает!": "art/voice/ok_beaver.mp3", "Спокойной ночи, уважаемая собака!": "art/voice/gn_dog.mp3", "Правильно! Собака мяукает!": "art/voice/ok_dog.mp3", "Спокойной ночи, уважаемая кошка!": "art/voice/gn_cat.mp3", "Правильно! Кошка гавкает!": "art/voice/ok_cat.mp3", "Спокойной ночи, уважаемая свинка!": "art/voice/gn_pig.mp3", "Правильно! Свинка кукарекает!": "art/voice/ok_pig.mp3", "Спокойной ночи, уважаемая корова!": "art/voice/gn_cow.mp3", "Правильно! Корова хрюкает!": "art/voice/ok_cow.mp3", "Спокойной ночи, уважаемая лягушка!": "art/voice/gn_frog.mp3", "Правильно! Лягушка мычит!": "art/voice/ok_frog.mp3", "Спокойной ночи, уважаемая рыбка!": "art/voice/gn_fish.mp3", "Правильно! Рыбка гавкает!": "art/voice/ok_fish.mp3", "Спокойной ночи, уважаемая утка!": "art/voice/gn_duck.mp3", "Правильно! Утка рычит!": "art/voice/ok_duck.mp3", "Спокойной ночи, уважаемый аист!": "art/voice/gn_stork.mp3", "Правильно! Аист мяукает!": "art/voice/ok_stork.mp3", "Спокойной ночи, уважаемый ёжик!": "art/voice/gn_hedgehog.mp3", "Правильно! Ёжик крякает!": "art/voice/ok_hedgehog.mp3", "Спокойной ночи, уважаемый карп!": "art/voice/gn_carp.mp3", "Правильно! Карп мычит!": "art/voice/ok_carp.mp3", "Смеркается. На небе зажигаются звёздочки.": "art/voice/dusk.mp3", "А вот и луна взошла над рекой.": "art/voice/moon.mp3", "А теперь подыши вместе со звёздочкой. Вдох… и выдох.": "art/voice/breath.mp3", "И тебе спокойной ночи. Закрывай глазки.": "art/voice/sweet.mp3", "Вот и Матюше пора спать. Выключай фонарик, Матюша!": "art/voice/tent.mp3", "Спокойной ночи, Матюша! Сладких снов.": "art/voice/tentN.mp3"};
+window.DIMS={"d_plant": 0.85, "a_stork": 0.68, "a_beaver": 0.934, "hc_d": 1.102, "r_hedgehog": 1.778, "wd_cow": 1.436, "pj_carp": 0.754, "y_beaver": 0.995, "pt_fish": 1.102, "pj_beaver": 0.755, "r_frog": 1.778, "pe_duck": 0.68, "map_L": 1.339, "o_cat": 1.778, "wl_stork": 0.854, "wd_hedgehog": 2.798, "pj_fish": 0.873, "pw_beaver": 0.98, "pj_dog": 0.739, "pw_cow": 0.67, "pl_dog": 0.857, "pt_carp": 0.798, "pl_frog": 0.984, "pearl": 0.858, "pj_frog": 0.963, "berries": 1.075, "pd_beaver": 0.929, "y_dog": 0.842, "map_N": 1.339, "pe_carp": 0.807, "owl": 0.744, "d_mobile": 0.564, "moon": 1.0, "pj_duck": 0.934, "pl_stork": 0.775, "mat_stand": 0.371, "a_frog": 1.164, "s_carp": 0.897, "pe_fish": 1.136, "wl_cow": 1.436, "bell": 0.736, "a_hedgehog": 0.83, "mat_walk": 0.55, "hc_w": 1.102, "r_duck": 1.778, "d_pend": 2.123, "r_fish": 1.778, "pw_frog": 1.105, "pd_cat": 0.677, "pe_cat": 0.661, "a_carp": 0.812, "wl_beaver": 0.877, "tent": 0.928, "bubble": 1.014, "pj_cat": 0.764, "quilt": 1.374, "map_M": 1.339, "y_frog": 1.616, "pd_pig": 0.755, "pl_carp": 0.812, "pd_frog": 0.871, "pw_dog": 0.848, "pe_beaver": 0.916, "fly": 0.938, "r_cow": 1.778, "hc_b": 1.102, "tub": 1.395, "brush": 0.947, "r_cat": 1.778, "a_duck": 0.864, "mat_cheer": 0.557, "wd_frog": 0.719, "o_hedgehog": 1.778, "s_hedgehog": 0.916, "s_dog": 1.612, "wl_duck": 0.943, "hay": 1.121, "jar": 0.506, "wd_dog": 1.32, "pt_cat": 1.007, "wl_pig": 0.83, "wd_beaver": 0.877, "o_fish": 1.778, "pd_cow": 0.696, "pe_pig": 0.621, "s_fish": 0.925, "o_beaver": 1.778, "pw_pig": 0.721, "pt_hedgehog": 0.8, "pj_cow": 0.784, "pt_cow": 0.984, "y_pig": 0.897, "wd_duck": 0.943, "wl_frog": 0.719, "feather": 0.939, "pw_cat": 0.895, "duckling": 0.828, "o_pig": 1.778, "pw_fish": 1.129, "pd_carp": 0.734, "tent_day": 1.791, "y_fish": 1.096, "s_beaver": 1.296, "pw_carp": 0.804, "r_dog": 1.778, "d_chime": 0.345, "o_dog": 1.778, "mat_shh": 0.4, "wd_pig": 0.83, "starfish": 0.986, "pd_dog": 0.775, "yarn": 0.975, "pl_duck": 0.88, "d_clock": 0.858, "y_stork": 0.777, "a_cat": 0.861, "s_stork": 1.407, "pe_dog": 0.818, "pd_fish": 0.905, "can": 1.328, "corn": 1.003, "pl_fish": 0.855, "wd_fish": 1.013, "lily": 1.176, "a_fish": 1.113, "pw_stork": 0.827, "milk": 2.182, "boots": 0.93, "a_cow": 0.887, "y_carp": 0.769, "pl_hedgehog": 0.868, "wl_dog": 1.32, "wd_cat": 1.25, "pl_cat": 0.812, "pd_stork": 0.661, "wd_tent": 0.872, "s_cat": 1.485, "s_frog": 1.649, "o_duck": 1.778, "wl_tent": 0.872, "pt_pig": 0.891, "hc_a": 1.102, "pd_hedgehog": 0.793, "quilt2": 1.412, "pw_hedgehog": 0.798, "y_duck": 1.003, "wl_cat": 1.25, "y_cat": 0.928, "soap": 1.412, "seaweed": 0.678, "mat_point": 0.587, "y_hedgehog": 0.83, "pd_duck": 0.873, "basket": 0.881, "d_balloon": 0.386, "s_cow": 1.461, "pe_stork": 0.725, "y_cow": 0.887, "s_duck": 1.02, "tent_night": 1.791, "pl_beaver": 1.039, "puddle": 1.856, "o_frog": 1.778, "r_carp": 1.778, "pj_stork": 1.057, "a_dog": 0.758, "pe_cow": 0.859, "pl_cow": 0.825, "pe_hedgehog": 0.825, "pl_pig": 0.838, "pt_dog": 0.866, "pw_duck": 0.811, "a_pig": 0.897, "bone": 1.115, "r_beaver": 1.778, "piglet": 0.842, "mat_yawn": 0.401, "leaf": 0.783, "wl_hedgehog": 2.798, "pt_frog": 1.155, "o_stork": 1.778, "r_pig": 1.778, "pt_stork": 0.714, "o_carp": 1.778, "rack": 1.319, "d_candle": 1.027, "apple": 0.936, "ph_carp": 0.609, "pj_hedgehog": 0.761, "mat_quilt": 0.464, "twig": 0.867, "pt_beaver": 1.035, "o_cow": 1.778, "s_pig": 1.922, "wd_stork": 0.854, "pt_duck": 0.839, "r_stork": 1.778, "wl_fish": 1.013, "pe_frog": 1.109, "pj_pig": 0.761};
+window.LN={"intro": "Вечереет. Солнышко садится над рекой. Матюша берёт фонарик и идёт укладывать зверят спать!", "all": "Все уважаемые звери спят. А теперь и Матюша идёт спать.", "owlQ": "А кто так говорит?", "n1": "Раз!", "n2": "Два!", "n3": "Три!", "gn_beaver": "Спокойной ночи, уважаемый бобр!", "ok_beaver": "Правильно! Бобр квакает!", "gn_dog": "Спокойной ночи, уважаемая собака!", "ok_dog": "Правильно! Собака мяукает!", "gn_cat": "Спокойной ночи, уважаемая кошка!", "ok_cat": "Правильно! Кошка гавкает!", "gn_pig": "Спокойной ночи, уважаемая свинка!", "ok_pig": "Правильно! Свинка кукарекает!", "gn_cow": "Спокойной ночи, уважаемая корова!", "ok_cow": "Правильно! Корова хрюкает!", "gn_frog": "Спокойной ночи, уважаемая лягушка!", "ok_frog": "Правильно! Лягушка мычит!", "gn_fish": "Спокойной ночи, уважаемая рыбка!", "ok_fish": "Правильно! Рыбка гавкает!", "gn_duck": "Спокойной ночи, уважаемая утка!", "ok_duck": "Правильно! Утка рычит!", "gn_stork": "Спокойной ночи, уважаемый аист!", "ok_stork": "Правильно! Аист мяукает!", "gn_hedgehog": "Спокойной ночи, уважаемый ёжик!", "ok_hedgehog": "Правильно! Ёжик крякает!", "gn_carp": "Спокойной ночи, уважаемый карп!", "ok_carp": "Правильно! Карп мычит!", "dusk": "Смеркается. На небе зажигаются звёздочки.", "moon": "А вот и луна взошла над рекой.", "breath": "А теперь подыши вместе со звёздочкой. Вдох… и выдох.", "sweet": "И тебе спокойной ночи. Закрывай глазки.", "tent": "Вот и Матюше пора спать. Выключай фонарик, Матюша!", "tentN": "Спокойной ночи, Матюша! Сладких снов."};
 window.WIN={"dog": {"b": [191, 636, 360, 764], "c": [[334, 666], [219, 730]]}, "cat": {"b": [551, 565, 731, 709], "c": [[706, 594], [576, 676], [708, 679]]}, "tent": {"b": [1028, 582, 1123, 691], "c": [[1043, 604], [1046, 664], [1106, 667]]}, "pig": {"b": [1373, 661, 1412, 708], "c": [[1392, 684]]}, "cow": {"b": [1677, 668, 1756, 723], "c": [[1736, 691], [1696, 699]]}, "stork": null, "beaver": {"b": [229, 1011, 279, 1068], "c": [[254, 1039]]}, "frog": {"b": [764, 1000, 805, 1057], "c": [[783, 1029]]}, "fish": {"b": [1582, 886, 1659, 962], "c": [[1620, 923]]}, "duck": {"b": [551, 1282, 617, 1352], "c": [[584, 1316]]}, "hedgehog": {"b": [1904, 1219, 2195, 1323], "c": [[2163, 1247], [2130, 1254], [1948, 1276], [1924, 1274], [2169, 1284], [2135, 1292]]}};
 </script>
 <script>
@@ -380,10 +394,10 @@ const vox=(v,dl=0)=>{if(AC&&st.sfx)VO[v](AC.currentTime+.02+dl)};
 /* lullaby: F Dm Bb C F Am Bb C, music box over a soft pad */
 const PROG=[[53,57,60],[50,53,57],[46,50,53],[48,52,55],[53,57,60],[45,48,52],[46,50,53],[48,52,55]];
 const MEL=[72,0,69,65,69,0,67,65,70,0,74,72,72,0,67,0,72,0,69,65,69,72,76,0,74,72,70,69,67,0,65,0];
-const BEAT=60/62;let mT=0,mI=0;
+let BEAT=60/62,nightLvl=1;let mT=0,mI=0;
 function pad(t,ch){const len=BEAT*4;ch.forEach(m=>{const o=AC.createOscillator();o.type='triangle';o.frequency.value=mf(m);const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+1.3);g.gain.setValueAtTime(.05,t+len-.6);g.gain.exponentialRampToValueAtTime(.0001,t+len+1.4);o.connect(f);f.connect(g);g.connect(musicBus);o.start(t);o.stop(t+len+1.5)});tone(t,mf(ch[0]-12),{p:.1,a:.3,d:BEAT*4,bus:musicBus})}
 function tick(){if(!AC||AC.state!=='running')return;if(mT<AC.currentTime)mT=AC.currentTime+.05;while(mT<AC.currentTime+.8){const bar=(mI>>2)%8,b=mI%4,loop=(mI>>5)%2,m=MEL[mI%32];if(b===0)pad(mT,PROG[bar]);if(m){if(!loop)box(mT,m,.085,musicBus);else if(b%2===0)box(mT,m+12,.05,musicBus)}if(loop&&b%2)box(mT+BEAT/2,PROG[bar][b===1?1:2]+12,.035,musicBus);mI++;mT+=BEAT}}
-const musicLevel=()=>st.music?.75:0;
+const musicLevel=()=>st.music?.75*nightLvl:0;
 function duck(on){if(musicBus)musicBus.gain.setTargetAtTime(on?musicLevel()*.4:musicLevel(),AC.currentTime,.25)}
 function initAudio(){
   if(AC){if(AC.state!=='running')AC.resume();return}
@@ -535,15 +549,18 @@ ${[[330,1150,120],[790,1085,110],[1650,1030,110],[640,1430,90]].map(([x,y,r],i)=
 ${huts}
 <g id="owlT" aria-label="Сова"><g class="ani">${IMG('owl',2075,632,150)}</g><circle cx="2075" cy="560" r="95" fill="transparent"/></g>
 <g id="jump" pointer-events="none"></g>
-<g id="mm"><circle id="mmGlow" cx="45" cy="-60" r="80" fill="url(#mHalo)" opacity="0"/><g id="mmf">${IMG('mat_stand',0,0,100,'ms')}${IMG('mat_walk',0,0,100,'mw')}</g></g>
+<g id="mm"><circle id="mmGlow" cx="45" cy="-60" r="80" fill="url(#mHalo)" opacity="0"/><g id="mmf">${IMG('mat_stand',0,0,100,'ms')}${IMG('mat_walk',0,0,100,'mw')}${IMG('mat_yawn',0,0,100,'my')}</g></g>
 ${ff}
 <g id="mfx" pointer-events="none"></g>`;
 }
+let stage=0,stageSaid=0;
+function calm(n){if(typeof nightLvl==='undefined')return;if(!sleeping)nightLvl=1-.45*n;BEAT=60/(62-16*n);if(musicBus&&AC)musicBus.gain.setTargetAtTime(musicLevel(),AC.currentTime,1.5)}
 /* nightfall in stages: sunset, then the blue hour with more and more stars, then the moon rises and lights the river */
 function night(){const k=st.asleep.length,n=k/H.length,mid=Math.min(1,n*2.2),ngt=Math.max(0,Math.min(1,(n-.42)/.5));
   $('#mMid').style.opacity=mid;$('#mNight').style.opacity=ngt;$('#mcB').style.opacity=Math.max(mid*.55,ngt);
   $$('#sky .sk').forEach(s=>{const q=+s.dataset.k;s.style.opacity=k>=q?Math.min(1,.45+(k-q)*.2):0});
   $('#moonG').classList.toggle('up',ngt>.05);$('#moonL').style.opacity=Math.max(0,(ngt-.1)*1.1);
+  stage=ngt>.05?2:mid>=.6?1:0;calm(n);
   $('#msvg').setAttribute('aria-label',ngt>.05?'Река ночью':mid>.6?'Река в сумерках':'Река на закате');
   $('#mmGlow').style.opacity=Math.min(1,n*1.4);$('#smoke').style.opacity=1-n*.7;
   H.forEach(h=>$('#m-'+h.id).classList.toggle('asleep',st.asleep.includes(h.id)))}
@@ -556,19 +573,22 @@ function glints(){const g=$('#glint');let s='';rs=7;
   g.innerHTML=s}
 
 function mapTap(e){if(e.target.tagName!=='image'||scene!=='map')return;const sv=$('#msvg'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse());
-  if(q.y<430){shoot($('#mfx'),q.x,q.y,220);sfx('sparkle')}else{fx($('#mfx'),q.x,q.y,'star',7);sfx('pop')}}
+  if(stage>1&&Math.hypot(q.x-1352,q.y-253)<120){const m=$('#moonG .mrise');m.animate([{transform:'none'},{transform:'rotate(-9deg) scale(1.08)'},{transform:'rotate(7deg) scale(1.04)'},{transform:'none'}],{duration:1300,easing:'ease-in-out'});if(AC&&st.sfx){box(AC.currentTime,60,.16);box(AC.currentTime+.25,67,.12)}fx($('#mfx'),1352,253,'star',10);return}
+  if(q.y<430){const N=[60,62,64,67,69,72,74,76,79,81,84],m=N[Math.max(0,Math.min(10,q.x/2400*11|0))];if(AC&&st.sfx)box(AC.currentTime,m,.16);
+    const g=document.createElementNS(NS,'g');g.setAttribute('transform',`translate(${q.x|0},${q.y|0})`);g.innerHTML=`<g><circle r="46" fill="url(#wHalo)"/><path d="${star(22,6,4)}" fill="#fffbe6"/></g>`;$('#mfx').appendChild(g);g.firstChild.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.2)',opacity:1,offset:.25},{transform:'scale(.9)',opacity:.9,offset:.6},{transform:'scale(.5)',opacity:0}],{duration:1500,easing:'ease-out',fill:'forwards'});setTimeout(()=>g.parentNode&&g.parentNode.removeChild(g),1600);
+    if(++skyN%6===0)shoot($('#mfx'),q.x,q.y,220)}else{fx($('#mfx'),q.x,q.y,'star',7);sfx('pop')}}
 /* Matyusha walking on the map: crosses the river only over the footbridge */
-let mpos=[...MHOME],mdir=1,walking=null,mSide=0;
+let mpos=[...MHOME],mdir=1,walking=null,mSide=0,skyN=0;
 const mScale=y=>(.075*y+90)/100;
 function placeM(x,y,bob=0){const g=$('#mm');if(!g)return;g.setAttribute('transform',`translate(${x.toFixed(1)},${(y-bob).toFixed(1)}) scale(${mScale(y).toFixed(3)})`);$('#mmf').setAttribute('transform',`scale(${mdir},1)`)}
 function walkTo(x,y,max=1600){return new Promise(res=>{
   const [x0,y0]=mpos,d=Math.hypot(x-x0,y-y0);if(d<8){res();return}
-  const dur=Math.min(max,Math.max(450,d*1.9)),t0=performance.now();mdir=x>=x0?1:-1;$('#mm').classList.add('walk');
+  const dur=Math.min(max*2.1,Math.max(800,d*3.4)),t0=performance.now();mdir=x>=x0?1:-1;$('#mm').classList.add('walk');
   const tok=walking={};let lastStep=0;
   const f=now=>{if(walking!==tok){res();return}const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
-    mpos=[x0+(x-x0)*e,y0+(y-y0)*e];const ph=(now-t0)/170;$('#mm').classList.toggle('walk',k<1&&(ph|0)%2===0);
+    mpos=[x0+(x-x0)*e,y0+(y-y0)*e];const ph=(now-t0)/240;$('#mm').classList.toggle('walk',k<1&&(ph|0)%2===0);
     if((ph|0)!==lastStep&&(ph|0)%2===0){lastStep=ph|0;if(AC&&st.sfx)nz(AC.currentTime,{ff:500,q:1,a:.005,h:.02,r:.05,peak:.05})}
-    placeM(mpos[0],mpos[1],Math.abs(Math.sin(ph*Math.PI/2))*8);
+    placeM(mpos[0],mpos[1],Math.abs(Math.sin(ph*Math.PI/2))*6);
     if(k<1)requestAnimationFrame(f);else{$('#mm').classList.remove('walk');placeM(...mpos);walking=null;res()}};
   requestAnimationFrame(f)})}
 async function walkPath(x,y,side){
@@ -616,6 +636,7 @@ frog:[['candle',318,440],['chime',640,-8]],
 beaver:[['plant',352,528],['clock',1270,300]],
 carp:[['vent',640,905],['winfish',800,415]]
 };
+const DREAM={dog:'bone',cat:'yarn',pig:'puddle',cow:'hay',stork:'feather',fish:'starfish',hedgehog:'apple',duck:'duckling',carp:'pearl',frog:'fly',beaver:'twig'};
 const HIT=(x,y,w,h)=>`<rect class="dh" x="${x}" y="${y}" width="${w}" height="${h}" rx="30" fill="transparent"/>`;
 function decoSVG(id){rs=id.length*7+1;return (DECO[id]||[]).map(([t,x,y],i)=>{let s='';
   if(t==='candle')s=IMG('d_candle',0,0,105)+`<g class="flame" transform="translate(-12,-104)"><circle class="lg" r="120" fill="url(#lampG)"/><g class="fk"><path d="M0 2 C-13 -8 -8 -26 0 -40 C8 -26 13 -8 0 2Z" fill="#ffab3d"/><path d="M0 0 C-6 -6 -4 -14 0 -22 C4 -14 6 -6 0 0Z" fill="#fff3b0"/></g></g>`+HIT(-70,-160,140,170);
@@ -655,8 +676,9 @@ ${props}
 <g id="sw"><circle class="swr" cx="${LAMP[0]}" cy="${LAMP[1]}" r="${LAMP[2]+25}" fill="none" stroke="#ffd27a" stroke-width="10" opacity="0"/><rect x="${LAMP[0]-LAMP[2]-30}" y="${LAMP[1]-LAMP[2]-30}" width="${LAMP[2]*2+60}" height="${LAMP[2]*2+60}" rx="40" fill="transparent"/></g>
 <rect id="hdark" width="${RW}" height="${RH}" fill="#0b0f33" opacity="0" pointer-events="none"/>
 <ellipse id="hbeam" cx="${AX}" cy="${AY-140}" rx="460" ry="380" fill="url(#hb)" opacity="0" pointer-events="none"/>
-<g id="mat"><ellipse class="shadow" cx="${MX}" cy="${MB-4}" rx="90" ry="16" fill="#3a2a3a"/><g class="ani pz">${IMG('mat_stand',MX,MB,MH,'on mp')}${IMG('mat_quilt',MX,MB,MH,'mq')}${IMG('mat_cheer',MX,MB-6,MH*1.04,'mc')}${IMG('mat_shh',MX,MB,MH,'mh')}${wet?`<g class="helm"><circle cx="${MX+8}" cy="${MB-306}" r="100" fill="#cfeaff" fill-opacity=".16" stroke="#eaf7ff" stroke-width="6"/><path d="M${MX-62} ${MB-352} A84 84 0 0 1 ${MX-8} ${MB-392}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/><path d="M${MX-48} ${MB-214} Q${MX+8} ${MB-190} ${MX+64} ${MB-214}" fill="none" stroke="#d9c27a" stroke-width="13" stroke-linecap="round"/></g>`:''}</g><rect x="${MX-90}" y="${MB-MH}" width="200" height="${MH}" fill="transparent"/></g>
+<g id="mat"><ellipse class="shadow" cx="${MX}" cy="${MB-4}" rx="90" ry="16" fill="#3a2a3a"/><g class="ani pz">${IMG('mat_stand',MX,MB,MH,'on mp')}${IMG('mat_quilt',MX,MB,MH,'mq')}${IMG('mat_cheer',MX,MB-6,MH*1.04,'mc')}${IMG('mat_shh',MX,MB,MH,'mh')}${IMG('mat_yawn',MX,MB,MH,'myy')}${wet?`<g class="helm"><circle cx="${MX+8}" cy="${MB-306}" r="100" fill="#cfeaff" fill-opacity=".16" stroke="#eaf7ff" stroke-width="6"/><path d="M${MX-62} ${MB-352} A84 84 0 0 1 ${MX-8} ${MB-392}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/><path d="M${MX-48} ${MB-214} Q${MX+8} ${MB-190} ${MX+64} ${MB-214}" fill="none" stroke="#d9c27a" stroke-width="13" stroke-linecap="round"/></g>`:''}</g><rect x="${MX-90}" y="${MB-MH}" width="200" height="${MH}" fill="transparent"/></g>
 <g class="zz hz" transform="translate(${AX+150},${AY-260})">${zz()}</g>
+<g class="dream" pointer-events="none" transform="translate(${AX+(wet?215:205)},${AY-(wet?330:395)})"><circle cx="-92" cy="118" r="9" fill="#fff" opacity=".8"/><circle cx="-70" cy="92" r="14" fill="#fff" opacity=".85"/><g class="drf"><path d="M-78 20 C-104 16 -108 -22 -80 -28 C-82 -62 -34 -76 -14 -52 C2 -80 56 -74 60 -40 C94 -42 104 2 76 16 C84 44 44 58 24 42 C4 64 -44 60 -50 40 C-70 48 -86 36 -78 20Z" fill="#fff" opacity=".9" stroke="#d9d3ea" stroke-width="3"/>${IMG(DREAM[h.id],-4,34,84)}</g></g>
 <g id="hfx" pointer-events="none"></g>`;
 }
 const mouth=()=>cur&&cur.id==='carp'?[AX+112,AY-AH*.67]:[AX,AY-AH*.62];
@@ -668,7 +690,7 @@ function dots(){$('#dots').innerHTML=cur.acts.map((a,i)=>`<i class="${isDone(i)?
 
 /* --- the animal's body: one painted pose shown at a time, moved by little tweens --- */
 function pose(p){$$('#hAn .P').forEach(e=>e.classList.toggle('on',e.classList.contains('P'+p)))}
-function matPose(p){const m={p:'mp',q:'mq',c:'mc',s:'mh'};$$('#mat .ani image').forEach(e=>e.classList.toggle('on',e.classList.contains(m[p])))}
+function matPose(p){const m={p:'mp',q:'mq',c:'mc',s:'mh',y:'myy'};$$('#mat .ani image').forEach(e=>e.classList.toggle('on',e.classList.contains(m[p])))}
 const AN=()=>$('#hAn .ani'),JM=()=>$('#hAn .jm'),FLP=()=>$('#hAn .fl');
 const tw=(el,kf,o)=>el?el.animate(kf,o).finished.catch(()=>{}):Promise.resolve();
 const B={
@@ -721,14 +743,15 @@ async function enterHouse(h){
   $('#hsvg').innerHTML=roomSVG(h);
   const asleep=st.asleep.includes(h.id);lying=asleep;
   pose(asleep?'s':'a');matPose(asleep?'s':'p');
-  $('#house').classList.toggle('night',asleep);$('#hAn').classList.toggle('asleep',asleep);$('.hz').classList.toggle('on',asleep);
+  $('#house').classList.toggle('night',asleep);$('#hAn').classList.toggle('asleep',asleep);$$('.hz,.dream').forEach(e=>e.classList.toggle('on',asleep));
   h.acts.forEach((a,i)=>{if(isDone(i))applyDone(i);propEl(i).addEventListener('pointerdown',e=>{e.stopPropagation();doAct(i)})});
   $$('#hsvg .deco').forEach(d=>{d.addEventListener('pointerdown',e=>{e.stopPropagation();tapDeco(d)});if(asleep&&d.dataset.t==='candle')d.classList.add('out')});
   clearInterval(bubT);if(h.id==='carp')bubT=setInterval(()=>{if(scene!=='house'||cur!==h){clearInterval(bubT);return}if(document.hidden)return;if(lying){if(Math.random()<.35)bubUp(AX+150,AY-40,1)}else{const b=AN().getBoundingClientRect(),sv=$('#hsvg'),pt=sv.createSVGPoint();pt.x=b.left+b.width*.8;pt.y=b.top+b.height*.33;const q=pt.matrixTransform(sv.getScreenCTM().inverse());bubUp(q.x,q.y,1+(Math.random()*2|0))}if(Math.random()<.5)bubUp(MX+70,MB-330,1)},1500);
   $('#hAn').addEventListener('pointerdown',tapAnimal);$('#whit').addEventListener('pointerdown',tapWindow);tapN=0;$('#sw').addEventListener('pointerdown',()=>lightOff());$('#mat').addEventListener('pointerdown',()=>{if(!lying)matCheer();else{sfx('wave');tw($('#mat .ani'),[{transform:'none'},{transform:'rotate(-3deg)'},{transform:'none'}],{duration:500})}});
   $('#sw').classList.toggle('ready',!asleep);dots();
   setTimeout(()=>{go('house');setTimeout(()=>{m.classList.add('nozoom');m.classList.remove('zoom');busy=false},800);
-    if(!asleep)setTimeout(async()=>{await act('jump');await act('talk');idle()},700)},420);
+    if(!asleep)setTimeout(async()=>{await act('jump');await act('talk');idle()},700);
+    if(!asleep&&st.asleep.length>=5)setTimeout(()=>{if(cur===h&&scene==='house'&&!lying&&!lock){matPose('y');if(AC&&st.sfx)FX.yawn(AC.currentTime);setTimeout(()=>{if(cur===h&&!lying)matPose('p')},1900)}},5200)},420);
 }
 function tapAnimal(){if(lock)return;if(lying){sfx('snore');fx($('#hfx'),AX+60,AY-300,'star',4);return}
   fx($('#hfx'),...mouth(),'heart',5);const G=cur.id==='carp'?CGAGS:GAGS,g=G[tapN++%G.length];(async()=>{if(tapN%7===0){confetti(50);sfx('cheer')}await act('talk');await act(g)})()}
@@ -800,20 +823,25 @@ async function lightOff(){
   await lieDown();
   sfx('click');$('#house').classList.add('night');$$('#hsvg .dc-candle:not(.out)').forEach(c=>{c.classList.add('out');smoke(+c.dataset.x-12,+c.dataset.y-112)});
   if(!st.asleep.includes(h.id))st.asleep.push(h.id);
-  setTimeout(()=>{$('#hAn').classList.add('asleep');$('.hz').classList.add('on');sfx('snore')},800);
+  setTimeout(()=>{$('#hAn').classList.add('asleep');$('.hz').classList.add('on');sfx('snore')},800);setTimeout(()=>{const d=$('.dream');d&&cur===h&&d.classList.add('on')},2600);
   await wait(1300);lock=false;await say(gn(h));await wait(1300);
   if(cur===h&&scene==='house')toMap();
 }
 async function toMap(){if(busy)return;clearTimeout(idleT);clearInterval(bubT);hush();stopVoice();const h=cur;go('map');sfx('whoosh');
   if(h&&st.asleep.includes(h.id)&&!$('#m-'+h.id).classList.contains('asleep')){await wait(700);sfx('click');}
-  night();if(st.asleep.length===H.length&&!st.fin)setTimeout(finale,1600)}
+  night();if(st.asleep.length===H.length&&!st.fin){setTimeout(finale,1600);return}
+  if(stage>stageSaid){stageSaid=stage;const s=stage;setTimeout(()=>{if(scene==='map'&&!busy){if(s===2)voice('hoot');say(s===2?LN.moon:LN.dusk)}},s===2?2600:1500)}}
+FX.cricket=t=>{for(let k=0;k<3;k++)for(let i=0;i<5;i++)tone(t+k*.24+i*.028,4300+k*60,{type:'sine',p:.03,d:.022})};
+function crickets(){if(scene==='map'&&!document.hidden&&AC&&st.sfx&&stage>=1&&!sleeping)FX.cricket(AC.currentTime);setTimeout(crickets,2400+Math.random()*(stage>1?2600:5200))}
 async function finale(){
-  if(busy||st.fin)return;busy=true;st.fin=true;sfx('chime');await wait(1200);
-  for(const h of H){const [x0,y0,x1,y1]=h.box;fx($('#mfx'),(x0+x1)/2,(y0+y1)/2,'star',9);sfx('sparkle');await say(gn(h));await wait(200)}
-  const sayAll=say(LN.all);await wait(1000);
+  if(busy||st.fin)return;busy=true;st.fin=true;await wait(900);
+  /* one soft wave of stars over every sleeping home, one sentence, and Matyusha goes to bed */
+  H.forEach((h,i)=>setTimeout(()=>{const [x0,y0,x1,y1]=h.box;fx($('#mfx'),(x0+x1)/2,(y0+y1)/2,'star',6);if(AC&&st.sfx)box(AC.currentTime,[60,62,64,67,69,72,74,76,79,81,84][i%11],.1)},i*230));
+  const sayAll=say(LN.all);await wait(2400);
+  $('#mm').classList.add('yawn');if(AC&&st.sfx)FX.yawn(AC.currentTime);await wait(2000);$('#mm').classList.remove('yawn');
   await walkPath(TENT[0],TENT[1]+20,0);
   $('#mm').animate([{opacity:1},{opacity:0}],{duration:700,fill:'forwards'});sfx('whoosh');
-  await sayAll;await wait(600);busy=false;goTent();
+  await sayAll;await wait(500);busy=false;goTent();
 }
 
 /* ---------- Matyusha's circus tent ---------- */
@@ -827,8 +855,14 @@ function goTent(){
 }
 async function flashOff(){if(!tentOn)return;tentOn=false;sfx('click');$('#tent').classList.add('night');
   setTimeout(()=>{$('#tz').classList.add('on');sfx('sparkle');sfx('snore',.6)},1100);[2200,3600,5200].forEach((t,i)=>setTimeout(()=>shoot($('#tfx'),150+i*40,560+i*30,120),t));
-  await wait(1500);await say(LN.tentN);await wait(1500);$('#again').classList.remove('hide');if(AUTO)stopAuto()}
-function restart(){H.forEach(h=>delete h._party);st.asleep=[];st.prog={};st.fin=false;mpos=[...MHOME];mdir=1;mSide=0;buildMap();go('map');setTimeout(()=>say(LN.intro),600)}
+  await wait(1500);await say(LN.tentN);await wait(900);if(scene!=='tent')return;await say(LN.sweet);await wait(1200);$('#again').classList.remove('hide');if(AUTO)stopAuto();if(scene==='tent')sleepOn()}
+/* sleep mode: the screen slowly goes dark, a star breathes in and out, the lullaby fades away */
+let sleeping=false,sleepT=null;
+function sleepOn(){if(sleeping)return;sleeping=true;const s=$('#sleep');s.classList.remove('off');void s.offsetWidth;s.classList.add('on');setTimeout(()=>{if(sleeping)say(LN.breath)},2500);
+  clearInterval(sleepT);sleepT=setInterval(()=>{nightLvl=Math.max(0,nightLvl*.972-.002);if(musicBus&&AC)musicBus.gain.setTargetAtTime(musicLevel(),AC.currentTime,.8);if(ambG&&AC)ambG.gain.setTargetAtTime(.08*nightLvl,AC.currentTime,.8);if(nightLvl<=0)clearInterval(sleepT)},1000)}
+function sleepOff(){if(!sleeping)return;sleeping=false;clearInterval(sleepT);const s=$('#sleep');s.classList.remove('on');setTimeout(()=>{if(!sleeping)s.classList.add('off')},1200);calm(st.asleep.length/H.length);ambLevel()}
+$('#sleep').addEventListener('pointerdown',sleepOff);
+function restart(){sleepOff();stage=0;stageSaid=0;H.forEach(h=>delete h._party);st.asleep=[];st.prog={};st.fin=false;mpos=[...MHOME];mdir=1;mSide=0;buildMap();go('map');setTimeout(()=>say(LN.intro),600)}
 $('#again').addEventListener('click',restart);
 
 /* ---------- owl: who speaks like that? ---------- */
@@ -899,7 +933,7 @@ $('#bFs').addEventListener('click',()=>{try{const d=document,el=d.documentElemen
 $('#back').addEventListener('click',()=>{if(scene==='house'&&!busy&&!lock)toMap()});
 let begun=false;
 function begin(){initAudio();loadSnd();if(SS){try{SS.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}prefetchVoice();$('#start').classList.add('off');
-  if(begun)return;begun=true;ambLevel();setTimeout(async()=>{await say(LN.intro)},500);setTimeout(fishJump,4000);setTimeout(mapStars,9000)}
+  if(begun)return;begun=true;ambLevel();setTimeout(async()=>{await say(LN.intro)},500);setTimeout(fishJump,4000);setTimeout(mapStars,9000);setTimeout(crickets,6000)}
 $('#play').addEventListener('click',begin);
 $('#cart').addEventListener('click',()=>{begin();startAuto()});
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -915,10 +949,10 @@ function preload(){
 }
 function boot(d){
   if(d&&Array.isArray(d.asleep)){st.asleep=d.asleep.filter(id=>HM[id]);st.prog=d.prog||{};st.fin=false}
-  syncBtns();buildMap();preload();
+  syncBtns();buildMap();stageSaid=stage;preload();
   window.claude?.hot?.snapshot?.(()=>({asleep:st.asleep,prog:st.prog}));
 }
-window.__gnr={tapDeco,act,owlOpen,night,enterHouse,toMap,get lock(){return lock},windowShow,st,H,startAuto,stopAuto,get scene(){return scene},get busy(){return busy},finale,goTent};
+window.__gnr={sleepOn,sleepOff,tapDeco,act,owlOpen,night,enterHouse,toMap,get lock(){return lock},windowShow,st,H,startAuto,stopAuto,get scene(){return scene},get busy(){return busy},finale,goTent};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
