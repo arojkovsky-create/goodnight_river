@@ -1029,7 +1029,7 @@ function sleepOn(){if(sleeping)return;sleeping=true;const s=$('#sleep');s.classL
   clearInterval(sleepT);sleepT=setInterval(()=>{nightLvl=Math.max(0,nightLvl*.972-.002);if(musicBus&&AC)musicBus.gain.setTargetAtTime(musicLevel(),AC.currentTime,.8);if(ambG&&AC)ambG.gain.setTargetAtTime(.08*nightLvl,AC.currentTime,.8);nightAmb();if(nightLvl<=0)clearInterval(sleepT)},1000)}
 function sleepOff(){if(!sleeping)return;sleeping=false;clearInterval(sleepT);const s=$('#sleep');s.classList.remove('on');setTimeout(()=>{if(!sleeping)s.classList.add('off')},1200);calm(st.asleep.length/H.length);ambLevel()}
 $('#sleep').addEventListener('pointerdown',sleepOff);
-function restart(){sleepOff();stage=0;stageSaid=0;H.forEach(h=>delete h._party);st.asleep=[];st.prog={};st.fin=false;mpos=[...MHOME];mdir=1;mSide=0;buildMap();go('map');setTimeout(()=>say(hl('intro')),600)}
+function restart(){sleepOff();stage=0;stageSaid=0;H.forEach(h=>delete h._party);st.asleep=[];st.prog={};st.fin=false;mpos=[...MHOME];mdir=1;mSide=0;buildMap();go('map');introSeen=false;introP=wait(600).then(()=>say(hl('intro'))).catch(()=>{})}
 $('#again').addEventListener('click',restart);
 
 /* ---------- owl: who speaks like that? ---------- */
@@ -1070,9 +1070,11 @@ async function autoHouse(){
   if(!AUTO)return;await until(()=>!lock);await tapAt($('#sw rect:last-child'),lightOff);
   await until(()=>scene!=='house',20000);
 }
+let introP=Promise.resolve(),introSeen=true;
 async function autoLoop(){
   while(AUTO){
-    if(!$('#start').classList.contains('off')){begin();await wait(5500);continue}
+    if(!$('#start').classList.contains('off')){begin();await wait(600);continue}
+    {const p=introP;let done=false;p.then(()=>{done=true});await Promise.race([p,wait(25000)]);if(!AUTO)break;if(p!==introP)continue;if(done&&!introSeen){introSeen=true;await wait(900);if(!AUTO)break}}
     if(!$('#owl').classList.contains('off')){await wait(500);continue}
     if(scene==='house'){await autoHouse();await wait(1200);continue}
     if(scene==='tent'){hand.classList.remove('on');if(tentOn){await wait(3600);await until(()=>!dedTentB,25000);await wait(900);await tapAt($('#flash circle:last-child'),flashOff)}await wait(2000);continue}
@@ -1100,7 +1102,7 @@ $('#bFs').addEventListener('click',()=>{try{const d=document,el=d.documentElemen
 $('#back').addEventListener('click',()=>{if(scene==='house'&&!busy&&!lock)toMap()});
 let begun=false;
 function begin(){initAudio();loadSnd();if(SS){try{SS.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}prefetchVoice();$('#start').classList.add('off');
-  if(begun)return;begun=true;ambLevel();setTimeout(async()=>{await say(hl('intro'))},500);setTimeout(fishJump,4000);setTimeout(mapStars,9000);setTimeout(crickets,6000)}
+  if(begun)return;begun=true;ambLevel();introSeen=false;introP=wait(500).then(()=>say(hl('intro'))).catch(()=>{});setTimeout(fishJump,4000);setTimeout(mapStars,9000);setTimeout(crickets,6000)}
 function pickHero(h){if(!HEROES[h]||begun)return;hero=h;applyVoices();try{localStorage.setItem('gnr-hero',h)}catch(e){}$$('#heroes .hero').forEach(b=>{const on=b.dataset.h===h;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});buildMap();const im=$(`#heroes .hero[data-h="${h}"] img`);im&&im.animate([{transform:'none'},{transform:'translateY(-14px) scale(1.06)'},{transform:'none'}],{duration:420,easing:'ease-out'})}
 $$('#heroes .hero').forEach(b=>{b.classList.toggle('on',b.dataset.h===hero);b.setAttribute('aria-pressed',b.dataset.h===hero);b.addEventListener('click',()=>{initAudio();pickHero(b.dataset.h);if(AC&&st.sfx)FX.cheer(AC.currentTime);if($('#start').classList.contains('ask')){askFilm(false);setTimeout(()=>{begin();startAuto()},450)}})});
 /* the cartoon first asks who will be its hero */
