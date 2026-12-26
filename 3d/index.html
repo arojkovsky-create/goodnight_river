@@ -48,6 +48,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #fadeOverlay.active{opacity:1}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#ffcc80;font-size:18px}
 #loading.hidden{display:none}
+#gpuLabel{position:absolute;bottom:env(safe-area-inset-bottom,8px);right:8px;color:rgba(255,255,255,.35);font-size:10px;
+  pointer-events:none;font-family:monospace;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -74,6 +76,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div id="sleepCount"></div>
   <div id="subtitle"></div>
   <div id="fadeOverlay"></div>
+  <div id="gpuLabel"></div>
 </div>
 
 <script type="module">
@@ -130,9 +133,10 @@ const MATYU_VOICE_MAP = {
   frog:'moo', beaver:'meow',
 };
 
-// ─── Setup Renderer ───
+// ─── Setup Renderer (WebGPU detection + WebGL fallback) ───
 const canvas = document.getElementById('c');
 let renderer;
+let useWebGPU = false;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
 } catch(e) {
@@ -146,6 +150,22 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+// WebGPU availability check (used for future upgrade path)
+if (navigator.gpu) {
+  navigator.gpu.requestAdapter().then(adapter => {
+    if (adapter) {
+      useWebGPU = true;
+      document.getElementById('gpuLabel').textContent = 'WebGPU ✓ (WebGL renderer)';
+    } else {
+      document.getElementById('gpuLabel').textContent = 'WebGL';
+    }
+  }).catch(() => {
+    document.getElementById('gpuLabel').textContent = 'WebGL';
+  });
+} else {
+  document.getElementById('gpuLabel').textContent = 'WebGL';
+}
 
 // ─── Post-processing (bloom) ───
 const composer = new EffectComposer(renderer);
@@ -448,6 +468,7 @@ function buildSky() {
 function buildTrees() {
   const treeGroup = new THREE.Group();
   const trunkMat = mkMat(0x5d4037, 0.9);
+  const treeMeta = [];
 
   function makeTree(x, z, type) {
     const g = new THREE.Group();
@@ -460,13 +481,16 @@ function buildTrees() {
     trunk.castShadow = true;
     g.add(trunk);
 
+    const crowns = [];
     if (type === 0) {
       const crownMat = mkMat(0x2e7d32 + Math.floor(Math.random() * 0x101010), 0.8);
       for (let j = 0; j < 3; j++) {
         const cr = new THREE.Mesh(new THREE.SphereGeometry(0.8 + Math.random() * 0.5, 8, 6), crownMat);
         cr.position.set((Math.random()-.5)*.4, th + 0.5 + j * 0.3, (Math.random()-.5)*.4);
         cr.castShadow = true;
+        cr.userData.basePos = cr.position.clone();
         g.add(cr);
+        crowns.push(cr);
       }
     } else {
       const pineMat = mkMat(0x1b5e20, 0.8);
@@ -474,13 +498,16 @@ function buildTrees() {
         const cone = new THREE.Mesh(new THREE.ConeGeometry(1.0 - j * 0.25, 1.4, 8), pineMat);
         cone.position.y = th + j * 0.9;
         cone.castShadow = true;
+        cone.userData.basePos = cone.position.clone();
         g.add(cone);
+        crowns.push(cone);
       }
     }
     g.position.set(x, h0, z);
     const sc = 0.7 + Math.random() * 0.6;
     g.scale.setScalar(sc);
     treeGroup.add(g);
+    treeMeta.push({ group: g, crowns, phase: Math.random() * Math.PI * 2, speed: 0.3 + Math.random() * 0.4 });
   }
 
   for (let i = 0; i < 80; i++) {
@@ -520,6 +547,7 @@ function buildTrees() {
   scene.add(leafPoints);
   treeGroup.userData.leafPoints = leafPoints;
   treeGroup.userData.leafData = leafData;
+  treeGroup.userData.treeMeta = treeMeta;
 
   return treeGroup;
 }
@@ -764,6 +792,38 @@ function buildPath() {
   }
   scene.add(pathGroup);
   return pathGroup;
+}
+
+// ─── Atmospheric Path Lights (warm lantern glow along footpath) ───
+function buildPathLights() {
+  const lights = [];
+  const positions = [
+    { x: -40, z: -6 }, { x: -20, z: 8 }, { x: 0, z: -7 },
+    { x: 15, z: 7 }, { x: 30, z: -9 }, { x: 42, z: 6 },
+  ];
+  for (const p of positions) {
+    const y = getHeight(p.x, p.z);
+    if (y < -0.5) continue;
+    // Small lantern post
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.04, 0.6, 5),
+      mkMat(0x5d4037, 0.9)
+    );
+    post.position.set(p.x, y + 0.3, p.z);
+    post.castShadow = true;
+    scene.add(post);
+    const globe = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06, 6, 5),
+      new THREE.MeshStandardMaterial({ color: 0xfff3e0, emissive: 0xffab40, emissiveIntensity: 0.6, roughness: 0.3, transparent: true, opacity: 0.85 })
+    );
+    globe.position.set(p.x, y + 0.65, p.z);
+    scene.add(globe);
+    const pl = new THREE.PointLight(0xffab40, 0.15, 5);
+    pl.position.set(p.x, y + 0.7, p.z);
+    scene.add(pl);
+    lights.push({ light: pl, globe, phase: Math.random() * Math.PI * 2 });
+  }
+  return lights;
 }
 
 // ─── Chimney Smoke Particles ───
@@ -2429,12 +2489,18 @@ function playLullaby() {
 
 const subEl = document.getElementById('subtitle');
 let subTimeout = null;
+let subFadeTimeout = null;
 
 function showSub(text, duration = 3000) {
+  clearTimeout(subTimeout);
+  clearTimeout(subFadeTimeout);
+  subEl.style.transition = 'opacity 0.4s ease-in';
   subEl.textContent = text;
   subEl.classList.add('show');
-  clearTimeout(subTimeout);
-  subTimeout = setTimeout(() => subEl.classList.remove('show'), duration);
+  subFadeTimeout = setTimeout(() => {
+    subEl.style.transition = 'opacity 1.2s ease-out';
+    subEl.classList.remove('show');
+  }, duration);
 }
 
 // ═══════════════════════════════════════
@@ -2896,12 +2962,14 @@ function animate() {
   // Camera
   updateCamera(dt);
 
-  // River animation
+  // River animation (flowing current effect)
   if (river) {
     const pos = river.geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
-      const y = Math.sin(x * 0.3 + time * 1.5) * 0.08 + Math.sin(x * 0.7 - time * 0.8) * 0.04;
+      const z = pos.getZ(i);
+      const y = Math.sin(x * 0.3 + time * 1.5) * 0.08 + Math.sin(x * 0.7 - time * 0.8) * 0.04
+        + Math.sin(z * 0.5 + time * 2.0) * 0.02;
       pos.setY(i, -0.6 + y);
     }
     pos.needsUpdate = true;
@@ -2912,6 +2980,7 @@ function animate() {
     );
     river.mesh.material.emissive.setHex(0x1a237e);
     river.mesh.material.emissiveIntensity = nightT * 0.08;
+    river.mesh.material.roughness = 0.08 + Math.sin(time * 0.4) * 0.02;
   }
 
   // Animal breathing
@@ -3298,6 +3367,28 @@ function animate() {
     dp.needsUpdate = true;
   }
 
+  // Tree canopy sway (wind effect)
+  if (st.trees && st.trees.userData.treeMeta) {
+    for (const tm of st.trees.userData.treeMeta) {
+      for (const cr of tm.crowns) {
+        if (cr.userData.basePos) {
+          cr.position.x = cr.userData.basePos.x + Math.sin(time * tm.speed + tm.phase) * 0.08;
+          cr.position.z = cr.userData.basePos.z + Math.cos(time * tm.speed * 0.7 + tm.phase) * 0.05;
+        }
+      }
+    }
+  }
+
+  // Path lantern flicker (warm glow intensifies at night)
+  if (st.pathLights) {
+    const nightT = st.asleep.size / st.totalAnimals;
+    for (const pl of st.pathLights) {
+      const flicker = 0.8 + Math.sin(time * 3 + pl.phase) * 0.15 + Math.sin(time * 7.3 + pl.phase * 2) * 0.05;
+      pl.light.intensity = nightT * 0.4 * flicker;
+      pl.globe.material.emissiveIntensity = 0.2 + nightT * 0.6 * flicker;
+    }
+  }
+
   // Hint glow on nearest unvisited house
   if (st.phase === 'map' && st.heroMesh) {
     let nearestId = null;
@@ -3362,6 +3453,7 @@ async function init() {
   st.riverSparkles = buildRiverSparkles();
   st.butterflies = buildButterflies();
   st.snowfall = buildSnowfall();
+  st.pathLights = buildPathLights();
 
   // Create houses and animals
   for (const data of ANIMAL_DATA) {
