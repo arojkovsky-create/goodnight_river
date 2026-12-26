@@ -2128,10 +2128,53 @@ function updateCamera(dt) {
 // ═══════════════════════════════════════
 
 let audioCtx = null;
+const audioCache = {};
+let lullabySource = null;
+let lullabyGain = null;
+
+const MATYU_VOICE_FILE = {
+  dog:'wrong_oink', cat:'wrong_woof', pig:'wrong_roar', bear:'wrong_meow',
+  frog:'wrong_moo', cow:'wrong_croak', stork:'wrong_quack', hedgehog:'wrong_clack',
+  duck:'wrong_roar', fish:'wrong_oink', carp:'wrong_woof', beaver:'wrong_moo',
+};
 
 function initAudio() {
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+async function preloadAudio() {
+  if (!audioCtx) return;
+  const files = [
+    ...ANIMAL_DATA.map(a => a.id),
+    ...Object.values(MATYU_VOICE_FILE),
+    ...ANIMAL_DATA.map(a => 'greet_' + a.id),
+    ...ANIMAL_DATA.map(a => 'sleep_' + a.id),
+    'intro', 'hint', 'all_asleep', 'goodnight_river',
+    'goodnight_mat', 'goodnight_uly', 'goodnight_eva', 'lullaby',
+  ];
+  const unique = [...new Set(files)];
+  await Promise.allSettled(unique.map(async name => {
+    try {
+      const resp = await fetch('snd/' + name + '.wav');
+      if (!resp.ok) return;
+      const buf = await resp.arrayBuffer();
+      audioCache[name] = await audioCtx.decodeAudioData(buf);
+    } catch(e) {}
+  }));
+}
+
+function playCached(name, vol = 0.7, loop = false) {
+  if (!audioCtx || !st.soundOn || !audioCache[name]) return null;
+  const src = audioCtx.createBufferSource();
+  const gain = audioCtx.createGain();
+  src.buffer = audioCache[name];
+  src.loop = loop;
+  gain.gain.value = vol;
+  src.connect(gain);
+  gain.connect(audioCtx.destination);
+  src.start();
+  return { src, gain };
 }
 
 function playTone(freq, dur = 0.3, type = 'sine', vol = 0.15) {
@@ -2149,13 +2192,17 @@ function playTone(freq, dur = 0.3, type = 'sine', vol = 0.15) {
 }
 
 function playAnimalSound(id) {
+  // Try WAV file first
+  let wavName = id;
+  if (st.hero === 'mat' && MATYU_VOICE_FILE[id]) wavName = MATYU_VOICE_FILE[id];
+  if (audioCache[wavName]) { playCached(wavName, 0.7); return; }
+  // Fallback: synthesized tones
   const sounds = {
     dog: [300, 350, 400], cat: [500, 600, 650], pig: [200, 250, 220],
     bear: [120, 140, 100], frog: [400, 500, 400], cow: [180, 200, 160],
     stork: [800, 900, 800], hedgehog: [600, 700, 650], duck: [350, 400, 350],
     fish: [700, 800, 900], carp: [600, 700, 750], beaver: [250, 300, 250],
   };
-  // Matyusha hears wrong voices
   let voiceId = id;
   if (st.hero === 'mat' && MATYU_VOICE_MAP[id]) {
     const wrongAnimal = Object.keys(sounds).find(k => MATYU_VOICE_MAP[id] === k) || id;
@@ -2327,34 +2374,36 @@ function playMusicBoxNote(freq, dur, startTime, vol = 0.06) {
 
 function playLullaby() {
   if (!audioCtx || !st.soundOn) return;
+  // Try WAV lullaby first (loops softly)
+  if (audioCache['lullaby'] && !lullabySource) {
+    const result = playCached('lullaby', 0.3, true);
+    if (result) {
+      lullabySource = result.src;
+      lullabyGain = result.gain;
+      return;
+    }
+  }
+  if (lullabySource) return; // already playing
+  // Fallback: synthesized music-box lullaby
   const t0 = audioCtx.currentTime;
-  // "Баю-баюшки-баю" inspired pentatonic lullaby
   const melody = [
-    // Phrase 1: gentle opening
     [392, 0.8], [440, 0.6], [523, 1.0], [440, 0.6],
     [392, 1.2], [0, 0.2],
-    // Phrase 2: descending comfort
     [523, 0.8], [440, 0.6], [392, 0.8], [330, 0.6],
     [262, 1.4], [0, 0.3],
-    // Phrase 3: rising hope
     [330, 0.6], [392, 0.8], [440, 0.6], [523, 1.0],
     [440, 1.2], [0, 0.2],
-    // Phrase 4: gentle resolution
     [392, 0.8], [330, 0.6], [262, 0.8], [294, 0.6],
     [262, 2.0],
   ];
-
   let elapsed = 0;
   melody.forEach(([freq, dur]) => {
     if (freq > 0) {
       playMusicBoxNote(freq, dur * 1.2, t0 + elapsed, 0.05);
-      // Soft fifth harmony below
       playMusicBoxNote(freq * 0.75, dur * 1.0, t0 + elapsed, 0.02);
     }
     elapsed += dur * 0.55;
   });
-
-  // Warm pad: slow C major triad
   for (const [f, delay] of [[131, 0], [165, 0.1], [196, 0.2]]) {
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -2413,8 +2462,12 @@ async function enterHouse(animalId) {
   const data = ANIMAL_DATA.find(a => a.id === animalId);
   const housePos = new THREE.Vector3(data.x, getHeight(data.x, data.z) + 2, data.z);
   showSub(`Заходим к ${data.name.toLowerCase()}...`);
-  playTone(523, 0.15, 'sine', 0.08);
-  setTimeout(() => playTone(659, 0.2, 'sine', 0.06), 150);
+  if (audioCache['greet_' + animalId]) {
+    playCached('greet_' + animalId, 0.8);
+  } else {
+    playTone(523, 0.15, 'sine', 0.08);
+    setTimeout(() => playTone(659, 0.2, 'sine', 0.06), 150);
+  }
 
   // Hero walks toward the house
   if (st.heroMesh) {
@@ -2501,7 +2554,11 @@ async function putToSleep(animalId) {
     carp:'Карпик пускает сонные пузыри...', beaver:'Бобрик отложил веточку...'
   };
   showSub(sleepMessages[animalId] || 'Зевает...', 2500);
-  playAnimalSound(animalId);
+  if (audioCache['sleep_' + animalId]) {
+    playCached('sleep_' + animalId, 0.8);
+  } else {
+    playAnimalSound(animalId);
+  }
 
   // Animal yawn animation (slow, tender)
   const head = animalMesh.getObjectByName('head');
@@ -2631,6 +2688,7 @@ async function startFinale() {
   }
 
   showSub('Все зверушки уснули...', 4000);
+  playCached('all_asleep', 0.8);
   playLullaby();
 
   // Slow, gentle panoramic camera sweep
@@ -2671,12 +2729,20 @@ async function startFinale() {
 
   const heroNames = { mat: 'Матюша', uly: 'Ульяша', eva: 'Ева' };
   showSub(`Спокойной ночи, ${heroNames[st.hero] || 'малыш'}...`, 4000);
+  playCached('goodnight_' + st.hero, 0.8);
 
   await new Promise(r => setTimeout(r, 4500));
   showSub('Спокойной ночи, река...', 10000);
+  playCached('goodnight_river', 0.8);
+
+  // Fade out lullaby gently
+  if (lullabyGain && audioCtx) {
+    lullabyGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 6);
+    setTimeout(() => { try { lullabySource.stop(); } catch(e) {} lullabySource = null; lullabyGain = null; }, 7000);
+  }
 
   // Gentle final chime (descending music-box melody)
-  if (audioCtx && st.soundOn) {
+  if (!audioCache['goodnight_river'] && audioCtx && st.soundOn) {
     const finalChimes = [659, 523, 440, 392, 330, 262];
     finalChimes.forEach((f, i) => setTimeout(() => playTone(f, 2.0, 'sine', 0.03), i * 700));
   }
@@ -3325,6 +3391,10 @@ async function init() {
   st.heroMesh.visible = false;
   scene.add(st.heroMesh);
 
+  // Preload voice clips (non-blocking)
+  initAudio();
+  preloadAudio();
+
   document.getElementById('loading').classList.add('hidden');
   document.getElementById('startScreen').classList.remove('hidden');
   st.phase = 'start';
@@ -3372,8 +3442,9 @@ async function startGame() {
   camera.lookAt(st.camTarget);
 
   showSub('Спокойной ночи, река...', 4000);
-  // Gentle intro chime
-  if (audioCtx && st.soundOn) {
+  if (audioCache['intro']) {
+    playCached('intro', 0.8);
+  } else if (audioCtx && st.soundOn) {
     const chimes = [523, 659, 784, 659, 523];
     chimes.forEach((f, i) => setTimeout(() => playTone(f, 0.8, 'sine', 0.06), i * 400));
   }
@@ -3387,6 +3458,7 @@ async function startGame() {
   st.phase = 'map';
   updateSleepCount();
   showSub('Нажми на домик, чтобы зайти в гости!', 4000);
+  playCached('hint', 0.6);
   startAmbientSounds();
   startAmbientPad();
 
