@@ -577,6 +577,7 @@ function buildTrees() {
         cr.position.set((Math.random()-.5)*.4, th + 0.5 + j * 0.3, (Math.random()-.5)*.4);
         cr.castShadow = true;
         cr.userData.basePos = cr.position.clone();
+        cr.userData.origColor = crownMat.color.getHex();
         g.add(cr);
         crowns.push(cr);
       }
@@ -587,6 +588,7 @@ function buildTrees() {
         cone.position.y = th + j * 0.9;
         cone.castShadow = true;
         cone.userData.basePos = cone.position.clone();
+        cone.userData.origColor = pineMat.color.getHex();
         g.add(cone);
         crowns.push(cone);
       }
@@ -972,7 +974,7 @@ function buildDandelionSeeds() {
 }
 
 function buildSnowfall() {
-  const snowCount = 200;
+  const snowCount = 600;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(snowCount * 3);
   const data = [];
@@ -985,7 +987,7 @@ function buildSnowfall() {
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({
-    color: 0xffffff, size: 0.15, transparent: true, opacity: 0.8,
+    color: 0xeeeeff, size: 0.22, transparent: true, opacity: 0.85,
     depthWrite: false, sizeAttenuation: true
   });
   const points = new THREE.Points(geo, mat);
@@ -2174,6 +2176,7 @@ function createHouse(data) {
     const roofGeo = new THREE.ConeGeometry(2.0, 1.2, 4);
     roofGeo.rotateY(Math.PI / 4);
     const roof = new THREE.Mesh(roofGeo, mkMat(roofColor, 0.7));
+    roof.name = 'roof';
     roof.position.y = wallH + 0.5;
     roof.castShadow = true;
     g.add(roof);
@@ -4103,16 +4106,23 @@ async function runAutoplay() {
 }
 
 function applyWinter() {
-  if (st.winter) {
-    scene.fog.color.set(0x2a2a4e);
-    hemiLight.color.set(0x8899cc);
-    hemiLight.groundColor.set(0x334488);
+  const w = st.winter;
+  if (w) {
+    scene.fog.color.set(0x1e2040);
+    scene.fog.near = 15;
+    scene.fog.far = 80;
+    hemiLight.color.set(0x8899dd);
+    hemiLight.groundColor.set(0x445588);
+    hemiLight.intensity = 0.7;
   } else {
     scene.fog.color.set(0x3a2040);
+    scene.fog.near = 20;
+    scene.fog.far = 100;
     hemiLight.color.set(0xffa050);
     hemiLight.groundColor.set(0x334488);
+    hemiLight.intensity = 0.6;
   }
-  // Terrain snow cover
+  // Terrain snow cover (heavier white blend)
   if (st.terrain && st.terrain.geometry.attributes.color) {
     if (!st.terrain.userData.originalColors) {
       st.terrain.userData.originalColors = st.terrain.geometry.attributes.color.array.slice();
@@ -4120,11 +4130,11 @@ function applyWinter() {
     const colors = st.terrain.geometry.attributes.color;
     const orig = st.terrain.userData.originalColors;
     for (let i = 0; i < colors.count; i++) {
-      if (st.winter) {
+      if (w) {
         colors.setXYZ(i,
-          orig[i * 3] * 0.3 + 0.7,
-          orig[i * 3 + 1] * 0.3 + 0.7,
-          orig[i * 3 + 2] * 0.3 + 0.7
+          orig[i * 3] * 0.15 + 0.82,
+          orig[i * 3 + 1] * 0.15 + 0.84,
+          orig[i * 3 + 2] * 0.15 + 0.88
         );
       } else {
         colors.setXYZ(i, orig[i * 3], orig[i * 3 + 1], orig[i * 3 + 2]);
@@ -4132,6 +4142,49 @@ function applyWinter() {
     }
     colors.needsUpdate = true;
   }
+  // Tree crowns → white/snow
+  if (st.trees && st.trees.userData.treeMeta) {
+    for (const tm of st.trees.userData.treeMeta) {
+      for (const cr of tm.crowns) {
+        if (w) {
+          cr.material.color.set(0xd8e8f0);
+        } else if (cr.userData.origColor) {
+          cr.material.color.set(cr.userData.origColor);
+        }
+      }
+    }
+    // Hide falling leaves in winter
+    if (st.trees.userData.leafPoints) {
+      st.trees.userData.leafPoints.visible = !w;
+    }
+  }
+  // Grass → icy white or hidden
+  if (st.grass) {
+    st.grass.material.color.set(w ? 0xc0ccd8 : 0x558b2f);
+  }
+  // River → icy blue
+  if (river && river.mesh) {
+    river.mesh.material.color.set(w ? 0x6e9cc8 : 0x1976d2);
+    river.mesh.material.opacity = w ? 0.55 : 0.7;
+  }
+  // House roofs → snowy white caps
+  for (const [hid, houseG] of Object.entries(houses)) {
+    if (!houseG) continue;
+    const roof = houseG.getObjectByName('roof');
+    if (roof) {
+      if (!roof.userData.origColor) roof.userData.origColor = roof.material.color.getHex();
+      if (w) {
+        roof.material.color.set(0xe8eef5);
+      } else {
+        roof.material.color.set(roof.userData.origColor);
+      }
+    }
+  }
+  // Sun and ambient light → cooler/bluer in winter
+  sunLight.color.set(w ? 0x8899cc : 0xffa050);
+  sunLight.intensity = w ? 0.8 : 1.2;
+  ambLight.color.set(w ? 0x445566 : 0x402030);
+  ambLight.intensity = w ? 0.5 : 0.3;
 }
 
 // ═══════════════════════════════════════
@@ -5168,6 +5221,12 @@ window.addEventListener('resize', () => {
 
 // Start
 init();
+
+// Test bridge: expose module-scoped functions for Playwright tests
+window.__enterHouse = enterHouse;
+window.__putToSleep = putToSleep;
+window.__st = st;
+window.__ANIMAL_DATA = ANIMAL_DATA;
 
 </script>
 </body>
