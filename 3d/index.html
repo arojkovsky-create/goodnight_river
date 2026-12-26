@@ -277,13 +277,14 @@ function buildTerrain() {
     const rd = Math.abs(z);
     let r, g, b;
     if (rd < RIVER_W * 0.5 + 1) {
-      r = 0.32; g = 0.25; b = 0.18;
+      r = 0.35; g = 0.28; b = 0.18;
     } else {
-      const v = 0.55 + Math.sin(x * 0.3 + z * 0.2) * 0.1 + Math.random() * 0.05;
+      const v = 0.58 + Math.sin(x * 0.3 + z * 0.2) * 0.1 + Math.random() * 0.04;
       const patch = Math.sin(x * 0.15 + z * 0.12) * 0.5 + 0.5;
-      r = v * (0.45 + patch * 0.12);
-      g = v * (0.72 + patch * 0.14);
-      b = v * (0.18 + patch * 0.06);
+      const meadow = Math.sin(x * 0.08) * Math.sin(z * 0.1) * 0.5 + 0.5;
+      r = v * (0.48 + patch * 0.1 + meadow * 0.08);
+      g = v * (0.74 + patch * 0.12 - meadow * 0.04);
+      b = v * (0.16 + patch * 0.04);
     }
     colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
   }
@@ -2149,25 +2150,41 @@ function createHouse(data) {
     }
   }
 
-  // Bushes and flower pots around each house
+  // Bushes and flower garden around each house
   if (id !== 'bear') {
     const bushColors = [0x388e3c, 0x2e7d32, 0x43a047, 0x558b2f];
-    for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
+    for (let i = 0; i < 3 + Math.floor(Math.random() * 2); i++) {
       const bc = bushColors[Math.floor(Math.random() * bushColors.length)];
-      const bush = mkSph(0.35 + Math.random() * 0.2, bc,
-        (i % 2 === 0 ? -1.5 : 1.5) + (Math.random() - 0.5) * 0.5,
-        0.25,
-        0.5 + i * 0.4
+      const bush = mkSph(0.3 + Math.random() * 0.25, bc,
+        (i % 2 === 0 ? -1.5 : 1.5) + (Math.random() - 0.5) * 0.6,
+        0.22,
+        0.3 + i * 0.35
       );
-      bush.scale.set(1 + Math.random() * 0.3, 0.7 + Math.random() * 0.4, 1 + Math.random() * 0.3);
+      bush.scale.set(1 + Math.random() * 0.3, 0.6 + Math.random() * 0.5, 1 + Math.random() * 0.3);
       g.add(bush);
     }
-    // Small flower pot by the door
-    const potColor = [0xf44336, 0xffeb3b, 0xff4081, 0x7c4dff][Math.floor(Math.random() * 4)];
-    const pot = mkCyl(0.08, 0.1, 0.15, 0x8d6e63, 0.5, 0.08, 1.2);
-    g.add(pot);
-    const flw = mkSph(0.07, potColor, 0.5, 0.2, 1.2);
-    g.add(flw);
+    // Small flower garden bed by the path
+    const gardenColors = [0xf44336, 0xffeb3b, 0xff4081, 0x7c4dff, 0xea80fc, 0xff9800, 0xf48fb1];
+    for (let fi = 0; fi < 5; fi++) {
+      const gc = gardenColors[Math.floor(Math.random() * gardenColors.length)];
+      const gf = mkSph(0.04, gc,
+        -0.8 + fi * 0.35 + (Math.random() - 0.5) * 0.15,
+        0.06,
+        1.6 + (Math.random() - 0.5) * 0.3
+      );
+      gf.material.emissive = new THREE.Color(gc);
+      gf.material.emissiveIntensity = 0.1;
+      g.add(gf);
+      g.add(mkCyl(0.008, 0.008, 0.08, 0x558b2f,
+        gf.position.x, 0.03, gf.position.z));
+    }
+    // Flower pots flanking the door
+    for (const side of [-0.5, 0.5]) {
+      const pot = mkCyl(0.08, 0.1, 0.15, 0x8d6e63, side, 0.08, 1.2);
+      g.add(pot);
+      const pc = gardenColors[Math.floor(Math.random() * gardenColors.length)];
+      g.add(mkSph(0.07, pc, side, 0.2, 1.2));
+    }
   }
 
   // Hint glow (pulsing sphere to guide player to unvisited houses)
@@ -3343,6 +3360,19 @@ async function enterHouse(animalId) {
       const nx = THREE.MathUtils.lerp(hx, tx, t);
       const nz = THREE.MathUtils.lerp(hz, tz, t);
       st.heroMesh.position.set(nx, getHeight(nx, nz) + 0.1, nz);
+      // Soft footstep sound every 4 steps
+      if (i % 4 === 0 && audioCtx && st.soundOn) {
+        const stepFreq = 180 + Math.random() * 60;
+        const stepOsc = audioCtx.createOscillator();
+        stepOsc.type = 'sine';
+        stepOsc.frequency.value = stepFreq;
+        const stepGain = audioCtx.createGain();
+        stepGain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        stepGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+        stepOsc.connect(stepGain);
+        stepGain.connect(audioCtx.destination);
+        stepOsc.start(); stepOsc.stop(audioCtx.currentTime + 0.08);
+      }
       await new Promise(r => setTimeout(r, 30));
     }
   }
@@ -3883,6 +3913,23 @@ function animate() {
       }
       // Gentle body sway
       mesh.rotation.z = Math.sin(time * 0.4 + phase) * 0.015;
+
+      // Animal awareness: turn toward hero when nearby
+      if (st.heroMesh && st.phase === 'map') {
+        const dx = st.heroMesh.position.x - mesh.position.x;
+        const dz = st.heroMesh.position.z - mesh.position.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < 15 && dist > 1) {
+          const targetAngle = Math.atan2(dx, dz);
+          mesh.rotation.y += (targetAngle - mesh.rotation.y) * 0.03;
+          if (head && dist < 8) {
+            const lookUp = Math.max(0, (8 - dist) / 8) * 0.1;
+            head.rotation.x = -lookUp;
+          }
+        } else {
+          mesh.rotation.y *= 0.98;
+        }
+      }
 
       // Per-animal unique gags (richer, more varied)
       const gagCycle = (time + phase * 7) % 16;
