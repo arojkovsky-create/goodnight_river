@@ -864,6 +864,30 @@ function buildPathLights() {
   return lights;
 }
 
+// ─── Drifting clouds ───
+function buildClouds() {
+  const clouds = [];
+  for (let i = 0; i < 5; i++) {
+    const cloudGroup = new THREE.Group();
+    const puffs = 3 + Math.floor(Math.random() * 3);
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 1, transparent: true, opacity: 0.35, depthWrite: false,
+    });
+    for (let p = 0; p < puffs; p++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(1.5 + Math.random() * 1.5, 6, 4), cloudMat);
+      puff.position.set(p * 1.8 - puffs * 0.9, Math.random() * 0.5, Math.random() * 0.8 - 0.4);
+      puff.scale.set(1, 0.4, 0.8);
+      cloudGroup.add(puff);
+    }
+    cloudGroup.position.set(-80 + Math.random() * 160, 30 + Math.random() * 15, -60 + Math.random() * 20);
+    cloudGroup.userData.speed = 0.3 + Math.random() * 0.4;
+    cloudGroup.userData.startX = cloudGroup.position.x;
+    scene.add(cloudGroup);
+    clouds.push(cloudGroup);
+  }
+  return clouds;
+}
+
 // ─── Aurora Borealis (subtle northern lights) ───
 function buildAurora() {
   const auroraGroup = new THREE.Group();
@@ -3207,6 +3231,27 @@ async function startFinale() {
     4
   );
 
+  // Breathing star: a bright star that pulses gently — "breathe with the star"
+  const breathStar = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.6, 1),
+    new THREE.MeshBasicMaterial({ color: 0xfff9c4, transparent: true, opacity: 0.9 })
+  );
+  breathStar.position.set(0, 50, -80);
+  scene.add(breathStar);
+  const breathGlow = new THREE.PointLight(0xfff9c4, 0.5, 30);
+  breathGlow.position.copy(breathStar.position);
+  scene.add(breathGlow);
+  showSub('Подыши вместе со звёздочкой...', 8000);
+  for (let i = 0; i < 80; i++) {
+    const br = Math.sin(i / 80 * Math.PI * 3) * 0.5 + 0.5;
+    breathStar.scale.setScalar(0.5 + br * 0.8);
+    breathStar.material.opacity = 0.5 + br * 0.4;
+    breathGlow.intensity = 0.2 + br * 0.6;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  scene.remove(breathStar); scene.remove(breathGlow);
+  breathStar.geometry.dispose(); breathStar.material.dispose();
+
   // Darken scene very gradually
   for (let i = 0; i <= 120; i++) {
     await new Promise(r => setTimeout(r, 50));
@@ -3938,6 +3983,20 @@ function animate() {
     }
   }
 
+  // Drifting clouds
+  if (st.clouds) {
+    const nightT = st.asleep.size / st.totalAnimals;
+    for (const cloud of st.clouds) {
+      cloud.position.x = cloud.userData.startX + time * cloud.userData.speed;
+      if (cloud.position.x > 100) cloud.position.x -= 200;
+      cloud.traverse(c => {
+        if (c.material && c.material.opacity !== undefined) {
+          c.material.opacity = Math.max(0.05, 0.35 - nightT * 0.3);
+        }
+      });
+    }
+  }
+
   // Ambient frog croaking
   maybeFrogCroak();
 
@@ -3970,6 +4029,7 @@ async function init() {
   st.pathLights = buildPathLights();
   st.aurora = buildAurora();
   st.constellations = buildConstellations();
+  st.clouds = buildClouds();
 
   // Create houses and animals
   for (const data of ANIMAL_DATA) {
