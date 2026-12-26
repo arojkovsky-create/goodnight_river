@@ -140,15 +140,35 @@ const MATYU_VOICE_MAP = {
   frog:'moo', beaver:'meow',
 };
 
-// ─── Setup Renderer (WebGPU detection + WebGL fallback) ───
+// ─── Setup Renderer (WebGPU with WebGL fallback) ───
 const canvas = document.getElementById('c');
 let renderer;
 let useWebGPU = false;
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-} catch(e) {
-  document.getElementById('loading').textContent = 'Ошибка инициализации';
-  throw e;
+let composer = null;
+let bloomPass = null;
+
+// Try WebGPU first, fall back to WebGL
+if (navigator.gpu) {
+  try {
+    const WebGPUMod = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/webgpu/WebGPURenderer.js');
+    const WebGPURenderer = WebGPUMod.default || WebGPUMod.WebGPURenderer;
+    renderer = new WebGPURenderer({ canvas, antialias: true });
+    await renderer.init();
+    useWebGPU = true;
+    document.getElementById('gpuLabel').textContent = 'WebGPU';
+  } catch(e) {
+    renderer = null;
+    useWebGPU = false;
+  }
+}
+if (!renderer) {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  } catch(e) {
+    document.getElementById('loading').textContent = 'Ошибка инициализации';
+    throw e;
+  }
+  document.getElementById('gpuLabel').textContent = 'WebGL';
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(W, H);
@@ -157,29 +177,6 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-// WebGPU availability check (used for future upgrade path)
-if (navigator.gpu) {
-  navigator.gpu.requestAdapter().then(adapter => {
-    if (adapter) {
-      useWebGPU = true;
-      document.getElementById('gpuLabel').textContent = 'WebGPU ✓ (WebGL renderer)';
-    } else {
-      document.getElementById('gpuLabel').textContent = 'WebGL';
-    }
-  }).catch(() => {
-    document.getElementById('gpuLabel').textContent = 'WebGL';
-  });
-} else {
-  document.getElementById('gpuLabel').textContent = 'WebGL';
-}
-
-// ─── Post-processing (bloom) ───
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.25, 0.6, 0.75);
-composer.addPass(bloomPass);
-composer.addPass(new OutputPass());
 
 // ─── Scene ───
 const scene = new THREE.Scene();
@@ -190,6 +187,15 @@ const camera = new THREE.PerspectiveCamera(45, W / H, 0.5, 500);
 camera.position.set(0, 25, 45);
 camera.lookAt(0, 0, 0);
 st.camTarget.set(0, 0, 0);
+
+// ─── Post-processing bloom (WebGL only) ───
+if (!useWebGPU) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.25, 0.6, 0.75);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+}
 
 // ─── Lighting ───
 const hemiLight = new THREE.HemisphereLight(0xffa050, 0x334488, 0.65);
@@ -2337,16 +2343,6 @@ function buildRoom(animalId) {
     }
   }
 
-  // Bookshelf on side wall
-  const shelf = mkBox(0.8, 0.06, 0.25, 0x8d6e63, 3.85, 2.0, -1.5);
-  roomGroup.add(shelf);
-  const bookColors = [0xf44336, 0x2196f3, 0x4caf50, 0xffc107, 0x9c27b0];
-  for (let i = 0; i < 4; i++) {
-    const book = mkBox(0.14, 0.22, 0.18, bookColors[i % bookColors.length],
-      3.85, 2.17, -1.7 + i * 0.22);
-    roomGroup.add(book);
-  }
-
   // Teddy bear on the floor
   const teddy = new THREE.Group();
   teddy.add(mkSph(0.12, 0xa1887f, 0, 0.12, 0));
@@ -2774,6 +2770,14 @@ async function preloadAudio() {
       audioCache[name] = await audioCtx.decodeAudioData(buf);
     } catch(e) {}
   }));
+  // Try loading Lyria-generated MP3 lullaby (higher quality music)
+  try {
+    const resp = await fetch('snd/lullaby.mp3');
+    if (resp.ok) {
+      const buf = await resp.arrayBuffer();
+      audioCache['lullaby_mp3'] = await audioCtx.decodeAudioData(buf);
+    }
+  } catch(e) {}
 }
 
 function playCached(name, vol = 0.7, loop = false) {
@@ -2803,29 +2807,204 @@ function playTone(freq, dur = 0.3, type = 'sine', vol = 0.15) {
   osc.stop(audioCtx.currentTime + dur);
 }
 
+function synthAnimalSound(name) {
+  if (!audioCtx || !st.soundOn) return;
+  const t = audioCtx.currentTime;
+  const master = audioCtx.createGain();
+  master.gain.value = 0.6;
+  master.connect(audioCtx.destination);
+
+  function noiseBuf(dur) {
+    const len = audioCtx.sampleRate * dur;
+    const b = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  function burst(freq, start, dur, vol, type = 'sine') {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    o.connect(g); g.connect(master);
+    o.start(start); o.stop(start + dur + 0.01);
+  }
+  function noiseBurst(centerF, Q, start, dur, vol) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf(dur + 0.05);
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = centerF; bp.Q.value = Q;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(start); src.stop(start + dur + 0.05);
+  }
+
+  switch (name) {
+    case 'dog': // 3 barks: noise + sine burst
+      for (let i = 0; i < 3; i++) {
+        const s = t + i * 0.15;
+        const p = 400 + (i - 1) * 15;
+        burst(p, s, 0.1, 0.5);
+        burst(p * 2, s, 0.07, 0.15);
+        noiseBurst(800, 2, s, 0.1, 0.4);
+      }
+      break;
+    case 'cat': { // meow: sweeping sine with vibrato
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(700, t);
+      o.frequency.linearRampToValueAtTime(400, t + 0.2);
+      o.frequency.linearRampToValueAtTime(500, t + 0.4);
+      const vib = audioCtx.createOscillator();
+      const vibG = audioCtx.createGain();
+      vib.frequency.value = 6; vibG.gain.value = 15;
+      vib.connect(vibG); vibG.connect(o.frequency);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.03);
+      g.gain.setValueAtTime(0.5, t + 0.3);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + 0.55); vib.start(t); vib.stop(t + 0.55);
+      noiseBurst(1200, 1, t, 0.4, 0.08);
+      break;
+    }
+    case 'cow': { // moo: low sustained with harmonics
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o1.type = 'sine'; o1.frequency.value = 150;
+      o2.type = 'sine'; o2.frequency.value = 300;
+      const vib = audioCtx.createOscillator();
+      const vibG = audioCtx.createGain();
+      vib.frequency.value = 3; vibG.gain.value = 8;
+      vib.connect(vibG); vibG.connect(o1.frequency);
+      const g2 = audioCtx.createGain(); g2.gain.value = 0.3;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.1);
+      g.gain.setValueAtTime(0.5, t + 0.6);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+      o1.start(t); o2.start(t); vib.start(t);
+      o1.stop(t + 0.95); o2.stop(t + 0.95); vib.stop(t + 0.95);
+      break;
+    }
+    case 'pig': // 2 nasal oinks
+      for (let i = 0; i < 2; i++) {
+        const s = t + i * 0.18;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(300, s);
+        o.frequency.linearRampToValueAtTime(420, s + 0.06);
+        g.gain.setValueAtTime(0, s);
+        g.gain.linearRampToValueAtTime(0.45, s + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, s + 0.1);
+        o.connect(g); g.connect(master);
+        o.start(s); o.stop(s + 0.12);
+        noiseBurst(400, 3, s, 0.08, 0.3);
+      }
+      break;
+    case 'bear': { // low rumble with harmonics
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.08);
+      g.gain.setValueAtTime(0.45, t + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+      g.connect(master);
+      [80, 160, 240, 320].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const ig = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        ig.gain.value = 0.5 / (i + 1);
+        o.connect(ig); ig.connect(g);
+        o.start(t); o.stop(t + 0.75);
+      });
+      noiseBurst(150, 0.5, t, 0.6, 0.25);
+      break;
+    }
+    case 'frog': // rapid croaking pulses with AM
+      for (let i = 0; i < 3; i++) {
+        const s = t + i * 0.09;
+        const o = audioCtx.createOscillator();
+        const am = audioCtx.createOscillator();
+        const amG = audioCtx.createGain();
+        const g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = 200 + i * 20;
+        am.frequency.value = 20; amG.gain.value = 0.4;
+        am.connect(amG); amG.connect(g.gain);
+        g.gain.setValueAtTime(0.3, s);
+        g.gain.exponentialRampToValueAtTime(0.001, s + 0.06);
+        o.connect(g); g.connect(master);
+        o.start(s); o.stop(s + 0.07); am.start(s); am.stop(s + 0.07);
+      }
+      break;
+    case 'stork': // sharp bill clacks
+      for (let i = 0; i < 4; i++) {
+        const s = t + i * 0.06;
+        noiseBurst(3000, 1, s, 0.02, 0.6);
+      }
+      break;
+    case 'duck': // nasal quacks
+      for (let i = 0; i < 3; i++) {
+        const s = t + i * 0.14;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(520 - i * 10, s);
+        o.frequency.linearRampToValueAtTime(420 - i * 10, s + 0.08);
+        g.gain.setValueAtTime(0, s);
+        g.gain.linearRampToValueAtTime(0.45, s + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, s + 0.1);
+        o.connect(g); g.connect(master);
+        o.start(s); o.stop(s + 0.12);
+        noiseBurst(600, 2, s, 0.08, 0.2);
+      }
+      break;
+    case 'hedgehog': // soft snuffling breaths
+      for (let i = 0; i < 5; i++) {
+        const s = t + i * 0.06;
+        noiseBurst(2000, 1, s, 0.04, 0.2);
+      }
+      break;
+    case 'fish': // small bubbles
+      for (let i = 0; i < 5; i++) {
+        const s = t + 0.04 + Math.random() * 0.3;
+        burst(800 + Math.random() * 700, s, 0.025, 0.25);
+      }
+      break;
+    case 'carp': // deeper bubbles
+      for (let i = 0; i < 4; i++) {
+        const s = t + 0.05 + Math.random() * 0.4;
+        burst(400 + Math.random() * 400, s, 0.04, 0.3);
+      }
+      break;
+    case 'beaver': // rhythmic gnawing
+      for (let i = 0; i < 6; i++) {
+        noiseBurst(2500, 2, t + i * 0.08, 0.03, 0.4);
+      }
+      break;
+    default:
+      burst(300, t, 0.3, 0.3);
+  }
+}
+
 function playAnimalSound(id) {
   // Try WAV file first
   let wavName = id;
   if (st.hero === 'mat' && MATYU_VOICE_FILE[id]) wavName = MATYU_VOICE_FILE[id];
   if (audioCache[wavName]) { playCached(wavName, 0.7); return; }
-  // Fallback: synthesized tones
-  const sounds = {
-    dog: [300, 350, 400], cat: [500, 600, 650], pig: [200, 250, 220],
-    bear: [120, 140, 100], frog: [400, 500, 400], cow: [180, 200, 160],
-    stork: [800, 900, 800], hedgehog: [600, 700, 650], duck: [350, 400, 350],
-    fish: [700, 800, 900], carp: [600, 700, 750], beaver: [250, 300, 250],
-  };
+  // Fallback: realistic synthesized animal sounds
   let voiceId = id;
   if (st.hero === 'mat' && MATYU_VOICE_MAP[id]) {
-    const wrongAnimal = Object.keys(sounds).find(k => MATYU_VOICE_MAP[id] === k) || id;
-    voiceId = wrongAnimal !== id ? wrongAnimal : id;
+    voiceId = MATYU_VOICE_MAP[id] || id;
   }
-  const freqs = sounds[voiceId] || [300];
-  freqs.forEach((f, i) => setTimeout(() => {
-    playTone(f, 0.3, 'sine', 0.1);
-    playTone(f * 1.5, 0.2, 'sine', 0.03);
-    playTone(f * 0.5, 0.35, 'sine', 0.04);
-  }, i * 180));
+  synthAnimalSound(voiceId);
 }
 
 // ─── Ambient Nature Sounds ───
@@ -2986,16 +3165,17 @@ function playMusicBoxNote(freq, dur, startTime, vol = 0.06) {
 
 function playLullaby() {
   if (!audioCtx || !st.soundOn) return;
-  // Try WAV lullaby first (loops softly)
-  if (audioCache['lullaby'] && !lullabySource) {
-    const result = playCached('lullaby', 0.3, true);
+  if (lullabySource) return; // already playing
+  // Try Lyria MP3 lullaby first, then WAV, then synthesized
+  const lullabyKey = audioCache['lullaby_mp3'] ? 'lullaby_mp3' : (audioCache['lullaby'] ? 'lullaby' : null);
+  if (lullabyKey) {
+    const result = playCached(lullabyKey, 0.3, true);
     if (result) {
       lullabySource = result.src;
       lullabyGain = result.gain;
       return;
     }
   }
-  if (lullabySource) return; // already playing
   // Fallback: synthesized music-box lullaby
   const t0 = audioCtx.currentTime;
   const melody = [
@@ -3935,7 +4115,7 @@ function animate() {
     const fogG = THREE.MathUtils.lerp(0.13, 0.06, nightT);
     const fogB = THREE.MathUtils.lerp(0.25, 0.18, nightT);
     if (!st.winter) scene.fog.color.setRGB(fogR, fogG, fogB);
-    bloomPass.strength = THREE.MathUtils.lerp(0.25, 0.5, nightT);
+    if (bloomPass) bloomPass.strength = THREE.MathUtils.lerp(0.25, 0.5, nightT);
     // Vignette deepens at night
     document.getElementById('vignette').style.opacity = nightT * 0.9;
     // Window warmth: glow and pulse before going dark
@@ -4163,7 +4343,7 @@ function animate() {
   // Ambient frog croaking
   maybeFrogCroak();
 
-  composer.render();
+  if (composer) composer.render(); else renderer.render(scene, camera);
 }
 
 // ═══════════════════════════════════════
@@ -4307,7 +4487,7 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  composer.setSize(w, h);
+  if (composer) composer.setSize(w, h);
 });
 
 // Start
