@@ -104,6 +104,10 @@ const st = {
   heroMesh: null,
   currentAnimal: null,
   camTarget: new THREE.Vector3(),
+  // Owl quiz
+  owlMesh: null,
+  owlQuiz: { active: false, answer: null, lastQuizAt: 0, quizCount: 0 },
+  autoplay: false,
 };
 
 const ANIMAL_DATA = [
@@ -1492,6 +1496,199 @@ const animalCreators = {
 };
 
 // ═══════════════════════════════════════
+//  OWL (quiz master)
+// ═══════════════════════════════════════
+
+function createOwl() {
+  const g = new THREE.Group();
+  const brownMat = mkMat(0x795548, 0.85);
+  const darkBrown = mkMat(0x4e342e, 0.8);
+  const orangeMat = mkMat(0xff8f00, 0.5);
+  const beakMat = mkMat(0xffa726, 0.6);
+
+  // Body
+  const body = mkSph(0.5, 0x795548, 0, 0.5, 0);
+  body.scale.set(1, 1.3, 0.9);
+  body.name = 'body';
+  g.add(body);
+
+  // Belly patch
+  const belly = mkSph(0.35, 0xd7ccc8, 0, 0.4, 0.2);
+  belly.scale.set(0.8, 1.0, 0.5);
+  g.add(belly);
+
+  // Head
+  const head = mkSph(0.4, 0x795548, 0, 1.2, 0.05);
+  head.name = 'head';
+  g.add(head);
+
+  // Ear tufts
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.25, 4), brownMat);
+    ear.position.set(s * 0.25, 1.55, 0);
+    ear.rotation.z = s * 0.2;
+    g.add(ear);
+  }
+
+  // Eyes (big, yellow-orange)
+  for (const s of [-1, 1]) {
+    const eyeWhite = mkSph(0.15, 0xfff9c4, s * 0.18, 1.3, 0.3);
+    g.add(eyeWhite);
+    const iris = mkSph(0.1, 0xff8f00, s * 0.18, 1.3, 0.38);
+    g.add(iris);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4),
+      new THREE.MeshStandardMaterial({ color: 0x212121, roughness: 0.3 }));
+    pupil.position.set(s * 0.18, 1.3, 0.42);
+    pupil.name = s < 0 ? 'eyeL' : 'eyeR';
+    g.add(pupil);
+  }
+
+  // Beak
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 4), beakMat);
+  beak.position.set(0, 1.15, 0.4);
+  beak.rotation.x = Math.PI;
+  g.add(beak);
+
+  // Wings
+  for (const s of [-1, 1]) {
+    const wing = new THREE.Mesh(
+      new THREE.SphereGeometry(0.3, 6, 4),
+      darkBrown
+    );
+    wing.scale.set(0.4, 1.0, 0.7);
+    wing.position.set(s * 0.5, 0.6, -0.05);
+    wing.name = s < 0 ? 'wingL' : 'wingR';
+    g.add(wing);
+  }
+
+  // Feet
+  for (const s of [-1, 1]) {
+    const foot = mkSph(0.08, 0xffa726, s * 0.15, -0.05, 0.1);
+    foot.scale.set(1.2, 0.5, 1.5);
+    g.add(foot);
+  }
+
+  // Tail feathers
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 4), darkBrown);
+  tail.position.set(0, 0.3, -0.4);
+  tail.rotation.x = 0.4;
+  g.add(tail);
+
+  g.visible = false;
+  g.userData = { type: 'owl' };
+  g.scale.setScalar(0.9);
+  return g;
+}
+
+function startOwlQuiz() {
+  if (!st.owlMesh || st.autoplay || st.phase !== 'map') return;
+  if (st.owlQuiz.active) return;
+
+  const sleepingAnimals = [...st.asleep];
+  if (sleepingAnimals.length < 4) return;
+
+  // Pick a random sleeping animal for the quiz
+  const quizAnimal = sleepingAnimals[Math.floor(Math.random() * sleepingAnimals.length)];
+
+  st.owlQuiz.active = true;
+  st.owlQuiz.answer = quizAnimal;
+
+  // Show owl with fade-in
+  st.owlMesh.visible = true;
+  st.owlMesh.scale.setScalar(0);
+  const owlGrow = { v: 0 };
+  const owlFadeIn = () => {
+    owlGrow.v = Math.min(owlGrow.v + 0.03, 0.9);
+    st.owlMesh.scale.setScalar(owlGrow.v);
+    if (owlGrow.v < 0.9) requestAnimationFrame(owlFadeIn);
+  };
+  owlFadeIn();
+
+  // Owl looks at camera
+  st.owlMesh.lookAt(camera.position);
+
+  // Play owl hoot then ask the quiz
+  if (audioCtx && st.soundOn) {
+    playTone(300, 0.5, 'sine', 0.08);
+    setTimeout(() => playTone(250, 0.6, 'sine', 0.1), 300);
+  }
+
+  setTimeout(() => {
+    showSub('Угу! Угадай, кто так говорит?', 3000);
+    setTimeout(() => {
+      playAnimalSound(quizAnimal);
+      const animalName = ANIMAL_DATA.find(a => a.id === quizAnimal)?.name || '';
+      // Store which animal voice was played for reference
+      st.owlQuiz.voicePlayed = quizAnimal;
+    }, 1500);
+  }, 800);
+}
+
+function handleOwlQuizTap(tappedHouseId) {
+  if (!st.owlQuiz.active) return false;
+
+  const correct = tappedHouseId === st.owlQuiz.answer;
+
+  if (correct) {
+    showSub('Правильно! Молодец! 🎉', 2500);
+    if (audioCtx && st.soundOn) {
+      playTone(523, 0.3, 'sine', 0.05);
+      setTimeout(() => playTone(659, 0.3, 'sine', 0.05), 150);
+      setTimeout(() => playTone(784, 0.4, 'sine', 0.07), 300);
+    }
+    // Owl happy wing flap
+    const wL = st.owlMesh.getObjectByName('wingL');
+    const wR = st.owlMesh.getObjectByName('wingR');
+    let flapCount = 0;
+    const flap = () => {
+      flapCount++;
+      if (flapCount > 12) {
+        if (wL) wL.rotation.z = 0;
+        if (wR) wR.rotation.z = 0;
+        // Hide owl after celebration
+        setTimeout(() => { st.owlMesh.visible = false; }, 800);
+        return;
+      }
+      const a = Math.sin(flapCount * 1.2) * 0.6;
+      if (wL) wL.rotation.z = -a;
+      if (wR) wR.rotation.z = a;
+      requestAnimationFrame(flap);
+    };
+    flap();
+
+    st.owlQuiz.active = false;
+    st.owlQuiz.answer = null;
+    st.owlQuiz.quizCount++;
+    st.owlQuiz.lastQuizAt = st.asleep.size;
+  } else {
+    showSub('Попробуй ещё раз!', 2000);
+    if (audioCtx && st.soundOn) {
+      playTone(200, 0.3, 'sine', 0.08);
+    }
+    // Owl shakes head
+    const head = st.owlMesh.getObjectByName('head');
+    if (head) {
+      let shakeCount = 0;
+      const shake = () => {
+        shakeCount++;
+        if (shakeCount > 10) { head.rotation.z = 0; return; }
+        head.rotation.z = Math.sin(shakeCount * 2) * 0.2;
+        requestAnimationFrame(shake);
+      };
+      shake();
+    }
+    // Replay the sound after a delay
+    setTimeout(() => {
+      if (st.owlQuiz.active && st.owlQuiz.voicePlayed) {
+        playAnimalSound(st.owlQuiz.voicePlayed);
+      }
+    }, 2500);
+  }
+
+  return true; // consumed the tap
+}
+
+// ═══════════════════════════════════════
 //  HOUSES
 // ═══════════════════════════════════════
 
@@ -2737,6 +2934,10 @@ async function putToSleep(animalId) {
   // Check if all asleep
   if (st.asleep.size >= st.totalAnimals) {
     setTimeout(() => startFinale(), 1500);
+  } else if (!st.autoplay && st.asleep.size >= 4 &&
+             st.asleep.size >= st.owlQuiz.lastQuizAt + 2 &&
+             st.owlQuiz.quizCount < 4) {
+    setTimeout(() => startOwlQuiz(), 2000);
   }
 }
 
@@ -2867,7 +3068,11 @@ function handleTap() {
     if (hits.length > 0) {
       const obj = findAnimalParent(hits[0].object);
       if (obj && obj.userData.type === 'house') {
-        enterHouse(obj.userData.id);
+        if (st.owlQuiz.active) {
+          handleOwlQuizTap(obj.userData.id);
+        } else {
+          enterHouse(obj.userData.id);
+        }
       }
     }
   } else if (st.phase === 'room') {
@@ -3073,7 +3278,7 @@ function animate() {
       }
     }
 
-    // Z-Z-Z particles for sleeping animals
+    // Z-Z-Z particles + breathing for sleeping animals
     if (mesh.userData.sleeping && mesh.userData.zzz) {
       const zzz = mesh.userData.zzz;
       zzz.position.y = 0.8 + Math.sin(time * 0.5) * 0.3;
@@ -3081,10 +3286,13 @@ function animate() {
         sprite.material.opacity = 0.4 + Math.sin(time * 1.2 + i * 0.8) * 0.3;
         sprite.position.y = i * 0.4 + Math.sin(time * 0.8 + i) * 0.15;
       });
-      const breathPhase = Math.sin(time * 0.8 + (mesh.userData.breathPhase || 0)) * 0.5 + 0.5;
+      const bp = mesh.userData.breathPhase || 0;
+      const breathVal = Math.sin(time * 1.5 + bp);
       if (zzz.children[0]) {
-        zzz.children[0].material.opacity = 0.3 + breathPhase * 0.3;
+        zzz.children[0].material.opacity = 0.3 + (breathVal * 0.5 + 0.5) * 0.3;
       }
+      // Subtle breathing scale
+      mesh.scale.y = 1 + 0.03 * breathVal;
       // Close eyes
       const eyeL = mesh.getObjectByName('eyeL');
       const eyeR = mesh.getObjectByName('eyeR');
@@ -3093,8 +3301,8 @@ function animate() {
     }
   }
 
-  // Shooting stars (occasional)
-  if (Math.random() < 0.001 && st.asleep.size > 3) {
+  // Shooting stars (occasional, ~every 20s)
+  if (Math.random() < 0.0018 && st.asleep.size > 2) {
     const star = new THREE.Mesh(
       new THREE.SphereGeometry(0.15, 4, 3),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
@@ -3348,8 +3556,9 @@ function animate() {
   // Water lilies bob
   if (st.waterLilies) {
     for (const l of st.waterLilies.lilies) {
-      l.mesh.position.y = -0.55 + Math.sin(time * l.speed + l.phase) * 0.04;
-      l.mesh.rotation.z = Math.sin(time * 0.3 + l.phase) * 0.03;
+      l.mesh.position.y = -0.55 + Math.sin(time * l.speed + l.phase) * 0.06;
+      l.mesh.rotation.z = Math.sin(time * 0.4 + l.phase) * 0.05;
+      l.mesh.rotation.x = Math.sin(time * 0.3 + l.phase + 1) * 0.03;
     }
   }
 
@@ -3404,11 +3613,19 @@ function animate() {
       const glow = hg.getObjectByName('hintGlow');
       if (!glow) continue;
       if (hid === nearestId && !st.asleep.has(hid)) {
-        glow.material.opacity = 0.06 + Math.sin(time * 2) * 0.04;
+        glow.material.opacity = 0.1 + Math.sin(time * 3) * 0.07;
       } else {
         glow.material.opacity = 0;
       }
     }
+  }
+
+  // Owl idle animation
+  if (st.owlMesh && st.owlMesh.visible) {
+    st.owlMesh.lookAt(camera.position.x, st.owlMesh.position.y, camera.position.z);
+    const owlHead = st.owlMesh.getObjectByName('head');
+    if (owlHead) owlHead.rotation.z = Math.sin(time * 0.7) * 0.05;
+    st.owlMesh.position.y = getHeight(8, -16) + 3.5 + Math.sin(time * 0.6) * 0.05;
   }
 
   // Hero gentle bob + walk sway + flashlight intensity
@@ -3477,6 +3694,11 @@ async function init() {
       smokeIdx++;
     }
   }
+
+  // Owl (quiz master, perched on a tree near center)
+  st.owlMesh = createOwl();
+  st.owlMesh.position.set(8, getHeight(8, -16) + 3.5, -16);
+  scene.add(st.owlMesh);
 
   // Hero (create but hide until game starts)
   st.heroMesh = createHero(st.hero);
