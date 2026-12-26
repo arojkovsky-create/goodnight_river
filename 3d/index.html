@@ -697,6 +697,30 @@ function buildGrass() {
   return grass;
 }
 
+// ─── Dew Drops (morning glistening on grass) ───
+function buildDewDrops() {
+  const count = 120;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  const data = [];
+  for (let i = 0; i < count; i++) {
+    const x = (Math.random() - 0.5) * VALLEY_W * 0.7;
+    const z = (Math.random() - 0.5) * VALLEY_D * 0.7;
+    const y = getHeight(x, z);
+    if (y < -0.3 || Math.abs(z) < RIVER_W * 0.6) { pos[i*3]=0; pos[i*3+1]=-100; pos[i*3+2]=0; data.push({x:0,y:-100,z:0,phase:0}); continue; }
+    pos[i * 3] = x; pos[i * 3 + 1] = y + 0.2 + Math.random() * 0.15; pos[i * 3 + 2] = z;
+    data.push({ x, y: y + 0.2 + Math.random() * 0.15, z, phase: Math.random() * Math.PI * 2 });
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.06, transparent: true, opacity: 0.6,
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+  });
+  const points = new THREE.Points(geo, mat);
+  scene.add(points);
+  return { points, geo, data };
+}
+
 // ─── Flowers ───
 function buildFlowers() {
   const flowerColors = [0xff4081, 0xffeb3b, 0x7c4dff, 0xff6e40, 0x00e5ff, 0xea80fc, 0xf48fb1, 0xfff176, 0xce93d8];
@@ -765,7 +789,19 @@ function buildRocksAndMushrooms() {
     const mg = new THREE.Group();
     mg.add(mkCyl(0.02, 0.025, 0.1, 0xfafafa, 0, 0.05, 0));
     const capColor = capColors[Math.floor(Math.random() * capColors.length)];
-    mg.add(mkSph(0.06, capColor, 0, 0.12, 0));
+    const cap = mkSph(0.06, capColor, 0, 0.12, 0);
+    cap.scale.set(1, 0.6, 1);
+    mg.add(cap);
+    // White spots on red/orange caps (fly agaric style)
+    if (capColor === 0xf44336 || capColor === 0xffb74d) {
+      const spotCount = 3 + Math.floor(Math.random() * 3);
+      for (let s = 0; s < spotCount; s++) {
+        const angle = (s / spotCount) * Math.PI * 2 + Math.random() * 0.3;
+        const spot = mkSph(0.012, 0xfafafa, Math.cos(angle) * 0.04, 0.14 + Math.random() * 0.01, Math.sin(angle) * 0.04);
+        spot.scale.set(1, 0.3, 1);
+        mg.add(spot);
+      }
+    }
     mg.position.set(x, y, z);
     const sc = 0.8 + Math.random() * 0.5;
     mg.scale.setScalar(sc);
@@ -2718,6 +2754,18 @@ function createHero(heroId) {
   g.add(spotLight);
   g.add(spotLight.target);
 
+  // Visible light beam cone
+  const beamGeo = new THREE.ConeGeometry(1.2, 5, 12, 1, true);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xfff9c4, transparent: true, opacity: 0, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.position.set(0.35, 0.8, 3);
+  beam.rotation.x = Math.PI / 2 + 0.15;
+  beam.name = 'flashBeam';
+  g.add(beam);
+
   g.scale.setScalar(1.5);
   g.userData = { type: 'hero', id: heroId };
   return g;
@@ -4528,6 +4576,14 @@ function animate() {
     dp.needsUpdate = true;
   }
 
+  // Dew drops glisten (bright in daytime, fade at night)
+  if (st.dewDrops) {
+    const nightT = st.asleep.size / st.totalAnimals;
+    st.dewDrops.points.material.opacity = Math.max(0, 0.6 - nightT * 0.8);
+    st.dewDrops.points.material.size = 0.04 + Math.sin(time * 1.5) * 0.02;
+    st.dewDrops.points.visible = nightT < 0.8;
+  }
+
   // Dandelion seeds drift (sunset, fade at night)
   if (st.dandelionSeeds) {
     const nightT = st.asleep.size / st.totalAnimals;
@@ -4553,6 +4609,17 @@ function animate() {
           cr.position.x = cr.userData.basePos.x + Math.sin(time * tm.speed + tm.phase) * 0.08;
           cr.position.z = cr.userData.basePos.z + Math.cos(time * tm.speed * 0.7 + tm.phase) * 0.05;
         }
+      }
+    }
+  }
+
+  // Flower gentle sway
+  if (st.flowers) {
+    for (let i = 0; i < st.flowers.children.length; i += 3) {
+      const f = st.flowers.children[i];
+      if (f) {
+        f.rotation.z = Math.sin(time * 0.8 + f.position.x * 0.5 + f.position.z * 0.3) * 0.06;
+        f.rotation.x = Math.sin(time * 0.6 + f.position.z * 0.4) * 0.04;
       }
     }
   }
@@ -4620,8 +4687,10 @@ function animate() {
     const armR = st.heroMesh.getObjectByName('armR');
     if (armL) armL.rotation.x = Math.sin(time * 1.5) * 0.15;
     if (armR) armR.rotation.x = -Math.sin(time * 1.5) * 0.15;
+    const nightT = st.asleep.size / st.totalAnimals;
     st.heroMesh.traverse(c => {
-      if (c.isSpotLight) c.intensity = 0.3 + (st.asleep.size / st.totalAnimals) * 1.2;
+      if (c.isSpotLight) c.intensity = 0.3 + nightT * 1.2;
+      if (c.name === 'flashBeam') c.material.opacity = nightT * 0.06;
     });
   }
 
@@ -4683,7 +4752,8 @@ async function init() {
   sky = buildSky();
   st.trees = buildTrees();
   st.grass = buildGrass();
-  buildFlowers();
+  st.dewDrops = buildDewDrops();
+  st.flowers = buildFlowers();
   buildRocksAndMushrooms();
   buildPath();
   st.reedGroup = buildReeds();
