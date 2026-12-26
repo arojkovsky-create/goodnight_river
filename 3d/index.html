@@ -46,6 +46,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #sleepCount.show{opacity:1}
 #fadeOverlay{position:absolute;inset:0;background:#0d0d1a;opacity:0;transition:opacity .6s;pointer-events:none}
 #fadeOverlay.active{opacity:1}
+#vignette{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2s;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(10,5,20,.45) 100%)}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#ffcc80;font-size:18px}
 #loading.hidden{display:none}
 #gpuLabel{position:absolute;bottom:env(safe-area-inset-bottom,8px);right:8px;color:rgba(255,255,255,.35);font-size:10px;
@@ -76,6 +78,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div id="sleepCount"></div>
   <div id="subtitle"></div>
   <div id="fadeOverlay"></div>
+  <div id="vignette"></div>
   <div id="gpuLabel"></div>
 </div>
 
@@ -748,6 +751,28 @@ function buildDustMotes() {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const mat = new THREE.PointsMaterial({
     color: 0xffe082, size: 0.12, transparent: true, opacity: 0.5,
+    sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const points = new THREE.Points(geo, mat);
+  scene.add(points);
+  return { points, geo, data };
+}
+
+function buildDandelionSeeds() {
+  const count = 25;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const data = [];
+  for (let i = 0; i < count; i++) {
+    const x = (Math.random() - 0.5) * VALLEY_W * 0.5;
+    const y = 0.5 + Math.random() * 4;
+    const z = (Math.random() - 0.5) * VALLEY_D * 0.4;
+    positions[i*3] = x; positions[i*3+1] = y; positions[i*3+2] = z;
+    data.push({ x, y, z, phase: Math.random() * Math.PI * 2, speed: 0.05 + Math.random() * 0.08, drift: (Math.random() - 0.5) * 0.3 });
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.18, transparent: true, opacity: 0.6,
     sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false,
   });
   const points = new THREE.Points(geo, mat);
@@ -1867,17 +1892,20 @@ function createHouse(data) {
     const knob = mkSph(0.04, 0xffd700, 0.2, 0.55, wallD / 2 + 0.1);
     g.add(knob);
 
-    // Windows (lit!)
+    // Windows (lit!) — each house gets a unique warm glow
+    const winColors = [0xffa726, 0xffb74d, 0xffcc80, 0xffe0b2, 0xffab40, 0xffd54f, 0xffca28, 0xffb300, 0xffecb3, 0xffc107, 0xff9800, 0xffe082];
+    const winIdx = ANIMAL_DATA.findIndex(a => a.id === id) % winColors.length;
+    const thisWinColor = winColors[winIdx];
     for (const s of [-1, 1]) {
       const win = mkBox(0.5, 0.5, 0.08, 0xfff9c4, s * 0.7, 1.3, wallD / 2 + 0.04);
       win.material = new THREE.MeshStandardMaterial({
-        color: 0xfff176, roughness: 0.3, emissive: 0xffa726, emissiveIntensity: 0.6,
+        color: 0xfff176, roughness: 0.3, emissive: thisWinColor, emissiveIntensity: 0.6,
       });
       g.add(win);
     }
 
     // Window light
-    const wLight = new THREE.PointLight(0xffa726, 0.8, 8);
+    const wLight = new THREE.PointLight(thisWinColor, 0.8, 8);
     wLight.position.set(0, 1.5, wallD / 2 + 0.5);
     g.add(wLight);
     houseLights[id] = wLight;
@@ -2433,6 +2461,45 @@ function buildButterflies() {
   return { group, data: bData };
 }
 
+// River fish jumping
+let jumpingFish = null;
+let nextFishJump = 0;
+function maybeSpawnJumpingFish() {
+  if (jumpingFish || time < nextFishJump) return;
+  const nightT = st.asleep.size / st.totalAnimals;
+  if (nightT > 0.6) return;
+  const fishGroup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 4), mkMat(0x90caf9, 0.4));
+  body.scale.set(1, 0.6, 2.2);
+  fishGroup.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.15, 4), mkMat(0x64b5f6, 0.4));
+  tail.position.z = 0.25;
+  tail.rotation.x = Math.PI / 2;
+  fishGroup.add(tail);
+  const x = (Math.random() - 0.5) * VALLEY_W * 0.4;
+  const z = (Math.random() - 0.5) * RIVER_W * 0.3;
+  fishGroup.position.set(x, -0.6, z);
+  fishGroup.scale.setScalar(0.6);
+  scene.add(fishGroup);
+  jumpingFish = { mesh: fishGroup, startTime: time, x, z, duration: 0.8 + Math.random() * 0.4 };
+}
+function animateJumpingFish() {
+  if (!jumpingFish) return;
+  const t = (time - jumpingFish.startTime) / jumpingFish.duration;
+  if (t > 1) {
+    scene.remove(jumpingFish.mesh);
+    jumpingFish.mesh.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); });
+    jumpingFish = null;
+    nextFishJump = time + 15 + Math.random() * 15;
+    return;
+  }
+  const arc = Math.sin(t * Math.PI);
+  jumpingFish.mesh.position.y = -0.6 + arc * 2.0;
+  jumpingFish.mesh.position.x = jumpingFish.x + t * 1.5;
+  jumpingFish.mesh.rotation.z = (t < 0.5 ? 0.4 : -0.4) * arc;
+  jumpingFish.mesh.rotation.x = (t - 0.5) * Math.PI * 0.6;
+}
+
 function buildRiverSparkles() {
   const count = 40;
   const geo = new THREE.BufferGeometry();
@@ -2485,7 +2552,7 @@ function animateCamera(pos, target, duration = 1.5) {
 function updateCamera(dt) {
   if (!camAnim.active) {
     if (st.phase === 'map') {
-      camera.position.y = 25 + Math.sin(time * 0.15) * 0.3;
+      camera.position.y = 25 + Math.sin(time * 0.15) * 0.3 + Math.sin(time * 0.4) * 0.03;
       camera.position.z = 45 + Math.sin(time * 0.1 + 1) * 0.2;
     }
     return;
@@ -3624,6 +3691,8 @@ function animate() {
     const fogB = THREE.MathUtils.lerp(0.25, 0.18, nightT);
     if (!st.winter) scene.fog.color.setRGB(fogR, fogG, fogB);
     bloomPass.strength = THREE.MathUtils.lerp(0.25, 0.5, nightT);
+    // Vignette deepens at night
+    document.getElementById('vignette').style.opacity = nightT * 0.9;
     // Window warmth: glow and pulse before going dark
     for (const [hid, light] of Object.entries(houseLights)) {
       if (st.asleep.has(hid)) {
@@ -3705,6 +3774,23 @@ function animate() {
     dp.needsUpdate = true;
   }
 
+  // Dandelion seeds drift (sunset, fade at night)
+  if (st.dandelionSeeds) {
+    const nightT = st.asleep.size / st.totalAnimals;
+    st.dandelionSeeds.points.material.opacity = Math.max(0, 0.6 - nightT * 0.8);
+    st.dandelionSeeds.points.visible = nightT < 0.75;
+    const sp = st.dandelionSeeds.geo.attributes.position;
+    for (let i = 0; i < st.dandelionSeeds.data.length; i++) {
+      const d = st.dandelionSeeds.data[i];
+      let ny = d.y + (time * d.speed) % 8;
+      if (ny > 10) ny -= 10;
+      sp.setX(i, d.x + Math.sin(time * 0.15 + d.phase) * 4 + d.drift * time * 0.1);
+      sp.setY(i, ny);
+      sp.setZ(i, d.z + Math.cos(time * 0.12 + d.phase) * 3);
+    }
+    sp.needsUpdate = true;
+  }
+
   // Tree canopy sway (wind effect)
   if (st.trees && st.trees.userData.treeMeta) {
     for (const tm of st.trees.userData.treeMeta) {
@@ -3725,6 +3811,12 @@ function animate() {
       pl.light.intensity = nightT * 0.4 * flicker;
       pl.globe.material.emissiveIntensity = 0.2 + nightT * 0.6 * flicker;
     }
+  }
+
+  // River fish jumping
+  if (st.phase === 'map') {
+    maybeSpawnJumpingFish();
+    animateJumpingFish();
   }
 
   // Hint glow on nearest unvisited house
@@ -3822,6 +3914,7 @@ async function init() {
   st.reedGroup = buildReeds();
   st.waterLilies = buildWaterLilies();
   st.dustMotes = buildDustMotes();
+  st.dandelionSeeds = buildDandelionSeeds();
   fireflies = buildFireflies();
   st.riverSparkles = buildRiverSparkles();
   st.butterflies = buildButterflies();
