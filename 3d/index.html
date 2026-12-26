@@ -26,12 +26,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #startScreen h1{font-size:clamp(28px,5vw,56px);color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.4);margin-bottom:8px;
   font-weight:300;letter-spacing:2px}
 #startScreen h2{font-size:clamp(14px,2.5vw,24px);color:#ffcc80;margin-bottom:40px;font-weight:300}
-.heroBtn{width:clamp(80px,12vw,120px);height:clamp(80px,12vw,120px);border-radius:50%;border:3px solid rgba(255,255,255,.5);
-  background:rgba(255,255,255,.15);backdrop-filter:blur(8px);cursor:pointer;margin:0 12px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .3s;pointer-events:auto}
-.heroBtn:hover,.heroBtn:active{background:rgba(255,255,255,.3);border-color:#fff;transform:scale(1.1)}
-.heroBtn span{color:#fff;font-size:clamp(11px,1.8vw,16px);margin-top:6px}
-.heroBtn .icon{font-size:clamp(28px,4vw,44px)}
+.heroBtn{width:clamp(90px,13vw,130px);height:clamp(90px,13vw,130px);border-radius:50%;border:3px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.15);backdrop-filter:blur(8px);cursor:pointer;margin:0 16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .3s;pointer-events:auto;
+  box-shadow:0 4px 20px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2)}
+.heroBtn[data-hero="mat"]{background:linear-gradient(135deg,rgba(66,165,245,.35),rgba(66,165,245,.1));border-color:rgba(66,165,245,.6)}
+.heroBtn[data-hero="uly"]{background:linear-gradient(135deg,rgba(244,143,177,.35),rgba(244,143,177,.1));border-color:rgba(244,143,177,.6)}
+.heroBtn[data-hero="eva"]{background:linear-gradient(135deg,rgba(206,147,216,.35),rgba(206,147,216,.1));border-color:rgba(206,147,216,.6)}
+.heroBtn:hover,.heroBtn:active{border-color:#fff;transform:scale(1.12);
+  box-shadow:0 6px 30px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.3)}
+.heroBtn span{color:#fff;font-size:clamp(11px,1.8vw,16px);margin-top:6px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+.heroBtn .icon{font-size:clamp(32px,4.5vw,48px);filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
 #heroRow{display:flex;align-items:center;justify-content:center}
 #subtitle{position:absolute;bottom:env(safe-area-inset-bottom,20px);left:50%;transform:translateX(-50%);
   background:rgba(0,0,0,.55);backdrop-filter:blur(6px);color:#fff;padding:10px 28px;border-radius:24px;
@@ -695,6 +700,45 @@ function buildGrass() {
   grass.userData.baseScaleY = baseScaleY;
   scene.add(grass);
   return grass;
+}
+
+// ─── Cricket Sprites (tiny dark shapes near grass at night) ───
+function buildCrickets() {
+  const count = 20;
+  const group = new THREE.Group();
+  const data = [];
+  for (let i = 0; i < count; i++) {
+    const x = (Math.random() - 0.5) * VALLEY_W * 0.6;
+    const z = (Math.random() - 0.5) * VALLEY_D * 0.5;
+    if (Math.abs(z) < RIVER_W * 0.7) continue;
+    const y = getHeight(x, z);
+    if (y < -0.3) continue;
+    const cricket = new THREE.Group();
+    cricket.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.02, 4, 3),
+      new THREE.MeshStandardMaterial({ color: 0x33691e, roughness: 0.9 })
+    ));
+    cricket.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.012, 4, 3),
+      new THREE.MeshStandardMaterial({ color: 0x33691e, roughness: 0.9 })
+    )).position.set(0.02, 0.005, 0);
+    // Antennae
+    for (const s of [-1, 1]) {
+      const ant = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.001, 0.001, 0.03, 3),
+        new THREE.MeshStandardMaterial({ color: 0x1b5e20 })
+      );
+      ant.position.set(0.025, 0.015, s * 0.005);
+      ant.rotation.z = -0.5 + s * 0.3;
+      cricket.add(ant);
+    }
+    cricket.position.set(x, y + 0.03, z);
+    cricket.visible = false;
+    group.add(cricket);
+    data.push({ x, y: y + 0.03, z, phase: Math.random() * Math.PI * 2, hopTimer: Math.random() * 8 });
+  }
+  scene.add(group);
+  return { group, data };
 }
 
 // ─── Dew Drops (morning glistening on grass) ───
@@ -4472,6 +4516,17 @@ function animate() {
     if (bloomPass) bloomPass.strength = THREE.MathUtils.lerp(0.25, 0.5, nightT);
     // Vignette deepens at night
     document.getElementById('vignette').style.opacity = nightT * 0.9;
+    // Animate window silhouettes (gentle breathing/swaying)
+    for (const [hid, hg] of Object.entries(houses)) {
+      if (!hg) continue;
+      const sil = hg.getObjectByName('silhouette');
+      if (sil && !st.asleep.has(hid)) {
+        const sp = hid.length * 1.3;
+        sil.rotation.z = Math.sin(time * 0.5 + sp) * 0.04;
+        sil.position.y = 1.3 + Math.sin(time * 0.8 + sp) * 0.02;
+      }
+    }
+
     // Window warmth: glow and pulse before going dark
     for (const [hid, light] of Object.entries(houseLights)) {
       if (st.asleep.has(hid)) {
@@ -4553,12 +4608,15 @@ function animate() {
     }
   }
 
-  // Water lilies bob
+  // Water lilies bob, rotate, and breathe
   if (st.waterLilies) {
     for (const l of st.waterLilies.lilies) {
       l.mesh.position.y = -0.55 + Math.sin(time * l.speed + l.phase) * 0.06;
       l.mesh.rotation.z = Math.sin(time * 0.4 + l.phase) * 0.05;
       l.mesh.rotation.x = Math.sin(time * 0.3 + l.phase + 1) * 0.03;
+      l.mesh.rotation.y += 0.0005;
+      const breath = 1 + Math.sin(time * 0.5 + l.phase) * 0.04;
+      l.mesh.scale.setScalar(breath);
     }
   }
 
@@ -4732,6 +4790,28 @@ function animate() {
     }
   }
 
+  // Cricket sprites (appear at night, tiny hops)
+  if (st.crickets) {
+    const nightT = st.asleep.size / st.totalAnimals;
+    for (let i = 0; i < st.crickets.data.length; i++) {
+      const c = st.crickets.group.children[i];
+      if (!c) continue;
+      const d = st.crickets.data[i];
+      c.visible = nightT > 0.3;
+      if (c.visible) {
+        d.hopTimer -= dt;
+        if (d.hopTimer <= 0) {
+          d.x += (Math.random() - 0.5) * 0.5;
+          d.z += (Math.random() - 0.5) * 0.5;
+          d.hopTimer = 4 + Math.random() * 8;
+        }
+        c.position.x = d.x + Math.sin(time * 0.5 + d.phase) * 0.05;
+        c.position.y = d.y + Math.abs(Math.sin(time * 3 + d.phase)) * 0.02;
+        c.position.z = d.z;
+      }
+    }
+  }
+
   // Ambient frog croaking
   maybeFrogCroak();
 
@@ -4753,6 +4833,7 @@ async function init() {
   st.trees = buildTrees();
   st.grass = buildGrass();
   st.dewDrops = buildDewDrops();
+  st.crickets = buildCrickets();
   st.flowers = buildFlowers();
   buildRocksAndMushrooms();
   buildPath();
