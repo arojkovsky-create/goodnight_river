@@ -2282,6 +2282,43 @@ function buildRoom(animalId) {
   teddy.rotation.y = -0.4;
   roomGroup.add(teddy);
 
+  // Nightlight near the bed — small glowing star shape
+  const nlGeo = new THREE.DodecahedronGeometry(0.08, 0);
+  const nlMat = new THREE.MeshStandardMaterial({
+    color: 0xfff9c4, emissive: 0xfff176, emissiveIntensity: 0.8, transparent: true, opacity: 0.9
+  });
+  const nightlight = new THREE.Mesh(nlGeo, nlMat);
+  nightlight.position.set(1.5, 0.08, -1.8);
+  nightlight.name = 'nightlight';
+  roomGroup.add(nightlight);
+  const nlGlow = new THREE.PointLight(0xfff9c4, 0.15, 3);
+  nlGlow.position.copy(nightlight.position);
+  roomGroup.add(nlGlow);
+
+  // Mobile above the bed — dangling shapes that rotate
+  const mobile = new THREE.Group();
+  const mBar = mkCyl(0.015, 0.015, 0.8, 0x8d6e63, 0, 0, 0);
+  mBar.rotation.z = Math.PI / 2;
+  mobile.add(mBar);
+  const mShapes = [
+    { geo: new THREE.SphereGeometry(0.06, 6, 4), color: 0xf48fb1, x: -0.3 },
+    { geo: new THREE.DodecahedronGeometry(0.05, 0), color: 0x81d4fa, x: 0 },
+    { geo: new THREE.ConeGeometry(0.05, 0.08, 5), color: 0xa5d6a7, x: 0.3 },
+  ];
+  for (const s of mShapes) {
+    const thread = mkCyl(0.005, 0.005, 0.2, 0xbdbdbd, s.x, -0.1, 0);
+    mobile.add(thread);
+    const charm = new THREE.Mesh(s.geo, new THREE.MeshStandardMaterial({
+      color: s.color, roughness: 0.6, emissive: s.color, emissiveIntensity: 0.1
+    }));
+    charm.position.set(s.x, -0.22, 0);
+    charm.name = 'mobileCharm';
+    mobile.add(charm);
+  }
+  mobile.position.set(0, 4.4, -1.5);
+  mobile.name = 'mobile';
+  roomGroup.add(mobile);
+
   // Position room off-screen, we'll move camera there
   roomGroup.position.set(0, 100, 0);
   roomGroup.visible = true;
@@ -3713,6 +3750,17 @@ function animate() {
     roomGroup.traverse(c => {
       if (c.name === 'winStar') c.material.opacity = 0.4 + Math.sin(time * 2 + c.position.x * 5) * 0.35;
     });
+    // Mobile gently rotates
+    const mob = roomGroup.getObjectByName('mobile');
+    if (mob) {
+      mob.rotation.y = Math.sin(time * 0.3) * 0.3;
+      mob.traverse(c => {
+        if (c.name === 'mobileCharm') c.rotation.y = time * 0.5;
+      });
+    }
+    // Nightlight gentle pulse
+    const nl = roomGroup.getObjectByName('nightlight');
+    if (nl) nl.material.emissiveIntensity = 0.6 + Math.sin(time * 1.5) * 0.2;
   }
 
   // Sky darkening: sun sinks, sky shifts from sunset to deep blue
