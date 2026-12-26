@@ -10,8 +10,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "./lib/three.module.js",
+    "three/addons/": "./lib/examples/jsm/"
   }
 }
 </script>
@@ -21,28 +21,27 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a1a2e;font-family:
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
 #startScreen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,#1a237e 0%,#4a148c 25%,#e65100 55%,#ffcc80 85%,#fff8e1 100%);pointer-events:auto;transition:opacity 1.5s}
+  background:linear-gradient(180deg,rgba(26,35,126,.55) 0%,rgba(74,20,140,.3) 15%,transparent 40%,transparent 70%,rgba(0,0,0,.25) 100%);pointer-events:auto;transition:opacity 1.5s}
 #startScreen.hidden{opacity:0;pointer-events:none}
-#startScreen h1{font-size:clamp(28px,5vw,56px);color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.4);margin-bottom:8px;
-  font-weight:300;letter-spacing:2px}
-#startScreen h2{font-size:clamp(14px,2.5vw,24px);color:#ffcc80;margin-bottom:40px;font-weight:300}
-.heroBtn{width:clamp(90px,13vw,130px);height:clamp(90px,13vw,130px);border-radius:50%;border:3px solid rgba(255,255,255,.5);
-  background:rgba(255,255,255,.15);backdrop-filter:blur(8px);cursor:pointer;margin:0 16px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .3s;pointer-events:auto;
-  box-shadow:0 4px 20px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2)}
-.heroBtn[data-hero="mat"]{background:linear-gradient(135deg,rgba(66,165,245,.35),rgba(66,165,245,.1));border-color:rgba(66,165,245,.6)}
-.heroBtn[data-hero="uly"]{background:linear-gradient(135deg,rgba(244,143,177,.35),rgba(244,143,177,.1));border-color:rgba(244,143,177,.6)}
-.heroBtn[data-hero="eva"]{background:linear-gradient(135deg,rgba(206,147,216,.35),rgba(206,147,216,.1));border-color:rgba(206,147,216,.6)}
-.heroBtn:hover,.heroBtn:active{border-color:#fff;transform:scale(1.12);
-  box-shadow:0 6px 30px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.3)}
-.heroBtn span{color:#fff;font-size:clamp(11px,1.8vw,16px);margin-top:6px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
-.heroBtn .icon{font-size:clamp(32px,4.5vw,48px);filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
-#heroRow{display:flex;align-items:center;justify-content:center}
+#startScreen h1{font-size:clamp(28px,5vw,56px);color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.5),0 0 40px rgba(0,0,0,.3);margin-bottom:8px;
+  font-weight:300;letter-spacing:2px;margin-top:clamp(30px,6vh,60px)}
+#startScreen h2{font-size:clamp(14px,2.5vw,24px);color:#ffcc80;margin-bottom:40px;font-weight:300;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.heroBtn{padding:8px 22px;border-radius:20px;border:2px solid rgba(255,255,255,.45);
+  background:rgba(0,0,0,.25);backdrop-filter:blur(6px);cursor:pointer;margin:0 clamp(20px,4vw,50px);
+  display:flex;align-items:center;justify-content:center;transition:all .3s;pointer-events:auto;
+  box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.heroBtn[data-hero="mat"]{border-color:rgba(66,165,245,.7)}
+.heroBtn[data-hero="uly"]{border-color:rgba(244,143,177,.7)}
+.heroBtn[data-hero="eva"]{border-color:rgba(206,147,216,.7)}
+.heroBtn:hover,.heroBtn:active{border-color:#fff;transform:scale(1.1);
+  box-shadow:0 4px 20px rgba(255,255,255,.25);background:rgba(255,255,255,.15)}
+.heroBtn span{color:#fff;font-size:clamp(13px,2vw,18px);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#heroRow{display:flex;align-items:center;justify-content:center;margin-top:auto;margin-bottom:clamp(60px,10vh,100px)}
 #subtitle{position:absolute;bottom:env(safe-area-inset-bottom,20px);left:50%;transform:translateX(-50%);
   background:rgba(0,0,0,.55);backdrop-filter:blur(6px);color:#fff;padding:10px 28px;border-radius:24px;
   font-size:clamp(14px,2.2vw,20px);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;max-width:80%}
 #subtitle.show{opacity:1}
-#topBar{position:absolute;top:env(safe-area-inset-top,12px);right:16px;display:flex;gap:10px}
+#topBar{position:absolute;top:env(safe-area-inset-top,12px);right:16px;display:flex;gap:10px;z-index:5}
 .uiBtn{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.2);backdrop-filter:blur(6px);
   color:#fff;font-size:20px;cursor:pointer;pointer-events:auto;transition:background .2s}
 .uiBtn:active{background:rgba(255,255,255,.4)}
@@ -67,9 +66,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <h1>Спокойной ночи, река</h1>
     <h2>Выбери героя</h2>
     <div id="heroRow">
-      <button class="heroBtn" data-hero="mat"><span class="icon">👦</span><span>Матюша</span></button>
-      <button class="heroBtn" data-hero="uly"><span class="icon">👧</span><span>Ульяша</span></button>
-      <button class="heroBtn" data-hero="eva"><span class="icon">👶</span><span>Ева</span></button>
+      <button class="heroBtn" data-hero="mat"><span>Матюша</span></button>
+      <button class="heroBtn" data-hero="uly"><span>Ульяша</span></button>
+      <button class="heroBtn" data-hero="eva"><span>Ева</span></button>
     </div>
     <button id="btnAutoplay" style="margin-top:20px;padding:12px 28px;border-radius:30px;border:2px solid rgba(255,255,255,.5);
       background:rgba(255,255,255,.15);color:#fff;font-size:clamp(13px,2vw,18px);cursor:pointer;backdrop-filter:blur(8px)">
@@ -152,29 +151,14 @@ let useWebGPU = false;
 let composer = null;
 let bloomPass = null;
 
-// Try WebGPU first, fall back to WebGL
-if (navigator.gpu) {
-  try {
-    const WebGPUMod = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/webgpu/WebGPURenderer.js');
-    const WebGPURenderer = WebGPUMod.default || WebGPUMod.WebGPURenderer;
-    renderer = new WebGPURenderer({ canvas, antialias: true });
-    await renderer.init();
-    useWebGPU = true;
-    document.getElementById('gpuLabel').textContent = 'WebGPU';
-  } catch(e) {
-    renderer = null;
-    useWebGPU = false;
-  }
+// Use WebGLRenderer (standard materials/lights require it; WebGPU node-based renderer is incompatible)
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+} catch(e) {
+  document.getElementById('loading').textContent = 'Ошибка инициализации';
+  throw e;
 }
-if (!renderer) {
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-  } catch(e) {
-    document.getElementById('loading').textContent = 'Ошибка инициализации';
-    throw e;
-  }
-  document.getElementById('gpuLabel').textContent = 'WebGL';
-}
+document.getElementById('gpuLabel').textContent = navigator.gpu ? 'WebGL (WebGPU available)' : 'WebGL';
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
@@ -3988,6 +3972,22 @@ let isDragging = false;
 let dragStartX = 0;
 let dragStartCamX = 0;
 
+document.getElementById('startScreen').addEventListener('click', (e) => {
+  if (st.phase !== 'start' || !st.menuHeroes) return;
+  if (e.target.closest('.heroBtn') || e.target.closest('#btnAutoplay')) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  for (const [hid, m] of Object.entries(st.menuHeroes)) {
+    if (raycaster.intersectObject(m, true).length > 0) {
+      initAudio();
+      st.hero = hid;
+      startGame();
+      return;
+    }
+  }
+});
+
 canvas.addEventListener('pointerdown', (e) => {
   if (st.phase === 'start') return;
   initAudio();
@@ -4149,6 +4149,23 @@ function animate() {
 
   // Camera
   updateCamera(dt);
+
+  // Menu hero idle animations
+  if (st.phase === 'start' && st.menuHeroes) {
+    for (const [hid, m] of Object.entries(st.menuHeroes)) {
+      const off = hid === 'mat' ? 0 : hid === 'uly' ? 2 : 4;
+      m.position.y = m.userData.menuBaseY + Math.sin(time * 1.2 + off) * 0.12;
+      m.rotation.y = Math.sin(time * 0.6 + off) * 0.2;
+      const armL = m.getObjectByName('armL');
+      const armR = m.getObjectByName('armR');
+      if (armL) armL.rotation.z = -0.3 + Math.sin(time * 1.5 + off) * 0.25;
+      if (armR) armR.rotation.z = 0.3 + Math.sin(time * 1.5 + off + 1) * 0.25;
+      const head = m.getObjectByName('head');
+      if (head) head.rotation.z = Math.sin(time * 0.8 + off) * 0.06;
+      const body = m.getObjectByName('body');
+      if (body) body.scale.y = 1.3 + Math.sin(time * 1.8 + off) * 0.03;
+    }
+  }
 
   // River animation (flowing current effect)
   if (river) {
@@ -5019,6 +5036,33 @@ async function init() {
   st.heroMesh.visible = false;
   scene.add(st.heroMesh);
 
+  // 3D menu heroes — positioned by the river for the start screen
+  st.menuHeroes = {};
+  const menuPositions = { mat: -3.2, uly: 0, eva: 3.2 };
+  const menuLights = [];
+  for (const hid of ['mat', 'uly', 'eva']) {
+    const m = createHero(hid);
+    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], 3) + 0.1, 3);
+    m.scale.setScalar(1.6);
+    m.rotation.y = 0;
+    m.userData.menuBaseY = m.position.y;
+    scene.add(m);
+    st.menuHeroes[hid] = m;
+    const light = new THREE.PointLight(
+      hid === 'mat' ? 0x42a5f5 : hid === 'uly' ? 0xf48fb1 : 0xce93d8,
+      0.8, 8
+    );
+    light.position.set(menuPositions[hid], m.position.y + 3, 5);
+    scene.add(light);
+    menuLights.push(light);
+  }
+  st.menuLights = menuLights;
+
+  // Position camera for the menu view
+  camera.position.set(0, 4.5, 14);
+  st.camTarget.set(0, 1.8, 0);
+  camera.lookAt(st.camTarget);
+
   // Preload voice clips (non-blocking)
   initAudio();
   preloadAudio();
@@ -5033,6 +5077,16 @@ async function init() {
 
 async function startGame() {
   document.getElementById('startScreen').classList.add('hidden');
+
+  // Remove menu heroes and their lights
+  if (st.menuHeroes) {
+    for (const m of Object.values(st.menuHeroes)) scene.remove(m);
+    st.menuHeroes = null;
+  }
+  if (st.menuLights) {
+    for (const l of st.menuLights) scene.remove(l);
+    st.menuLights = null;
+  }
 
   // Recreate hero if needed
   if (st.heroMesh) scene.remove(st.heroMesh);
