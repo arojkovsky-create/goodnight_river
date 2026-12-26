@@ -401,12 +401,21 @@ function buildSky() {
   glow.position.copy(sun.position);
   scene.add(glow);
 
-  // Moon
+  // Moon (crescent shape)
+  const moonGroup = new THREE.Group();
   const moonGeo = new THREE.SphereGeometry(3, 16, 12);
   const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff9c4 });
   const moon = new THREE.Mesh(moonGeo, moonMat);
-  moon.position.set(60, 60, -80);
-  scene.add(moon);
+  moonGroup.add(moon);
+  // Dark sphere to carve a crescent
+  const moonShadow = new THREE.Mesh(
+    new THREE.SphereGeometry(2.8, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0x060612 })
+  );
+  moonShadow.position.set(1.2, 0.8, 0.3);
+  moonGroup.add(moonShadow);
+  moonGroup.position.set(60, 60, -80);
+  scene.add(moonGroup);
 
   // Stars (with per-star twinkle data)
   const starCount = 400;
@@ -437,7 +446,7 @@ function buildSky() {
   const moonHaloGeo = new THREE.SphereGeometry(6, 16, 12);
   const moonHaloMat = new THREE.MeshBasicMaterial({ color: 0xfff9c4, transparent: true, opacity: 0.08 });
   const moonHalo = new THREE.Mesh(moonHaloGeo, moonHaloMat);
-  moonHalo.position.copy(moon.position);
+  moonHalo.position.copy(moonGroup.position);
   scene.add(moonHalo);
 
   // Soft clouds
@@ -465,7 +474,7 @@ function buildSky() {
   }
   scene.add(cloudGroup);
 
-  return { sun, sunGlow: glow, moon, stars, starTwinkle, starSizes, moonHalo, clouds: cloudGroup, skyMesh: mesh, skyGeo: geo };
+  return { sun, sunGlow: glow, moon: moonGroup, stars, starTwinkle, starSizes, moonHalo, clouds: cloudGroup, skyMesh: mesh, skyGeo: geo };
 }
 
 // ─── Trees ───
@@ -828,6 +837,119 @@ function buildPathLights() {
     lights.push({ light: pl, globe, phase: Math.random() * Math.PI * 2 });
   }
   return lights;
+}
+
+// ─── Aurora Borealis (subtle northern lights) ───
+function buildAurora() {
+  const auroraGroup = new THREE.Group();
+  const colors = [0x00e676, 0x00bcd4, 0x7c4dff];
+  const strips = [];
+  for (let s = 0; s < 3; s++) {
+    const geo = new THREE.PlaneGeometry(80, 12, 40, 1);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colors[s], transparent: true, opacity: 0,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set((s - 1) * 25, 55 + s * 8, -120 - s * 15);
+    mesh.rotation.x = -0.3 + s * 0.1;
+    mesh.rotation.y = (s - 1) * 0.15;
+    auroraGroup.add(mesh);
+    strips.push({ mesh, geo, phase: s * 2.1 });
+  }
+  scene.add(auroraGroup);
+  return { group: auroraGroup, strips };
+}
+
+// ─── Constellations (kid-friendly star patterns) ───
+function buildConstellations() {
+  const constellations = [];
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xfff9c4, transparent: true, opacity: 0, depthWrite: false });
+  const bearPts = [[-15,70,-80],[-10,74,-82],[-3,73,-81],[2,76,-83],[6,72,-85],[3,67,-84],[-2,65,-82]];
+  const fishPts = [[25,65,-90],[30,68,-88],[38,66,-86],[42,63,-88],[38,60,-90],[30,62,-92],[25,65,-90]];
+  const housePts = [[-40,55,-95],[-40,62,-93],[-35,67,-91],[-30,62,-93],[-30,55,-95],[-40,55,-95]];
+  for (const pts of [bearPts, fishPts, housePts]) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(pts.length * 3);
+    for (let i = 0; i < pts.length; i++) {
+      positions[i * 3] = pts[i][0]; positions[i * 3 + 1] = pts[i][1]; positions[i * 3 + 2] = pts[i][2];
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const line = new THREE.Line(geo, lineMat.clone());
+    scene.add(line);
+    constellations.push(line);
+  }
+  return constellations;
+}
+
+// ─── Hero sparkle effect (fairy dust on tap) ───
+function emitHeroSparkle(pos) {
+  const sparkleGroup = new THREE.Group();
+  const count = 18;
+  const sparkles = [];
+  for (let i = 0; i < count; i++) {
+    const s = new THREE.Mesh(
+      new THREE.SphereGeometry(0.03, 4, 3),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffd700 : 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending })
+    );
+    const angle = (i / count) * Math.PI * 2;
+    const speed = 0.03 + Math.random() * 0.03;
+    s.position.copy(pos);
+    s.position.y += 1;
+    sparkles.push({ mesh: s, vx: Math.cos(angle) * speed, vy: 0.02 + Math.random() * 0.02, vz: Math.sin(angle) * speed });
+    sparkleGroup.add(s);
+  }
+  scene.add(sparkleGroup);
+  const startT = time;
+  const animSparkle = () => {
+    const elapsed = time - startT;
+    if (elapsed > 1.2) { scene.remove(sparkleGroup); return; }
+    for (const sp of sparkles) {
+      sp.mesh.position.x += sp.vx;
+      sp.mesh.position.y += sp.vy;
+      sp.mesh.position.z += sp.vz;
+      sp.vy -= 0.001;
+      sp.mesh.material.opacity = Math.max(0, 1 - elapsed * 1.2);
+      sp.mesh.scale.setScalar(Math.max(0.1, 1 - elapsed * 0.5));
+    }
+    requestAnimationFrame(animSparkle);
+  };
+  animSparkle();
+}
+
+// ─── Ambient frog croaking ───
+let lastFrogCroak = 0;
+function maybeFrogCroak() {
+  if (!audioCtx || !st.soundOn) return;
+  const nightT = st.asleep.size / st.totalAnimals;
+  if (nightT < 0.3) return;
+  if (time - lastFrogCroak < 12 + Math.random() * 10) return;
+  lastFrogCroak = time;
+  const baseFreq = 180 + Math.random() * 60;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.6, audioCtx.currentTime + 0.15);
+  gain.gain.setValueAtTime(0.04 * nightT, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime);
+  osc.stop(audioCtx.currentTime + 0.25);
+  // Second croak after short pause
+  setTimeout(() => {
+    if (!audioCtx || !st.soundOn) return;
+    const o2 = audioCtx.createOscillator();
+    const g2 = audioCtx.createGain();
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(baseFreq * 0.9, audioCtx.currentTime);
+    o2.frequency.exponentialRampToValueAtTime(baseFreq * 0.5, audioCtx.currentTime + 0.12);
+    g2.gain.setValueAtTime(0.03 * nightT, audioCtx.currentTime);
+    g2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+    o2.connect(g2).connect(audioCtx.destination);
+    o2.start(audioCtx.currentTime);
+    o2.stop(audioCtx.currentTime + 0.2);
+  }, 200);
 }
 
 // ─── Chimney Smoke Particles ───
@@ -3064,6 +3186,13 @@ canvas.addEventListener('pointerup', (e) => {
 function handleTap() {
   if (st.phase === 'map') {
     raycaster.setFromCamera(pointer, camera);
+    // Check hero tap for sparkle effect
+    if (st.heroMesh && st.heroMesh.visible) {
+      const heroHits = raycaster.intersectObject(st.heroMesh, true);
+      if (heroHits.length > 0) {
+        emitHeroSparkle(st.heroMesh.position);
+      }
+    }
     const hits = raycaster.intersectObjects(interactables, true);
     if (hits.length > 0) {
       const obj = findAnimalParent(hits[0].object);
@@ -3645,6 +3774,33 @@ function animate() {
     });
   }
 
+  // Aurora borealis (visible late night)
+  if (st.aurora) {
+    const nightT = st.asleep.size / st.totalAnimals;
+    for (const strip of st.aurora.strips) {
+      const targetOp = nightT > 0.6 ? (nightT - 0.6) * 0.15 : 0;
+      strip.mesh.material.opacity += (targetOp - strip.mesh.material.opacity) * 0.02;
+      const pos = strip.geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        pos.setY(i, pos.getY(i) + Math.sin(x * 0.05 + time * 0.3 + strip.phase) * 0.015);
+      }
+      pos.needsUpdate = true;
+    }
+  }
+
+  // Constellations fade in at night
+  if (st.constellations) {
+    const nightT = st.asleep.size / st.totalAnimals;
+    const targetOp = nightT > 0.5 ? (nightT - 0.5) * 0.3 : 0;
+    for (const line of st.constellations) {
+      line.material.opacity += (targetOp - line.material.opacity) * 0.03;
+    }
+  }
+
+  // Ambient frog croaking
+  maybeFrogCroak();
+
   composer.render();
 }
 
@@ -3671,6 +3827,8 @@ async function init() {
   st.butterflies = buildButterflies();
   st.snowfall = buildSnowfall();
   st.pathLights = buildPathLights();
+  st.aurora = buildAurora();
+  st.constellations = buildConstellations();
 
   // Create houses and animals
   for (const data of ANIMAL_DATA) {
