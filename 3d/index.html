@@ -5120,6 +5120,8 @@ async function init() {
   initAudio();
   preloadAudio();
 
+  if (st.winter) applyWinter();
+
   document.getElementById('loading').classList.add('hidden');
   document.getElementById('startScreen').classList.remove('hidden');
   st.phase = 'start';
