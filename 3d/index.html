@@ -312,17 +312,33 @@ function buildTerrain() {
   return mesh;
 }
 
-// ─── River ───
+// ─── River (enhanced water with MeshPhysicalMaterial for WebGPU compat) ───
+let waterMat;
 function buildRiver() {
-  const geo = new THREE.PlaneGeometry(VALLEY_W, RIVER_W, 200, 4);
+  const geo = new THREE.PlaneGeometry(VALLEY_W, RIVER_W, 200, 20);
   geo.rotateX(-Math.PI / 2);
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0x64b5f6, roughness: 0.05, metalness: 0.1,
-    transparent: true, opacity: 0.65,
-    clearcoat: 0.8, clearcoatRoughness: 0.15,
-    envMapIntensity: 0.5,
+
+  // Store original Y positions for wave animation
+  const pos = geo.attributes.position;
+  const origY = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) origY[i] = pos.getY(i);
+  geo.userData = { origY };
+
+  waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x3399cc,
+    roughness: 0.02,
+    metalness: 0.3,
+    transparent: true,
+    opacity: 0.78,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 0.8,
+    emissive: 0x1a4466,
+    emissiveIntensity: 0.25,
+    side: THREE.DoubleSide,
+    depthWrite: false,
   });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo, waterMat);
   mesh.position.y = -0.6;
   mesh.receiveShadow = true;
   scene.add(mesh);
@@ -2402,302 +2418,723 @@ function createHouse(data) {
   const { id, houseColor, roofColor, x, z } = data;
   const y0 = getHeight(x, z);
 
-  if (id === 'bear') {
-    // Bear den: grassy hillside mound
-    const hillside = mkSph(3.5, 0x6b8e23, 0, 1.5, -2);
-    hillside.scale.set(1.5, 1, 1);
-    hillside.material = new THREE.MeshStandardMaterial({ color: 0x6b8e23, roughness: 0.9 });
-    hillside.receiveShadow = true;
-    g.add(hillside);
-    // Cave opening
-    const opening = new THREE.Mesh(
-      new THREE.CircleGeometry(1.2, 16),
+  // Helper: add entrance glow light + warm ground glow + hint ring (all dwellings need these)
+  function addDwellingCommon(group, entranceY, entranceZ, lightColor) {
+    const lc = lightColor || 0xffa726;
+    const wLight = new THREE.PointLight(lc, 0.8, 8);
+    wLight.position.set(0, entranceY || 1.5, entranceZ || 1.5);
+    group.add(wLight);
+    houseLights[id] = wLight;
+
+    const groundGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.8, 2.5),
+      new THREE.MeshBasicMaterial({ color: lc, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    groundGlow.rotation.x = -Math.PI / 2;
+    groundGlow.position.set(0, 0.02, (entranceZ || 1.5) + 0.5);
+    groundGlow.name = 'windowGlow';
+    group.add(groundGlow);
+
+    const hintGlow = new THREE.Mesh(
+      new THREE.RingGeometry(1.8, 2.4, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfff9c4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    hintGlow.rotation.x = -Math.PI / 2;
+    hintGlow.position.y = 0.05;
+    hintGlow.name = 'hintGlow';
+    group.add(hintGlow);
+  }
+
+  if (id === 'cow') {
+    // ═══ COWSHED (хлев) ═══
+    const woodMat = mkMat(0x8B6914, 0.88);
+    const barnW = 3.5, barnH = 2.2, barnD = 3.0;
+    // Walls
+    g.add(mkBox(barnW, barnH, barnD, 0x8B6914, 0, barnH/2, 0));
+    // Sloped thatched roof
+    const roofGeo = new THREE.ConeGeometry(2.8, 1.0, 4);
+    roofGeo.rotateY(Math.PI / 4);
+    const roof = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ color: 0xC4A035, roughness: 0.95 }));
+    roof.position.y = barnH + 0.4;
+    roof.castShadow = true;
+    g.add(roof);
+    // Wide barn door (double)
+    g.add(mkBox(0.55, 1.5, 0.1, 0x5D3A1A, -0.35, 0.75, barnD/2+0.05));
+    g.add(mkBox(0.55, 1.5, 0.1, 0x5D3A1A, 0.35, 0.75, barnD/2+0.05));
+    // Door handles
+    g.add(mkSph(0.04, 0xBB9944, -0.1, 0.8, barnD/2+0.12));
+    g.add(mkSph(0.04, 0xBB9944, 0.1, 0.8, barnD/2+0.12));
+    // Hay bales stacked outside
+    for (let i = 0; i < 3; i++) {
+      const bale = mkBox(0.6, 0.35, 0.4, 0xDAB534, -2.0+i*0.65, 0.18+Math.floor(i/2)*0.35, 0.8);
+      g.add(bale);
+    }
+    g.add(mkBox(0.6, 0.35, 0.4, 0xDAB534, -1.7, 0.53, 0.8));
+    // Wooden fence
+    const fenceMat = mkMat(0x8d6e63, 0.9);
+    for (let i = 0; i < 6; i++) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 6), fenceMat);
+      post.position.set(-2.2 + i * 0.8, 0.35, 2.2);
+      post.castShadow = true;
+      g.add(post);
+    }
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.0, 4), fenceMat);
+    rail.rotation.z = Math.PI / 2;
+    rail.position.set(-0.2, 0.5, 2.2);
+    g.add(rail);
+    // Bucket
+    g.add(mkCyl(0.12, 0.15, 0.2, 0x757575, 1.8, 0.1, 1.2));
+    // Bell
+    g.add(mkSph(0.1, 0xffd700, 1.5, 0.08, 1.5));
+    // Weathervane on roof
+    g.add(mkCyl(0.02, 0.02, 0.5, 0x555555, 0, barnH+1.0, 0));
+    addDwellingCommon(g, 1.5, barnD/2+0.5, 0xffa726);
+
+  } else if (id === 'dog') {
+    // ═══ KENNEL (конура) ═══
+    const kennelW = 1.8, kennelH = 1.4, kennelD = 2.0;
+    // Body
+    g.add(mkBox(kennelW, kennelH, kennelD, 0x8B4513, 0, kennelH/2, 0));
+    // A-frame peaked roof
+    const roofGeo = new THREE.ConeGeometry(1.5, 0.8, 4);
+    roofGeo.rotateY(Math.PI / 4);
+    const roof = new THREE.Mesh(roofGeo, mkMat(0x6B2D10, 0.85));
+    roof.position.y = kennelH + 0.3;
+    roof.castShadow = true;
+    g.add(roof);
+    // Arched entrance
+    const entrance = new THREE.Mesh(
+      new THREE.CircleGeometry(0.4, 16),
       new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 1 })
     );
-    opening.position.set(0, 1.0, 0.8);
-    g.add(opening);
-    // Rocks around entrance
+    entrance.position.set(0, 0.5, kennelD/2+0.05);
+    g.add(entrance);
+    // Bone shape on top (two spheres + cylinder)
+    g.add(mkSph(0.06, 0xFAF0E6, -0.15, kennelH+0.75, 0));
+    g.add(mkSph(0.06, 0xFAF0E6, 0.15, kennelH+0.75, 0));
+    g.add(mkCyl(0.03, 0.03, 0.25, 0xFAF0E6, 0, kennelH+0.75, 0));
+    // Red food bowl
+    g.add(mkCyl(0.18, 0.22, 0.1, 0xf44336, 1.2, 0.05, 0.8));
+    // Bone on ground
+    const bone = mkCyl(0.03, 0.03, 0.4, 0xfafafa, -1.0, 0.05, 1.0);
+    bone.rotation.z = 0.3;
+    g.add(bone);
+    // Garden path stones
+    for (let i = 0; i < 4; i++) {
+      const stone = new THREE.Mesh(new THREE.CircleGeometry(0.12+Math.random()*0.08, 8), mkMat(0x9e9e9e, 0.95));
+      stone.rotation.x = -Math.PI/2;
+      stone.position.set(0+i*0.1, 0.02, kennelD/2+0.5+i*0.5);
+      g.add(stone);
+    }
+    // Small nameplate
+    g.add(mkBox(0.6, 0.15, 0.04, 0x5D3A1A, 0, kennelH+0.1, kennelD/2+0.05));
+    addDwellingCommon(g, 0.5, kennelD/2+0.5, 0xffcc80);
+
+  } else if (id === 'stork') {
+    // ═══ NEST ON POLE (гнездо на столбе) ═══
+    // Tall wooden pole
+    const poleH = 5.0;
+    g.add(mkCyl(0.15, 0.2, poleH, 0x6d4c41, 0, poleH/2, 0));
+    // Wagon wheel base
+    const wheelMat = mkMat(0x5D4037, 0.9);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.06, 6, 16), wheelMat);
+    wheel.rotation.x = Math.PI/2;
+    wheel.position.y = poleH - 0.1;
+    g.add(wheel);
+    // Spokes
     for (let i = 0; i < 6; i++) {
-      const a = -0.8 + i * 0.32;
-      const rock = mkSph(0.3 + Math.random() * 0.2, 0x757575, Math.cos(a) * 1.3, Math.sin(a) * 0.8 + 0.9, 0.7);
+      const spoke = mkCyl(0.02, 0.02, 1.4, 0x5D4037, 0, poleH-0.1, 0);
+      spoke.rotation.z = Math.PI/2;
+      spoke.rotation.y = i * Math.PI/3;
+      g.add(spoke);
+    }
+    // Large nest of sticks
+    const nestMat = new THREE.MeshStandardMaterial({ color: 0x8B7355, roughness: 0.95 });
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const r = 0.8 + Math.random() * 0.3;
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.5+Math.random()*0.3, 4), nestMat);
+      stick.position.set(Math.cos(a)*r*0.5, poleH+0.1+Math.random()*0.15, Math.sin(a)*r*0.5);
+      stick.rotation.set(Math.random()*0.4, a, Math.PI/2+Math.random()*0.3);
+      g.add(stick);
+    }
+    // Nest interior (brown disc)
+    const nestFloor = new THREE.Mesh(new THREE.CircleGeometry(0.7, 12), new THREE.MeshStandardMaterial({ color: 0x8B7355, roughness: 1 }));
+    nestFloor.rotation.x = -Math.PI/2;
+    nestFloor.position.y = poleH + 0.15;
+    g.add(nestFloor);
+    // Straw hanging down
+    for (let i = 0; i < 6; i++) {
+      const straw = mkCyl(0.015, 0.01, 0.4, 0xDAA520, Math.cos(i)*0.6, poleH-0.15, Math.sin(i)*0.6);
+      g.add(straw);
+    }
+    // Small ladder
+    for (let j = 0; j < 6; j++) {
+      g.add(mkCyl(0.02, 0.02, 0.1, 0x5D4037, -0.15, 0.5+j*0.7, 0.3));
+      g.add(mkCyl(0.02, 0.02, 0.1, 0x5D4037, 0.15, 0.5+j*0.7, 0.3));
+    }
+    g.add(mkCyl(0.015, 0.015, 4.0, 0x5D4037, -0.15, 2.3, 0.3));
+    g.add(mkCyl(0.015, 0.015, 4.0, 0x5D4037, 0.15, 2.3, 0.3));
+    addDwellingCommon(g, poleH+0.5, 0, 0xffe0b2);
+
+  } else if (id === 'cat') {
+    // ═══ COZY PORCH (крыльцо дома) ═══
+    const wallW = 2.2, wallH = 2.0, wallD = 2.0;
+    // House body
+    g.add(mkBox(wallW, wallH, wallD, 0xFFCC80, 0, wallH/2, 0));
+    // Peaked roof
+    const roofGeo = new THREE.ConeGeometry(1.8, 0.9, 4);
+    roofGeo.rotateY(Math.PI/4);
+    const roof = new THREE.Mesh(roofGeo, mkMat(0xE65100, 0.75));
+    roof.position.y = wallH + 0.35;
+    roof.castShadow = true;
+    g.add(roof);
+    // Porch awning
+    g.add(mkBox(2.5, 0.08, 1.5, 0xE65100, 0, wallH*0.65, wallD/2+0.75));
+    // Porch posts
+    g.add(mkCyl(0.06, 0.06, wallH*0.65, 0xfafafa, -1.1, wallH*0.325, wallD/2+1.4));
+    g.add(mkCyl(0.06, 0.06, wallH*0.65, 0xfafafa, 1.1, wallH*0.325, wallD/2+1.4));
+    // Porch rail
+    g.add(mkBox(2.3, 0.04, 0.04, 0xfafafa, 0, 0.5, wallD/2+1.4));
+    // Door
+    g.add(mkBox(0.5, 1.1, 0.08, 0x6d4c41, 0, 0.55, wallD/2+0.04));
+    g.add(mkSph(0.04, 0xffd700, 0.2, 0.55, wallD/2+0.1));
+    // Windows
+    for (const s of [-1, 1]) {
+      const win = mkBox(0.45, 0.45, 0.08, 0xfff176, s*0.6, 1.3, wallD/2+0.04);
+      win.material = new THREE.MeshStandardMaterial({ color: 0xfff176, roughness: 0.3, emissive: 0xffa726, emissiveIntensity: 0.5 });
+      g.add(win);
+    }
+    // Cushion on porch
+    const cushion = mkSph(0.25, 0xE8B4D8, 0.5, 0.15, wallD/2+0.9);
+    cushion.scale.set(1, 0.4, 1);
+    g.add(cushion);
+    // Ball of yarn
+    g.add(mkSph(0.12, 0xf48fb1, -0.7, 0.12, wallD/2+1.0));
+    // Scratching post
+    g.add(mkCyl(0.08, 0.08, 0.8, 0xc49a6c, 1.3, 0.4, 0.3));
+    g.add(mkSph(0.15, 0x8d6e63, 1.3, 0.85, 0.3));
+    // Fish-shaped sign (ellipse)
+    const fishSign = mkSph(0.1, 0x42a5f5, 0, wallH+0.55, wallD/2+0.1);
+    fishSign.scale.set(2.5, 0.8, 0.3);
+    g.add(fishSign);
+    // Flower pots on porch rail
+    for (const sx of [-0.6, 0.6]) {
+      g.add(mkCyl(0.08, 0.1, 0.12, 0x8d6e63, sx, 0.55, wallD/2+1.4));
+      g.add(mkSph(0.06, [0xf44336,0xffeb3b,0xff4081][Math.floor(Math.random()*3)], sx, 0.65, wallD/2+1.4));
+    }
+    addDwellingCommon(g, 1.3, wallD/2+0.5, 0xffa726);
+
+  } else if (id === 'hedgehog') {
+    // ═══ BURROW UNDER TREE ROOTS (нора под корнями) ═══
+    // Large tree trunk
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5C3317, roughness: 0.92 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 4.5, 8), trunkMat);
+    trunk.position.set(0, 2.25, -0.5);
+    trunk.castShadow = true;
+    g.add(trunk);
+    // Branches
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI * 0.5 + 0.3;
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 1.5, 5), trunkMat);
+      branch.position.set(Math.cos(a)*0.6, 3.5+i*0.3, Math.sin(a)*0.6-0.5);
+      branch.rotation.z = Math.cos(a)*0.6;
+      branch.rotation.x = Math.sin(a)*0.4;
+      g.add(branch);
+    }
+    // Canopy (leafy top)
+    const canopy = mkSph(2.0, 0x2E7D32, 0, 4.8, -0.5);
+    canopy.scale.set(1.2, 0.7, 1.2);
+    g.add(canopy);
+    // Exposed roots forming arch
+    for (let i = 0; i < 5; i++) {
+      const a = -0.6 + i * 0.3;
+      const root = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.15, 1.5, 5), trunkMat);
+      root.position.set(Math.cos(a)*0.9, 0.5, Math.sin(a)*0.4+0.5);
+      root.rotation.z = Math.cos(a)*0.5;
+      root.rotation.x = -0.3;
+      g.add(root);
+    }
+    // Dark hollow opening
+    const hollow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 1 }));
+    hollow.position.set(0, 0.4, 0.8);
+    g.add(hollow);
+    // Mushrooms (red caps with white spots)
+    const mushCols = [0xf44336, 0xe53935, 0xd32f2f, 0xff5722];
+    for (let i = 0; i < 5; i++) {
+      const mg = new THREE.Group();
+      const stemH = 0.12 + Math.random()*0.1;
+      mg.add(mkCyl(0.03, 0.04, stemH, 0xfafafa, 0, stemH/2, 0));
+      const capR = 0.08 + Math.random()*0.06;
+      const cap = mkSph(capR, mushCols[i%mushCols.length], 0, stemH+capR*0.4, 0);
+      cap.scale.set(1, 0.5, 1);
+      mg.add(cap);
+      // White spots
+      for (let s = 0; s < 3; s++) {
+        const spot = mkSph(0.015, 0xfafafa, Math.cos(s*2)*capR*0.5, stemH+capR*0.5, Math.sin(s*2)*capR*0.5);
+        mg.add(spot);
+      }
+      mg.position.set(-1.2+i*0.5+(Math.random()-0.5)*0.3, 0, 0.8+Math.random()*0.4);
+      g.add(mg);
+    }
+    // Lantern hanging from root
+    const lantern = new THREE.Group();
+    lantern.add(mkCyl(0.015, 0.015, 0.2, 0x555555, 0, 0.1, 0));
+    const lamp = mkSph(0.06, 0xfff9c4, 0, 0, 0);
+    lamp.material = new THREE.MeshStandardMaterial({ color: 0xfff9c4, emissive: 0xffa726, emissiveIntensity: 0.8 });
+    lantern.add(lamp);
+    lantern.position.set(-0.4, 0.9, 0.7);
+    g.add(lantern);
+    // Acorns on ground
+    for (let i = 0; i < 4; i++) {
+      const acorn = mkSph(0.04, 0x795548, (Math.random()-0.5)*2, 0.04, 0.5+Math.random()*0.8);
+      g.add(acorn);
+    }
+    // Ferns
+    for (let i = 0; i < 3; i++) {
+      const fern = mkSph(0.2, 0x388E3C, -1.5+i*1.2, 0.15, 1.2);
+      fern.scale.set(1.5, 0.3, 0.8);
+      g.add(fern);
+    }
+    addDwellingCommon(g, 0.5, 0.8, 0xdcedc8);
+
+  } else if (id === 'pig') {
+    // ═══ PIGPEN (свинарник) ═══
+    // Round fence enclosure
+    const fenceMat = mkMat(0x8d6e63, 0.9);
+    for (let i = 0; i < 12; i++) {
+      const a = (i/12) * Math.PI * 2;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.7, 6), fenceMat);
+      post.position.set(Math.cos(a)*2.0, 0.35, Math.sin(a)*2.0);
+      post.castShadow = true;
+      g.add(post);
+    }
+    // Fence rails (two rings)
+    for (const rh of [0.25, 0.55]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.025, 4, 24), fenceMat);
+      ring.rotation.x = Math.PI/2;
+      ring.position.y = rh;
+      g.add(ring);
+    }
+    // Small pink shelter with curved roof
+    const shelterW = 1.6, shelterH = 1.3, shelterD = 1.4;
+    g.add(mkBox(shelterW, shelterH, shelterD, 0xF48FB1, 0, shelterH/2, -0.3));
+    const shelterRoof = mkSph(1.2, 0xAD1457, 0, shelterH+0.3, -0.3);
+    shelterRoof.scale.set(1.2, 0.3, 1.0);
+    g.add(shelterRoof);
+    // Entrance
+    const entrance = new THREE.Mesh(new THREE.CircleGeometry(0.35, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }));
+    entrance.position.set(0, 0.4, shelterD/2-0.3+0.05);
+    g.add(entrance);
+    // Mud puddle
+    const mud = new THREE.Mesh(new THREE.CircleGeometry(0.7, 12), new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 1 }));
+    mud.rotation.x = -Math.PI/2;
+    mud.position.set(1.0, 0.01, 0.8);
+    g.add(mud);
+    // Feeding trough
+    g.add(mkBox(0.8, 0.2, 0.3, 0x8d6e63, -1.2, 0.1, 1.0));
+    // Apple barrel
+    g.add(mkCyl(0.2, 0.22, 0.4, 0x6d4c41, 1.5, 0.2, -0.5));
+    // Apples on top
+    g.add(mkSph(0.06, 0x4CAF50, 1.45, 0.42, -0.5));
+    g.add(mkSph(0.06, 0xf44336, 1.55, 0.42, -0.45));
+    // Windmill decoration
+    const wmPole = mkCyl(0.03, 0.04, 1.2, 0x555555, -1.6, 0.6, -1.2);
+    g.add(wmPole);
+    for (let i = 0; i < 4; i++) {
+      const blade = mkBox(0.08, 0.5, 0.02, 0xfafafa, 0, 0.25, 0);
+      blade.position.set(-1.6, 1.25, -1.2);
+      blade.rotation.z = i * Math.PI/2;
+      blade.name = 'windmillBlade'+i;
+      g.add(blade);
+    }
+    addDwellingCommon(g, 0.5, 1.0, 0xffccbc);
+
+  } else if (id === 'duck') {
+    // ═══ REED NEST (гнездо в камышах) ═══
+    // Cluster of cattails/reeds
+    const reedMat = new THREE.MeshStandardMaterial({ color: 0x558B2F, roughness: 0.8 });
+    for (let i = 0; i < 12; i++) {
+      const rx = (Math.random()-0.5)*3;
+      const rz = (Math.random()-0.5)*2.5;
+      const rh = 1.0 + Math.random()*1.0;
+      const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, rh, 4), reedMat);
+      reed.position.set(rx, rh/2, rz);
+      g.add(reed);
+      // Cattail top (brown cylinder)
+      if (Math.random() > 0.4) {
+        const top = mkCyl(0.04, 0.035, 0.15, 0x795548, rx, rh+0.08, rz);
+        g.add(top);
+      }
+    }
+    // Nest of woven straw on ground
+    const nestMat = new THREE.MeshStandardMaterial({ color: 0xC4A035, roughness: 0.95 });
+    const nest = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.2, 12), nestMat);
+    nest.position.set(0, 0.1, 0);
+    g.add(nest);
+    // Nest rim (raised edges)
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.06, 6, 16), nestMat);
+    rim.rotation.x = Math.PI/2;
+    rim.position.set(0, 0.22, 0);
+    g.add(rim);
+    // Straw inside nest
+    for (let i = 0; i < 8; i++) {
+      const straw = mkCyl(0.01, 0.01, 0.4, 0xDAA520, (Math.random()-0.5)*0.5, 0.15, (Math.random()-0.5)*0.5);
+      straw.rotation.set(Math.random()*0.3, Math.random()*Math.PI, Math.PI/2);
+      g.add(straw);
+    }
+    // Small puddles nearby
+    for (let i = 0; i < 2; i++) {
+      const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.3, 10),
+        new THREE.MeshPhysicalMaterial({ color: 0x1976D2, roughness: 0.05, transparent: true, opacity: 0.5 }));
+      puddle.rotation.x = -Math.PI/2;
+      puddle.position.set(-1.2+i*2.5, 0.02, 1.0+i*0.3);
+      g.add(puddle);
+    }
+    // Water lily pads
+    for (let i = 0; i < 3; i++) {
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(0.2, 10), mkMat(0x388E3C));
+      pad.rotation.x = -Math.PI/2;
+      pad.position.set(-0.8+i*0.7, 0.03, 1.5);
+      g.add(pad);
+    }
+    // Dragonfly (tiny cross shape)
+    const dfBody = mkCyl(0.01, 0.008, 0.12, 0x1565C0, 0.5, 1.5, 0.3);
+    dfBody.rotation.x = Math.PI/2;
+    g.add(dfBody);
+    const dfWingL = mkBox(0.15, 0.005, 0.04, 0xBBDEFB, 0.5, 1.52, 0.3);
+    dfWingL.material = new THREE.MeshStandardMaterial({ color: 0xBBDEFB, transparent: true, opacity: 0.5 });
+    g.add(dfWingL);
+    addDwellingCommon(g, 0.3, 0.5, 0xfff9c4);
+
+  } else if (id === 'fish') {
+    // ═══ UNDERWATER GROTTO (подводный грот) ═══
+    // Rock/coral formation
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x607D8B, roughness: 0.85 });
+    for (let i = 0; i < 6; i++) {
+      const rock = new THREE.Mesh(new THREE.SphereGeometry(0.5+Math.random()*0.5, 8, 6), rockMat);
+      rock.position.set((Math.random()-0.5)*2, 0.3+i*0.3, (Math.random()-0.5)*1.5);
+      rock.scale.set(1+Math.random()*0.3, 0.6+Math.random()*0.4, 1+Math.random()*0.3);
       g.add(rock);
     }
-    // Honey pot
-    const pot = mkCyl(0.2, 0.25, 0.3, 0xffb74d, 0.8, 0.15, 1.0);
+    // Cave opening
+    const cave = new THREE.Mesh(new THREE.CircleGeometry(0.5, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a }));
+    cave.position.set(0, 0.5, 1.0);
+    g.add(cave);
+    // Seaweed/kelp
+    const seaweedMat = new THREE.MeshStandardMaterial({ color: 0x2E7D32, roughness: 0.8 });
+    for (let i = 0; i < 5; i++) {
+      const sw = mkCyl(0.03, 0.04, 0.6+Math.random()*0.5, 0x2E7D32, -1.5+i*0.6, 0.3+Math.random()*0.3, -0.5+Math.random()*0.5);
+      g.add(sw);
+    }
+    // Bubbles (tiny transparent spheres)
+    for (let i = 0; i < 8; i++) {
+      const bubble = mkSph(0.04+Math.random()*0.03, 0x80DEEA, (Math.random()-0.5)*2, 0.5+Math.random()*1.5, (Math.random()-0.5)*1.5);
+      bubble.material = new THREE.MeshStandardMaterial({ color: 0xB3E5FC, transparent: true, opacity: 0.35, roughness: 0.05 });
+      bubble.name = 'grotto_bubble';
+      g.add(bubble);
+    }
+    // Shell decorations
+    for (let i = 0; i < 3; i++) {
+      const shell = mkSph(0.08, 0xFFF8E1, -1+i*0.8, 0.04, 1.2);
+      shell.scale.set(1.5, 0.3, 1);
+      g.add(shell);
+    }
+    // Coral bits (colorful)
+    const coralCols = [0xFF7043, 0xFFAB91, 0xE91E63, 0xFF5252];
+    for (let i = 0; i < 4; i++) {
+      const coral = mkCyl(0.06, 0.08, 0.3+Math.random()*0.2, coralCols[i], 1.0+Math.random()*0.5, 0.15, -0.5+Math.random()*0.8);
+      g.add(coral);
+    }
+    // Pool of water around
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 16), new THREE.MeshPhysicalMaterial({
+      color: 0x1565C0, roughness: 0.1, transparent: true, opacity: 0.5
+    }));
+    pool.rotation.x = -Math.PI/2;
+    pool.position.set(0, 0.02, 0.5);
+    g.add(pool);
+    addDwellingCommon(g, 0.5, 1.0, 0x80DEEA);
+
+  } else if (id === 'bear') {
+    // ═══ CAVE DEN (берлога) ═══
+    // Large hillside mound
+    const hillside = mkSph(4.5, 0x6b8e23, 0, 1.8, -2);
+    hillside.scale.set(1.8, 1.2, 1.3);
+    hillside.material = new THREE.MeshStandardMaterial({ color: 0x5A7A23, roughness: 0.92 });
+    hillside.receiveShadow = true;
+    g.add(hillside);
+    // Secondary mound for natural look
+    const hill2 = mkSph(3.0, 0x4A6A18, -2, 1.0, -2.5);
+    hill2.scale.set(1.5, 0.8, 1.2);
+    hill2.material = hillside.material;
+    g.add(hill2);
+    // Cave opening (larger, more visible)
+    const opening = new THREE.Mesh(
+      new THREE.CircleGeometry(1.5, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0a0808, roughness: 1 })
+    );
+    opening.position.set(0, 1.2, 1.0);
+    g.add(opening);
+    // Rocks around entrance (various sizes)
+    for (let i = 0; i < 10; i++) {
+      const a = -1.2 + i * 0.26;
+      const rs = 0.2 + Math.random() * 0.35;
+      const rock = mkSph(rs, 0x666666 + Math.floor(Math.random()*0x222222), Math.cos(a)*1.6, Math.sin(a)*0.9+0.8, 0.9);
+      rock.scale.set(1+Math.random()*0.3, 0.6+Math.random()*0.3, 1+Math.random()*0.3);
+      g.add(rock);
+    }
+    // Honey pot (larger, more visible)
+    const pot = mkCyl(0.25, 0.3, 0.4, 0xffb74d, 1.5, 0.2, 1.5);
     g.add(pot);
-    const honey = mkSph(0.15, 0xffa000, 0.8, 0.35, 1.0);
-    g.add(honey);
-    // Campfire ring
+    const honeyTop = mkSph(0.2, 0xffa000, 1.5, 0.45, 1.5);
+    honeyTop.material = new THREE.MeshStandardMaterial({ color: 0xffa000, emissive: 0xff8f00, emissiveIntensity: 0.3, roughness: 0.2 });
+    g.add(honeyTop);
+    // Second honey pot
+    g.add(mkCyl(0.18, 0.22, 0.3, 0xD4A035, 1.9, 0.15, 1.2));
+    // Campfire with stone ring
     const fireRing = new THREE.Group();
-    for (let fi = 0; fi < 8; fi++) {
-      const fa = (fi / 8) * Math.PI * 2;
-      const fRock = mkSph(0.1, 0x616161, Math.cos(fa) * 0.4, 0.05, Math.sin(fa) * 0.4);
+    for (let fi = 0; fi < 10; fi++) {
+      const fa = (fi / 10) * Math.PI * 2;
+      const fRock = mkSph(0.12+Math.random()*0.05, 0x616161, Math.cos(fa)*0.5, 0.06, Math.sin(fa)*0.5);
       fRock.scale.set(1.2, 0.5, 1);
       fireRing.add(fRock);
     }
-    // Fire logs
-    const log1 = mkCyl(0.04, 0.035, 0.4, 0x5d4037, 0, 0.1, 0);
+    // Logs (crossed)
+    const log1 = mkCyl(0.05, 0.04, 0.5, 0x5d4037, 0, 0.12, 0);
     log1.rotation.z = 0.3; log1.rotation.x = 0.5;
     fireRing.add(log1);
-    const log2 = mkCyl(0.035, 0.03, 0.35, 0x4e342e, 0, 0.1, 0);
+    const log2 = mkCyl(0.045, 0.035, 0.45, 0x4e342e, 0, 0.12, 0);
     log2.rotation.z = -0.3; log2.rotation.x = -0.4;
     fireRing.add(log2);
+    const log3 = mkCyl(0.04, 0.035, 0.4, 0x6d4c41, 0, 0.1, 0);
+    log3.rotation.z = 0.1; log3.rotation.x = 0.8;
+    fireRing.add(log3);
     // Ember glow
     const ember = new THREE.Mesh(
-      new THREE.SphereGeometry(0.15, 6, 4),
-      new THREE.MeshStandardMaterial({ color: 0xff5722, emissive: 0xff3d00, emissiveIntensity: 0.4, transparent: true, opacity: 0.6 })
+      new THREE.SphereGeometry(0.18, 6, 4),
+      new THREE.MeshStandardMaterial({ color: 0xff5722, emissive: 0xff3d00, emissiveIntensity: 0.5, transparent: true, opacity: 0.7 })
     );
     ember.position.y = 0.08;
     ember.scale.set(1, 0.3, 1);
     ember.name = 'campfireEmber';
     fireRing.add(ember);
     // Warm light
-    const fireLight = new THREE.PointLight(0xff6d00, 0.4, 5);
-    fireLight.position.y = 0.3;
+    const fireLight = new THREE.PointLight(0xff6d00, 0.6, 6);
+    fireLight.position.y = 0.4;
     fireLight.name = 'campfireLight';
     fireRing.add(fireLight);
-    fireRing.position.set(-1.0, 0, 1.5);
+    fireRing.position.set(-1.2, 0, 2.0);
     g.add(fireRing);
-  } else {
-    // Regular house
-    const wallH = 2.0, wallW = 2.5, wallD = 2.2;
-    const walls = mkBox(wallW, wallH, wallD, houseColor, 0, wallH / 2, 0);
-    g.add(walls);
+    // Pine trees flanking entrance
+    for (const sx of [-3.0, 3.0]) {
+      const treeG = new THREE.Group();
+      treeG.add(mkCyl(0.12, 0.15, 2.0, 0x5D3A1A, 0, 1.0, 0));
+      for (let ly = 0; ly < 3; ly++) {
+        const layerR = 0.8 - ly * 0.2;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(layerR, 1.0, 8), mkMat(0x2E7D32, 0.85));
+        cone.position.y = 1.5 + ly * 0.7;
+        cone.castShadow = true;
+        treeG.add(cone);
+      }
+      treeG.position.set(sx, 0, 0);
+      g.add(treeG);
+    }
+    // Paw prints trail
+    for (let i = 0; i < 5; i++) {
+      const paw = new THREE.Mesh(new THREE.CircleGeometry(0.08, 8), new THREE.MeshStandardMaterial({ color: 0x3A2A1A, roughness: 1 }));
+      paw.rotation.x = -Math.PI/2;
+      paw.position.set(-0.3+Math.sin(i)*0.3, 0.02, 2.5+i*0.5);
+      g.add(paw);
+    }
+    addDwellingCommon(g, 1.2, 1.5, 0xffa726);
 
-    // Roof
-    const roofGeo = new THREE.ConeGeometry(2.0, 1.2, 4);
-    roofGeo.rotateY(Math.PI / 4);
-    const roof = new THREE.Mesh(roofGeo, mkMat(roofColor, 0.7));
-    roof.name = 'roof';
-    roof.position.y = wallH + 0.5;
-    roof.castShadow = true;
-    g.add(roof);
+  } else if (id === 'carp') {
+    // ═══ SUNKEN JUG (затонувший кувшин) ═══
+    // Large ceramic jug lying on side (approximated with sphere+cylinder)
+    const jugMat = new THREE.MeshStandardMaterial({ color: 0xCC7744, roughness: 0.75 });
+    // Jug body (sphere, squished)
+    const jugBody = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8), jugMat);
+    jugBody.scale.set(1, 0.8, 1.3);
+    jugBody.position.set(0, 0.5, 0);
+    jugBody.rotation.x = 0.3;
+    g.add(jugBody);
+    // Jug neck (cylinder, tilted)
+    const neck = mkCyl(0.3, 0.4, 0.6, 0xCC7744, 0, 0.8, 0.9);
+    neck.rotation.x = -0.5;
+    g.add(neck);
+    // Jug opening (dark)
+    const jugOpen = new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a }));
+    jugOpen.position.set(0, 0.9, 1.3);
+    jugOpen.rotation.x = -0.3;
+    g.add(jugOpen);
+    // Handle (torus arc)
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.04, 6, 12, Math.PI), jugMat);
+    handle.position.set(0.5, 0.7, -0.2);
+    handle.rotation.y = Math.PI/2;
+    g.add(handle);
+    // Partially buried in sand
+    const sand = new THREE.Mesh(new THREE.CircleGeometry(1.5, 12), new THREE.MeshStandardMaterial({ color: 0xD4B896, roughness: 1 }));
+    sand.rotation.x = -Math.PI/2;
+    sand.position.set(0, 0.01, 0);
+    g.add(sand);
+    // Pool of water
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.2, 16), new THREE.MeshPhysicalMaterial({
+      color: 0x1565C0, roughness: 0.1, transparent: true, opacity: 0.5
+    }));
+    pool.rotation.x = -Math.PI/2;
+    pool.position.set(0, 0.03, 0.3);
+    g.add(pool);
+    // Seaweed from opening
+    for (let i = 0; i < 3; i++) {
+      const sw = mkCyl(0.025, 0.03, 0.5+Math.random()*0.3, 0x2E7D32, (Math.random()-0.5)*0.3, 0.9+Math.random()*0.3, 1.1);
+      g.add(sw);
+    }
+    // Pebbles
+    for (let i = 0; i < 6; i++) {
+      const peb = mkSph(0.06+Math.random()*0.04, 0x9E9E9E, (Math.random()-0.5)*2, 0.04, (Math.random()-0.5)*1.5);
+      peb.scale.set(1+Math.random()*0.3, 0.4, 1+Math.random()*0.3);
+      g.add(peb);
+    }
+    // Fishing net (draped cylinders)
+    const netMat = mkMat(0x8D6E63, 0.95);
+    for (let i = 0; i < 6; i++) {
+      const strand = mkCyl(0.01, 0.01, 0.6, 0x8D6E63, 1.0+Math.sin(i)*0.2, 0.3+i*0.05, -0.5+Math.cos(i)*0.3);
+      strand.rotation.set(Math.random()*0.5, 0, Math.PI/2+Math.random()*0.3);
+      g.add(strand);
+    }
+    addDwellingCommon(g, 0.8, 1.0, 0xB2DFDB);
 
-    // Door
-    const door = mkBox(0.6, 1.1, 0.08, 0x5d4037, 0, 0.55, wallD / 2 + 0.04);
+  } else if (id === 'frog') {
+    // ═══ MARSH MUSHROOM HOUSE (домик на болоте) ═══
+    // Giant mushroom cap as roof
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xE53935, roughness: 0.7 });
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 10, 0, Math.PI*2, 0, Math.PI*0.5), capMat);
+    cap.position.y = 2.0;
+    cap.scale.set(1, 0.5, 1);
+    cap.castShadow = true;
+    g.add(cap);
+    // White spots on cap
+    for (let i = 0; i < 8; i++) {
+      const a = Math.random()*Math.PI*2;
+      const r = 0.5+Math.random()*0.6;
+      const spot = mkSph(0.08+Math.random()*0.06, 0xFAFAFA, Math.cos(a)*r, 2.2+Math.random()*0.15, Math.sin(a)*r);
+      spot.scale.set(1, 0.3, 1);
+      g.add(spot);
+    }
+    // Stem/house body
+    g.add(mkCyl(0.6, 0.7, 2.0, 0xFFF8E1, 0, 1.0, 0));
+    // Door carved in stem
+    const door = new THREE.Mesh(new THREE.CircleGeometry(0.3, 10), new THREE.MeshStandardMaterial({ color: 0x5D3A1A, roughness: 0.9 }));
+    door.position.set(0, 0.5, 0.71);
     g.add(door);
-    const knob = mkSph(0.04, 0xffd700, 0.2, 0.55, wallD / 2 + 0.1);
-    g.add(knob);
-
-    // Windows (lit!) — each house gets a unique warm glow
-    const winColors = [0xffa726, 0xffb74d, 0xffcc80, 0xffe0b2, 0xffab40, 0xffd54f, 0xffca28, 0xffb300, 0xffecb3, 0xffc107, 0xff9800, 0xffe082];
-    const winIdx = ANIMAL_DATA.findIndex(a => a.id === id) % winColors.length;
-    const thisWinColor = winColors[winIdx];
-    for (const s of [-1, 1]) {
-      const win = mkBox(0.5, 0.5, 0.08, 0xfff9c4, s * 0.7, 1.3, wallD / 2 + 0.04);
-      win.material = new THREE.MeshStandardMaterial({
-        color: 0xfff176, roughness: 0.3, emissive: thisWinColor, emissiveIntensity: 0.6,
-      });
+    g.add(mkSph(0.03, 0xffd700, 0.15, 0.5, 0.73));
+    // Windows on stem
+    for (const s of [-0.4, 0.4]) {
+      const win = new THREE.Mesh(new THREE.CircleGeometry(0.12, 8),
+        new THREE.MeshStandardMaterial({ color: 0xfff176, emissive: 0xffa726, emissiveIntensity: 0.5 }));
+      win.position.set(s, 1.3, 0.68);
       g.add(win);
     }
-
-    // Animal silhouette in right window (visible until animal is visited)
-    const silhouetteMat = new THREE.MeshBasicMaterial({ color: 0x1a1008, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
-    const silG = new THREE.Group();
-    silG.name = 'silhouette';
-    // Head
-    const silHead = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), silhouetteMat);
-    silHead.position.set(0, 0.1, 0);
-    silG.add(silHead);
-    // Body
-    const silBody = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), silhouetteMat);
-    silBody.scale.set(1, 0.7, 0.8);
-    silBody.position.set(0, -0.05, 0);
-    silG.add(silBody);
-    // Per-animal silhouette variations
-    if (id === 'dog' || id === 'cat') {
-      const ear1 = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.08, 4), silhouetteMat);
-      ear1.position.set(-0.06, 0.18, 0); silG.add(ear1);
-      const ear2 = ear1.clone(); ear2.position.set(0.06, 0.18, 0); silG.add(ear2);
-    } else if (id === 'stork' || id === 'duck') {
-      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.1, 4), silhouetteMat);
-      beak.rotation.z = -Math.PI / 2; beak.position.set(0.1, 0.1, 0); silG.add(beak);
-    } else if (id === 'bear') {
-      silHead.scale.set(1.3, 1.3, 1); silBody.scale.set(1.5, 0.9, 1);
-    } else if (id === 'hedgehog') {
-      for (let si = 0; si < 5; si++) {
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.06, 3), silhouetteMat);
-        spike.position.set(-0.08 + si * 0.04, 0.15 + Math.sin(si) * 0.02, 0);
-        spike.rotation.z = (-0.3 + si * 0.15);
-        silG.add(spike);
-      }
+    // Lily pads
+    for (let i = 0; i < 5; i++) {
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(0.25+Math.random()*0.15, 10), mkMat(0x388E3C));
+      pad.rotation.x = -Math.PI/2;
+      pad.position.set(-1.5+i*0.8, 0.02, 1.0+Math.random()*0.8);
+      g.add(pad);
     }
-    silG.position.set(0.7, 1.3, wallD / 2 + 0.03);
-    silG.scale.set(0.9, 0.9, 0.3);
-    g.add(silG);
+    // Cattails
+    for (let i = 0; i < 4; i++) {
+      g.add(mkCyl(0.02, 0.025, 0.8+Math.random()*0.4, 0x558B2F, -2+i*0.5, 0.5, 1.5));
+      g.add(mkCyl(0.04, 0.03, 0.12, 0x795548, -2+i*0.5, 1.0+Math.random()*0.3, 1.5));
+    }
+    // Stepping stones
+    for (let i = 0; i < 3; i++) {
+      const stone = new THREE.Mesh(new THREE.CircleGeometry(0.15, 8), mkMat(0x9E9E9E, 0.95));
+      stone.rotation.x = -Math.PI/2;
+      stone.position.set(0.3+i*0.4, 0.03, 1.5+i*0.3);
+      g.add(stone);
+    }
+    // Firefly lights
+    for (let i = 0; i < 6; i++) {
+      const ff = mkSph(0.03, 0xFFF9C4, (Math.random()-0.5)*3, 0.5+Math.random()*2, (Math.random()-0.5)*2);
+      ff.material = new THREE.MeshStandardMaterial({ color: 0xFFF9C4, emissive: 0xFFEB3B, emissiveIntensity: 0.8, transparent: true, opacity: 0.7 });
+      ff.name = 'firefly';
+      g.add(ff);
+    }
+    addDwellingCommon(g, 1.0, 0.7, 0xC8E6C9);
 
-    // Window light (point light + ground warmth)
-    const wLight = new THREE.PointLight(thisWinColor, 0.8, 8);
-    wLight.position.set(0, 1.5, wallD / 2 + 0.5);
-    g.add(wLight);
-    houseLights[id] = wLight;
-
-    // Warm rectangular glow on ground from windows
-    const groundGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.8, 2.5),
-      new THREE.MeshBasicMaterial({
-        color: thisWinColor, transparent: true, opacity: 0.12,
-        blending: THREE.AdditiveBlending, depthWrite: false
-      })
+  } else if (id === 'beaver') {
+    // ═══ BRANCH LODGE (хатка из веток) ═══
+    // Dome of interwoven sticks
+    const stickMat = mkMat(0x6D4C41, 0.9);
+    const domeR = 1.8;
+    for (let i = 0; i < 30; i++) {
+      const a1 = Math.random()*Math.PI*2;
+      const a2 = Math.random()*Math.PI*0.6;
+      const len = 0.8+Math.random()*0.6;
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, len, 4), stickMat);
+      stick.position.set(Math.cos(a1)*Math.sin(a2)*domeR*0.7, Math.cos(a2)*domeR*0.5+0.3, Math.sin(a1)*Math.sin(a2)*domeR*0.7);
+      stick.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+      g.add(stick);
+    }
+    // Dome shell (semi-transparent brown)
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(domeR, 12, 8, 0, Math.PI*2, 0, Math.PI*0.55),
+      new THREE.MeshStandardMaterial({ color: 0x5D4037, roughness: 0.95, transparent: true, opacity: 0.5 })
     );
-    groundGlow.rotation.x = -Math.PI / 2;
-    groundGlow.position.set(0, 0.02, wallD / 2 + 1.5);
-    groundGlow.name = 'windowGlow';
-    g.add(groundGlow);
-
-    // Chimney with cap
-    const chimney = mkBox(0.3, 0.8, 0.3, roofColor, 0.6, wallH + 0.8, -0.3);
-    g.add(chimney);
-    g.add(mkBox(0.4, 0.06, 0.4, 0x5d4037, 0.6, wallH + 1.23, -0.3));
-
-    // Window flower boxes
-    for (const s of [-1, 1]) {
-      g.add(mkBox(0.5, 0.1, 0.12, 0x8d6e63, s * 0.7, 1.0, wallD / 2 + 0.1));
-      const fColors = [0xf44336, 0xffeb3b, 0xf48fb1, 0xff9800];
-      for (let fi = 0; fi < 3; fi++) {
-        g.add(mkSph(0.04, fColors[Math.floor(Math.random() * fColors.length)],
-          s * 0.7 - 0.12 + fi * 0.12, 1.1, wallD / 2 + 0.12));
-      }
+    dome.position.y = 0.1;
+    g.add(dome);
+    // Entrance (low, near ground)
+    const ent = new THREE.Mesh(new THREE.CircleGeometry(0.4, 10), new THREE.MeshStandardMaterial({ color: 0x0a0a0a }));
+    ent.position.set(0, 0.35, domeR*0.65);
+    g.add(ent);
+    // Log pile (lumber stack)
+    for (let i = 0; i < 6; i++) {
+      const log = mkCyl(0.08, 0.08, 0.9, 0x6d4c41, -2.2+(i%3)*0.2, 0.08+Math.floor(i/3)*0.16, 0.5);
+      log.rotation.z = Math.PI/2;
+      g.add(log);
     }
-
-    // Unique house decorations
-    if (id === 'dog') {
-      const bone = mkCyl(0.03, 0.03, 0.4, 0xfafafa, -1.0, 0.1, 1.0);
-      bone.rotation.z = 0.3;
-      g.add(bone);
-      // Dog bowl
-      g.add(mkCyl(0.15, 0.18, 0.1, 0xf44336, 1.2, 0.05, 0.8));
-    } else if (id === 'cat') {
-      const fishSign = mkSph(0.12, 0x42a5f5, 0, 2.6, wallD/2 + 0.1);
-      fishSign.scale.set(2, 1, 0.3);
-      g.add(fishSign);
-      // Ball of yarn
-      g.add(mkSph(0.12, 0xf48fb1, -1.3, 0.12, 0.6));
-    } else if (id === 'pig') {
-      const mud = new THREE.Mesh(
-        new THREE.CircleGeometry(0.6, 12),
-        new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 1 })
-      );
-      mud.rotation.x = -Math.PI / 2;
-      mud.position.set(-1.2, 0.01, 0.8);
-      g.add(mud);
-      // Trough
-      g.add(mkBox(0.8, 0.2, 0.3, 0x8d6e63, 1.5, 0.1, 0.5));
-    } else if (id === 'cow') {
-      // Fence
-      const fenceMat = mkMat(0x8d6e63, 0.9);
-      for (let i = 0; i < 5; i++) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.6, 6), fenceMat);
-        post.position.set(-1.8 + i * 0.7, 0.3, 1.8);
-        post.castShadow = true;
-        g.add(post);
-      }
-      const rail1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.8, 4), fenceMat);
-      rail1.rotation.z = Math.PI / 2;
-      rail1.position.set(-0.4, 0.4, 1.8);
-      g.add(rail1);
-      // Bell
-      g.add(mkSph(0.08, 0xffd700, 1.0, 0.08, 1.0));
-    } else if (id === 'stork') {
-      // Stilts visible under house
-      for (const sx of [-0.8, 0.8]) {
-        for (const sz of [-0.6, 0.6]) {
-          const stilt = mkCyl(0.08, 0.1, 1.8, 0x8d6e63, sx, 0.9, sz);
-          g.add(stilt);
-        }
-      }
-      // Nest on roof
-      g.add(mkCyl(0.5, 0.6, 0.2, 0x8d6e63, 0, wallH + 1.5, 0));
-    } else if (id === 'frog') {
-      for (let i = 0; i < 3; i++) {
-        const pad = new THREE.Mesh(
-          new THREE.CircleGeometry(0.3, 10),
-          mkMat(0x388e3c)
-        );
-        pad.rotation.x = -Math.PI / 2;
-        pad.position.set(-1 + i * 0.8, 0.02, 1.5 + Math.random() * 0.5);
-        g.add(pad);
-      }
-    } else if (id === 'hedgehog') {
-      // Mushrooms near the house
-      for (let i = 0; i < 3; i++) {
-        const mg = new THREE.Group();
-        mg.add(mkCyl(0.03, 0.04, 0.15, 0xfafafa, 0, 0.08, 0));
-        mg.add(mkSph(0.08, 0xf44336, 0, 0.18, 0));
-        mg.position.set(-1.5 + i * 0.5, 0, 1.3);
-        g.add(mg);
-      }
-    } else if (id === 'duck') {
-      // Reeds
-      for (let i = 0; i < 4; i++) {
-        const reed = mkCyl(0.02, 0.02, 0.6 + Math.random() * 0.3, 0x558b2f, -1.5 + i * 0.3, 0.3, 1.5);
-        g.add(reed);
-      }
-    } else if (id === 'fish' || id === 'carp') {
-      // Water puddle / pond near house
-      const pond = new THREE.Mesh(
-        new THREE.CircleGeometry(0.8, 16),
-        new THREE.MeshPhysicalMaterial({ color: 0x1565c0, roughness: 0.1, transparent: true, opacity: 0.6 })
-      );
-      pond.rotation.x = -Math.PI / 2;
-      pond.position.set(-1, 0.02, 1.2);
-      g.add(pond);
-    } else if (id === 'beaver') {
-      // Log pile
-      for (let i = 0; i < 4; i++) {
-        const log = mkCyl(0.08, 0.08, 0.8, 0x6d4c41, -1.2 + (i % 2) * 0.2, 0.08 + Math.floor(i/2) * 0.15, 1.3);
-        log.rotation.z = Math.PI / 2;
-        g.add(log);
-      }
+    // Wood shavings (small particles)
+    for (let i = 0; i < 8; i++) {
+      const shav = mkSph(0.03, 0xC4A035, -2+Math.random()*1, 0.02, 0.8+Math.random()*0.5);
+      shav.scale.set(2, 0.2, 1);
+      g.add(shav);
     }
+    // Dam section (horizontal logs)
+    for (let i = 0; i < 4; i++) {
+      const dam = mkCyl(0.06, 0.06, 1.5, 0x5D4037, 2.0, 0.08+i*0.12, 0.3+Math.random()*0.3);
+      dam.rotation.z = Math.PI/2;
+      g.add(dam);
+    }
+    // Saw/tool leaning
+    const saw = mkBox(0.04, 0.6, 0.02, 0x757575, -2.5, 0.3, -0.3);
+    saw.rotation.z = 0.2;
+    g.add(saw);
+    g.add(mkBox(0.1, 0.15, 0.04, 0x5D4037, -2.5, 0.65, -0.3));
+    // Water puddle near entrance
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(0.8, 12), new THREE.MeshPhysicalMaterial({
+      color: 0x1565C0, roughness: 0.1, transparent: true, opacity: 0.45
+    }));
+    pool.rotation.x = -Math.PI/2;
+    pool.position.set(0.5, 0.02, domeR*0.6+0.5);
+    g.add(pool);
+    addDwellingCommon(g, 0.4, domeR*0.65, 0xD7CCC8);
   }
 
-  // Bushes and flower garden around each house
-  if (id !== 'bear') {
+  // Bushes around each dwelling (except bear den and reed nest)
+  if (id !== 'bear' && id !== 'duck' && id !== 'fish' && id !== 'carp') {
     const bushColors = [0x388e3c, 0x2e7d32, 0x43a047, 0x558b2f];
-    for (let i = 0; i < 3 + Math.floor(Math.random() * 2); i++) {
+    for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
       const bc = bushColors[Math.floor(Math.random() * bushColors.length)];
-      const bush = mkSph(0.3 + Math.random() * 0.25, bc,
-        (i % 2 === 0 ? -1.5 : 1.5) + (Math.random() - 0.5) * 0.6,
-        0.22,
-        0.3 + i * 0.35
+      const bush = mkSph(0.3 + Math.random() * 0.2, bc,
+        (i % 2 === 0 ? -2 : 2) + (Math.random() - 0.5) * 0.6,
+        0.2,
+        0.5 + i * 0.4
       );
-      bush.scale.set(1 + Math.random() * 0.3, 0.6 + Math.random() * 0.5, 1 + Math.random() * 0.3);
+      bush.scale.set(1 + Math.random() * 0.3, 0.6 + Math.random() * 0.4, 1 + Math.random() * 0.3);
       g.add(bush);
     }
-    // Small flower garden bed by the path
-    const gardenColors = [0xf44336, 0xffeb3b, 0xff4081, 0x7c4dff, 0xea80fc, 0xff9800, 0xf48fb1];
-    for (let fi = 0; fi < 5; fi++) {
-      const gc = gardenColors[Math.floor(Math.random() * gardenColors.length)];
-      const gf = mkSph(0.04, gc,
-        -0.8 + fi * 0.35 + (Math.random() - 0.5) * 0.15,
-        0.06,
-        1.6 + (Math.random() - 0.5) * 0.3
-      );
-      gf.material.emissive = new THREE.Color(gc);
-      gf.material.emissiveIntensity = 0.1;
-      g.add(gf);
-      g.add(mkCyl(0.008, 0.008, 0.08, 0x558b2f,
-        gf.position.x, 0.03, gf.position.z));
-    }
-    // Flower pots flanking the door
-    for (const side of [-0.5, 0.5]) {
-      const pot = mkCyl(0.08, 0.1, 0.15, 0x8d6e63, side, 0.08, 1.2);
-      g.add(pot);
-      const pc = gardenColors[Math.floor(Math.random() * gardenColors.length)];
-      g.add(mkSph(0.07, pc, side, 0.2, 1.2));
-    }
   }
-
-  // Hint glow (pulsing sphere to guide player to unvisited houses)
-  const hintGlow = new THREE.Mesh(
-    new THREE.RingGeometry(1.8, 2.4, 24),
-    new THREE.MeshBasicMaterial({ color: 0xfff9c4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
-  );
-  hintGlow.rotation.x = -Math.PI / 2;
-  hintGlow.position.y = 0.05;
-  hintGlow.name = 'hintGlow';
-  g.add(hintGlow);
 
   g.position.set(x, y0, z);
   g.userData = { type: 'house', id };
@@ -3612,13 +4049,13 @@ function createHero(heroId) {
     cheek.material = new THREE.MeshStandardMaterial({ color: 0xef9a9a, roughness: 0.5, transparent: true, opacity: 0.6, emissive: 0xef9a9a, emissiveIntensity: 0.1 });
     head.add(cheek);
   }
-  // Smile — larger and brighter so it's visible
+  // Smile — small, below the cheeks, curved up
   const smile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.07, 0.018, 8, 14, Math.PI),
-    new THREE.MeshStandardMaterial({ color: 0xd32f2f, emissive: 0xd32f2f, emissiveIntensity: 0.5 })
+    new THREE.TorusGeometry(0.045, 0.012, 8, 14, Math.PI),
+    new THREE.MeshStandardMaterial({ color: 0xd32f2f, emissive: 0xd32f2f, emissiveIntensity: 0.4 })
   );
-  smile.position.set(0, -0.1, 0.23);
-  smile.rotation.x = 0.1;
+  smile.position.set(0, -0.15, 0.21);
+  smile.rotation.x = 0.15;
   head.add(smile);
   head.position.set(0, 1.0, 0);
   g.add(head);
@@ -4700,12 +5137,25 @@ async function enterHouse(animalId) {
     const hx = st.heroMesh.position.x, hz = st.heroMesh.position.z;
     const tx = data.x, tz = data.z;
     st.heroMesh.lookAt(tx, st.heroMesh.position.y, tz);
+    const heroLegL = st.heroMesh.getObjectByName('legL');
+    const heroLegR = st.heroMesh.getObjectByName('legR');
+    const heroArmL = st.heroMesh.getObjectByName('armL');
+    const heroArmR = st.heroMesh.getObjectByName('armR');
+    const heroHead = st.heroMesh.getObjectByName('head');
+    const heroBody = st.heroMesh.getObjectByName('body');
     const steps = 25;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
       const nx = THREE.MathUtils.lerp(hx, tx, t);
       const nz = THREE.MathUtils.lerp(hz, tz, t);
-      st.heroMesh.position.set(nx, getHeight(nx, nz) + 0.1, nz);
+      const walkPhase = i * 0.5;
+      st.heroMesh.position.set(nx, getHeight(nx, nz) + 0.1 + Math.abs(Math.sin(walkPhase)) * 0.06, nz);
+      if (heroLegL) heroLegL.rotation.x = Math.sin(walkPhase) * 0.4;
+      if (heroLegR) heroLegR.rotation.x = Math.sin(walkPhase + Math.PI) * 0.4;
+      if (heroArmL) heroArmL.rotation.x = Math.sin(walkPhase + Math.PI) * 0.3;
+      if (heroArmR) heroArmR.rotation.x = Math.sin(walkPhase) * 0.3;
+      if (heroBody) heroBody.rotation.z = Math.sin(walkPhase) * 0.03;
+      if (heroHead) heroHead.rotation.z = Math.sin(walkPhase * 0.5) * 0.04;
       // Soft footstep sound every 4 steps
       if (i % 4 === 0 && audioCtx && st.soundOn) {
         const stepFreq = 180 + Math.random() * 60;
@@ -4721,6 +5171,12 @@ async function enterHouse(animalId) {
       }
       await new Promise(r => setTimeout(r, 30));
     }
+    if (heroLegL) heroLegL.rotation.x = 0;
+    if (heroLegR) heroLegR.rotation.x = 0;
+    if (heroArmL) heroArmL.rotation.x = 0;
+    if (heroArmR) heroArmR.rotation.x = 0;
+    if (heroBody) heroBody.rotation.z = 0;
+    if (heroHead) heroHead.rotation.z = 0;
   }
 
   // Fly camera toward house with gentle descent
@@ -4776,14 +5232,84 @@ async function enterHouse(animalId) {
     0.8
   );
 
-  // Animal excited greeting hop
+  // Per-animal greeting animation
   if (animalMesh) {
     const startY = animalMesh.position.y;
-    for (let i = 0; i < 10; i++) {
-      animalMesh.position.y = startY + Math.sin(i / 10 * Math.PI) * 0.3;
-      await new Promise(r => setTimeout(r, 40));
+    const gHead = animalMesh.getObjectByName('head');
+    const gBody = animalMesh.getObjectByName('body');
+    const gTail = animalMesh.getObjectByName('tail');
+    const gArmL = animalMesh.getObjectByName('armL');
+    const gArmR = animalMesh.getObjectByName('armR');
+    const frames = 30;
+    const delay = 40;
+    for (let i = 0; i < frames; i++) {
+      const t = i / frames;
+      const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2;
+      const bounce = Math.sin(t * Math.PI * 2);
+      if (animalId === 'dog') {
+        animalMesh.position.y = startY + Math.abs(Math.sin(t*Math.PI*3)) * 0.25;
+        if (gTail) gTail.rotation.y = Math.sin(t*Math.PI*8) * 0.7;
+        if (gBody) gBody.scale.x = 1 + Math.sin(t*Math.PI*4) * 0.05;
+        if (gHead) gHead.rotation.z = Math.sin(t*Math.PI*4) * 0.1;
+      } else if (animalId === 'cat') {
+        if (gBody) gBody.scale.y = 1 + Math.sin(t*Math.PI) * 0.12;
+        if (gHead) { gHead.rotation.x = Math.sin(t*Math.PI*2) * 0.2; gHead.rotation.z = Math.sin(t*Math.PI) * 0.08; }
+        animalMesh.position.y = startY + ease * 0.08;
+        if (gTail) gTail.rotation.z = Math.sin(t*Math.PI*3) * 0.3;
+      } else if (animalId === 'bear') {
+        animalMesh.position.y = startY + Math.sin(t*Math.PI) * 0.2;
+        if (gBody) gBody.scale.y = 1 + Math.sin(t*Math.PI) * 0.08;
+        if (gArmR) gArmR.rotation.z = 0.4 + Math.sin(t*Math.PI*2) * 0.5;
+        if (gHead) gHead.rotation.y = Math.sin(t*Math.PI*2) * 0.15;
+      } else if (animalId === 'pig') {
+        if (gHead) gHead.rotation.x = Math.sin(t*Math.PI*5) * 0.2;
+        animalMesh.position.y = startY + Math.abs(Math.sin(t*Math.PI*4)) * 0.1;
+        if (gBody) gBody.rotation.z = Math.sin(t*Math.PI*3) * 0.04;
+        if (gTail) gTail.rotation.y = Math.sin(t*Math.PI*6) * 0.5;
+      } else if (animalId === 'cow') {
+        if (gHead) { gHead.rotation.x = Math.sin(t*Math.PI*2) * 0.15; gHead.rotation.z = Math.sin(t*Math.PI) * 0.05; }
+        animalMesh.position.y = startY + Math.sin(t*Math.PI) * 0.08;
+        if (gTail) gTail.rotation.x = -0.4 + Math.sin(t*Math.PI*3) * 0.2;
+      } else if (animalId === 'stork') {
+        if (gArmL) gArmL.rotation.z = -0.3 - Math.sin(t*Math.PI) * 0.8;
+        if (gArmR) gArmR.rotation.z = 0.3 + Math.sin(t*Math.PI) * 0.8;
+        if (gHead) gHead.rotation.x = Math.sin(t*Math.PI*4) * 0.15;
+        animalMesh.position.y = startY + Math.sin(t*Math.PI) * 0.15;
+      } else if (animalId === 'hedgehog') {
+        if (gBody) { gBody.scale.y = 0.7 + ease * 0.3; gBody.scale.x = 1.3 - ease * 0.15; }
+        if (gHead) gHead.rotation.y = Math.sin(t*Math.PI*3) * 0.3;
+        animalMesh.position.y = startY + ease * 0.05;
+      } else if (animalId === 'duck') {
+        if (gArmL) gArmL.rotation.z = -0.3 - Math.sin(t*Math.PI*5) * 0.6;
+        if (gArmR) gArmR.rotation.z = 0.3 + Math.sin(t*Math.PI*5) * 0.6;
+        animalMesh.position.y = startY + Math.abs(Math.sin(t*Math.PI*4)) * 0.15;
+        if (gBody) gBody.rotation.z = Math.sin(t*Math.PI*4) * 0.06;
+      } else if (animalId === 'frog') {
+        animalMesh.position.y = startY + Math.abs(Math.sin(t*Math.PI*2)) * 0.5;
+        if (gBody) gBody.scale.y = 1 - Math.abs(Math.sin(t*Math.PI*2)) * 0.15;
+        if (gHead) gHead.scale.z = 1 + Math.sin(t*Math.PI*4) * 0.3;
+      } else if (animalId === 'fish' || animalId === 'carp') {
+        animalMesh.rotation.y = Math.sin(t*Math.PI*4) * 0.3;
+        if (gBody) gBody.rotation.y = Math.sin(t*Math.PI*6) * 0.1;
+        if (gTail) gTail.rotation.y = Math.sin(t*Math.PI*6) * 0.4;
+        animalMesh.position.y = startY + Math.sin(t*Math.PI*3) * 0.1;
+      } else if (animalId === 'beaver') {
+        animalMesh.position.y = startY + Math.sin(t*Math.PI) * 0.2;
+        if (gBody) gBody.scale.y = 1 + Math.sin(t*Math.PI) * 0.1;
+        if (gArmR) gArmR.rotation.z = 0.3 + Math.sin(t*Math.PI*3) * 0.4;
+        if (gHead) gHead.rotation.x = Math.sin(t*Math.PI*2) * 0.1;
+      } else {
+        animalMesh.position.y = startY + Math.sin(t*Math.PI) * 0.3;
+      }
+      await new Promise(r => setTimeout(r, delay));
     }
     animalMesh.position.y = startY;
+    animalMesh.rotation.y = 0;
+    if (gHead) { gHead.rotation.x = 0; gHead.rotation.y = 0; gHead.rotation.z = 0; gHead.scale.y = 1; gHead.scale.z = 1; }
+    if (gBody) { gBody.rotation.z = 0; gBody.scale.x = 1; gBody.scale.y = 1; gBody.scale.z = 1; }
+    if (gTail) { gTail.rotation.x = 0; gTail.rotation.y = 0; gTail.rotation.z = 0; }
+    if (gArmL) gArmL.rotation.z = gArmL.userData.restZ || 0;
+    if (gArmR) gArmR.rotation.z = gArmR.userData.restZ || 0;
   }
 
   const names = { dog:'Собачка', cat:'Кошечка', pig:'Свинка', bear:'Мишка', frog:'Лягушонок',
@@ -4821,19 +5347,70 @@ async function putToSleep(animalId) {
     playAnimalSound(animalId);
   }
 
-  // Animal yawn animation (slow, tender)
+  // Phase 1: Stretching (per-animal)
   const head = animalMesh.getObjectByName('head');
+  const sleepBody = animalMesh.getObjectByName('body');
+  const sleepArmL = animalMesh.getObjectByName('armL');
+  const sleepArmR = animalMesh.getObjectByName('armR');
+  const sleepLegFL = animalMesh.getObjectByName('legFL');
+  const sleepLegFR = animalMesh.getObjectByName('legFR');
+  const sleepTail = animalMesh.getObjectByName('tail');
+
+  // Stretch: arms/legs extend, body elongates
+  for (let i = 0; i < 20; i++) {
+    const t = i / 20;
+    const stretch = Math.sin(t * Math.PI);
+    if (sleepBody) sleepBody.scale.y = 1 + stretch * 0.08;
+    if (sleepArmL) sleepArmL.rotation.z = (sleepArmL.userData.restZ || 0) - stretch * 0.5;
+    if (sleepArmR) sleepArmR.rotation.z = (sleepArmR.userData.restZ || 0) + stretch * 0.5;
+    if (sleepLegFL) sleepLegFL.rotation.x = -stretch * 0.2;
+    if (sleepLegFR) sleepLegFR.rotation.x = -stretch * 0.2;
+    animalMesh.position.y = stretch * 0.08;
+    await new Promise(r => setTimeout(r, 50));
+  }
+  if (sleepBody) sleepBody.scale.y = 1;
+  if (sleepArmL) sleepArmL.rotation.z = sleepArmL.userData.restZ || 0;
+  if (sleepArmR) sleepArmR.rotation.z = sleepArmR.userData.restZ || 0;
+  if (sleepLegFL) sleepLegFL.rotation.x = 0;
+  if (sleepLegFR) sleepLegFR.rotation.x = 0;
+  animalMesh.position.y = 0;
+
+  // Phase 2: Big yawn (head tilts back, mouth opens wider, eyes squint)
+  const eyeL = animalMesh.getObjectByName('eyeL');
+  const eyeR = animalMesh.getObjectByName('eyeR');
   if (head) {
-    for (let i = 0; i < 30; i++) {
-      await new Promise(r => setTimeout(r, 60));
-      head.rotation.x = Math.sin(i / 30 * Math.PI) * 0.35;
-      if (i < 15) head.scale.y = 1 + Math.sin(i / 15 * Math.PI) * 0.08;
+    for (let i = 0; i < 35; i++) {
+      const t = i / 35;
+      const yawnCurve = Math.sin(t * Math.PI);
+      head.rotation.x = yawnCurve * 0.4;
+      head.scale.y = 1 + yawnCurve * 0.1;
+      if (eyeL) eyeL.scale.y = 1 - yawnCurve * 0.6;
+      if (eyeR) eyeR.scale.y = 1 - yawnCurve * 0.6;
+      if (sleepBody) sleepBody.scale.y = 1 + yawnCurve * 0.03;
+      await new Promise(r => setTimeout(r, 55));
     }
     head.rotation.x = 0;
     head.scale.y = 1;
+    if (eyeL) eyeL.scale.y = 1;
+    if (eyeR) eyeR.scale.y = 1;
+    if (sleepBody) sleepBody.scale.y = 1;
   }
 
-  await new Promise(r => setTimeout(r, 400));
+  // Sigh sound
+  if (audioCtx && st.soundOn) {
+    const sighOsc = audioCtx.createOscillator();
+    sighOsc.type = 'sine';
+    sighOsc.frequency.setValueAtTime(280, audioCtx.currentTime);
+    sighOsc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.6);
+    const sighGain = audioCtx.createGain();
+    sighGain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    sighGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+    sighOsc.connect(sighGain);
+    sighGain.connect(audioCtx.destination);
+    sighOsc.start(); sighOsc.stop(audioCtx.currentTime + 0.6);
+  }
+
+  await new Promise(r => setTimeout(r, 500));
   showSub('Шшш... Спокойной ночи!', 3000);
   playLullaby();
 
@@ -4843,13 +5420,30 @@ async function putToSleep(animalId) {
     if (child.isLight) roomLights.push({ light: child, startIntensity: child.intensity });
   });
 
-  // Lie down gently
-  for (let i = 0; i <= 40; i++) {
+  // Phase 3: Lie down gently with per-animal pose
+  for (let i = 0; i <= 50; i++) {
     await new Promise(r => setTimeout(r, 50));
-    const t = i / 40;
+    const t = i / 50;
     const eased = t * t * (3 - 2 * t);
-    animalMesh.rotation.z = eased * Math.PI / 6;
+    // Per-animal sleep pose
+    if (animalId === 'cat') {
+      animalMesh.rotation.z = eased * Math.PI / 5;
+      if (sleepTail) sleepTail.rotation.z = eased * 0.6;
+      if (sleepBody) sleepBody.scale.x = 1 + eased * 0.1;
+    } else if (animalId === 'hedgehog') {
+      if (sleepBody) { sleepBody.scale.y = 1 - eased * 0.25; sleepBody.scale.x = 1 + eased * 0.2; }
+      animalMesh.rotation.z = eased * Math.PI / 8;
+    } else if (animalId === 'stork') {
+      animalMesh.rotation.z = eased * Math.PI / 7;
+      if (head) head.rotation.z = eased * 0.5;
+    } else if (animalId === 'bear') {
+      animalMesh.rotation.z = eased * Math.PI / 8;
+      if (sleepArmR) sleepArmR.rotation.z = (sleepArmR.userData.restZ || 0.4) + eased * 0.3;
+    } else {
+      animalMesh.rotation.z = eased * Math.PI / 6;
+    }
     animalMesh.position.y = THREE.MathUtils.lerp(0, -0.3, eased);
+    if (head) head.rotation.x = eased * 0.08;
     // Dim lights as animal lies down
     for (const rl of roomLights) {
       rl.light.intensity = THREE.MathUtils.lerp(rl.startIntensity, rl.startIntensity * 0.2, eased);
@@ -5266,10 +5860,11 @@ function applyWinter() {
     st.grass.material.opacity = w ? 0.25 : 1.0;
     st.grass.material.needsUpdate = true;
   }
-  // River → icy blue
-  if (river && river.mesh) {
-    river.mesh.material.color.set(w ? 0x6e9cc8 : 0x64b5f6);
-    river.mesh.material.opacity = w ? 0.55 : 0.65;
+  // River → icy blue in winter, warm blue in summer
+  if (river && waterMat) {
+    waterMat.color.set(w ? 0x6e9cc8 : 0x2288BB);
+    waterMat.roughness = w ? 0.15 : 0.05;
+    waterMat.opacity = w ? 0.85 : 0.72;
   }
   // House roofs → snowy white caps; bear den hillside → snowy
   for (const [hid, houseG] of Object.entries(houses)) {
@@ -5334,25 +5929,39 @@ function animate() {
     }
   }
 
-  // River animation (flowing current effect)
-  if (river) {
+  // River water animation (vertex waves + color transitions)
+  if (river && waterMat) {
     const pos = river.geo.attributes.position;
+    const origY = river.geo.userData.origY;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      const y = Math.sin(x * 0.3 + time * 1.5) * 0.08 + Math.sin(x * 0.7 - time * 0.8) * 0.04
-        + Math.sin(z * 0.5 + time * 2.0) * 0.02;
-      pos.setY(i, -0.6 + y);
+      const x = pos.getX(i), z = pos.getZ(i);
+      const wave1 = Math.sin(x * 0.5 + time * 1.2) * 0.15;
+      const wave2 = Math.sin(z * 0.8 + time * 0.8) * 0.10;
+      const wave3 = Math.sin((x + z) * 1.5 + time * 2.0) * 0.05;
+      const ripple = Math.sin(x * 3.0 + time * 3.5) * 0.02;
+      const edgeFade = 1 - Math.abs(z) / (RIVER_W * 0.5);
+      const fade = Math.max(0, edgeFade);
+      pos.setY(i, origY[i] + (wave1 + wave2 + wave3 + ripple) * fade);
     }
     pos.needsUpdate = true;
-    // River darkens with night
+    river.geo.computeVertexNormals();
+
+    // Night transition — shift color from vibrant day to moonlit night
     const nightT = st.asleep.size / st.totalAnimals;
-    river.mesh.material.color.setHex(
-      nightT > 0.5 ? 0x0d47a1 : nightT > 0.25 ? 0x1565c0 : 0x1976d2
+    const dayR = 0.2, dayG = 0.6, dayB = 0.8;
+    const nightR = 0.06, nightG = 0.14, nightB = 0.28;
+    const r = dayR + (nightR - dayR) * nightT;
+    const g = dayG + (nightG - dayG) * nightT;
+    const b = dayB + (nightB - dayB) * nightT;
+    waterMat.color.setRGB(r, g, b);
+    waterMat.emissive.setRGB(
+      0.1 + nightT * 0.02,
+      0.22 + nightT * -0.08,
+      0.35 + nightT * -0.1
     );
-    river.mesh.material.emissive.setHex(0x1a237e);
-    river.mesh.material.emissiveIntensity = nightT * 0.08;
-    river.mesh.material.roughness = 0.08 + Math.sin(time * 0.4) * 0.02;
+    waterMat.emissiveIntensity = 0.25 + nightT * 0.15;
+    waterMat.roughness = 0.02 + nightT * 0.03;
+    waterMat.opacity = 0.78 + nightT * 0.07;
   }
 
   // Animal breathing
@@ -5904,6 +6513,144 @@ function animate() {
       const cfl = caveFireG.getObjectByName('caveFireLight');
       if (cfl) cfl.intensity = 1.2 + Math.sin(time * 4.5) * 0.3 + Math.sin(time * 7) * 0.15;
     }
+    // Room animal playing animation (before sleep)
+    if (st.phase === 'room' && st.currentAnimal && animals[st.currentAnimal]) {
+      const rm = animals[st.currentAnimal];
+      if (!rm.userData.sleeping) {
+        const aid = st.currentAnimal;
+        const pt = (time * 1.2) % 10;
+        const rHead = rm.getObjectByName('head');
+        const rBody = rm.getObjectByName('body');
+        const rTail = rm.getObjectByName('tail');
+        const rArmL = rm.getObjectByName('armL');
+        const rArmR = rm.getObjectByName('armR');
+        const baseY = 0;
+        if (aid === 'dog') {
+          // Chase tail: rotate body, wag tail fast
+          if (pt < 3) {
+            rm.rotation.y = Math.sin(pt * Math.PI * 2) * 0.4;
+            if (rTail) rTail.rotation.y = Math.sin(pt * 12) * 0.6;
+            if (rBody) rBody.scale.x = 1 + Math.sin(pt * 6) * 0.04;
+          } else if (pt < 5) {
+            // Sniff the ground
+            if (rHead) rHead.rotation.x = 0.15 + Math.sin(pt * 8) * 0.08;
+            rm.rotation.y *= 0.95;
+          } else {
+            if (rHead) rHead.rotation.x *= 0.95;
+            rm.rotation.y *= 0.95;
+          }
+        } else if (aid === 'cat') {
+          if (pt < 3) {
+            // Bat at invisible toy
+            if (rArmR) rArmR.rotation.z = 0.3 + Math.sin(pt * Math.PI * 3) * 0.5;
+            if (rHead) rHead.rotation.y = Math.sin(pt * Math.PI * 2) * 0.2;
+          } else if (pt < 5.5) {
+            // Pounce crouch
+            if (rBody) rBody.scale.y = 0.9 + Math.sin((pt - 3) * Math.PI * 1.5) * 0.08;
+            rm.position.y = baseY + Math.max(0, Math.sin((pt - 3) * Math.PI)) * 0.15;
+          } else {
+            if (rBody) rBody.scale.y = THREE.MathUtils.lerp(rBody.scale.y, 1, 0.05);
+            rm.position.y = THREE.MathUtils.lerp(rm.position.y, baseY, 0.05);
+          }
+        } else if (aid === 'bear') {
+          if (pt < 3.5) {
+            // Reach for honey
+            if (rArmR) rArmR.rotation.z = 0.4 + Math.sin(pt * Math.PI) * 0.5;
+            if (rHead) rHead.rotation.y = Math.sin(pt * Math.PI * 0.8) * 0.2;
+            if (rBody) rBody.rotation.z = Math.sin(pt * Math.PI * 0.6) * 0.04;
+          } else if (pt < 5.5) {
+            // Lick paw
+            if (rArmR) rArmR.rotation.z = 0.6;
+            if (rHead) rHead.rotation.x = 0.15 + Math.sin(pt * 6) * 0.06;
+          } else {
+            if (rArmR) rArmR.rotation.z = THREE.MathUtils.lerp(rArmR.rotation.z, 0.4, 0.05);
+            if (rHead) rHead.rotation.x *= 0.93;
+          }
+        } else if (aid === 'pig') {
+          if (pt < 3) {
+            // Roll and nudge
+            rm.rotation.z = Math.sin(pt * Math.PI * 2) * 0.08;
+            if (rHead) rHead.rotation.x = Math.sin(pt * Math.PI * 3) * 0.15;
+            if (rTail) rTail.rotation.y = Math.sin(pt * 8) * 0.4;
+          } else {
+            rm.rotation.z *= 0.93;
+            if (rHead) rHead.rotation.x *= 0.95;
+          }
+        } else if (aid === 'cow') {
+          // Gentle sway + chewing
+          rm.rotation.z = Math.sin(time * 0.5) * 0.025;
+          if (rHead) {
+            rHead.rotation.x = Math.sin(time * 2.5) * 0.06;
+            rHead.rotation.z = Math.sin(time * 0.7) * 0.03;
+          }
+          if (rTail) rTail.rotation.x = -0.3 + Math.sin(time * 1.5) * 0.15;
+        } else if (aid === 'stork') {
+          if (pt < 3) {
+            // Preening: head under wing
+            if (rHead) { rHead.rotation.y = Math.sin(pt * Math.PI) * 0.5; rHead.rotation.x = Math.sin(pt * 4) * 0.1; }
+            if (rArmR) rArmR.rotation.z = 0.3 + Math.sin(pt * Math.PI) * 0.3;
+          } else if (pt < 5) {
+            // Bill clack
+            if (rHead) rHead.rotation.x = Math.sin(pt * Math.PI * 4) * 0.12;
+          } else {
+            if (rHead) { rHead.rotation.y *= 0.93; rHead.rotation.x *= 0.95; }
+          }
+        } else if (aid === 'hedgehog') {
+          if (pt < 3) {
+            // Sniff around exploring
+            if (rHead) rHead.rotation.y = Math.sin(pt * Math.PI * 2) * 0.35;
+            if (rHead) rHead.rotation.x = 0.1 + Math.sin(pt * 6) * 0.05;
+          } else if (pt < 5) {
+            // Curl partially
+            if (rBody) { rBody.scale.y = 1 - Math.sin((pt-3) * Math.PI * 0.5) * 0.15; rBody.scale.x = 1 + Math.sin((pt-3) * Math.PI * 0.5) * 0.1; }
+          } else {
+            if (rBody) { rBody.scale.y = THREE.MathUtils.lerp(rBody.scale.y, 1, 0.05); rBody.scale.x = THREE.MathUtils.lerp(rBody.scale.x, 1, 0.05); }
+            if (rHead) { rHead.rotation.y *= 0.93; rHead.rotation.x *= 0.95; }
+          }
+        } else if (aid === 'duck') {
+          if (pt < 3) {
+            // Waddle and preen
+            rm.rotation.z = Math.sin(pt * Math.PI * 3) * 0.06;
+            if (rHead) rHead.rotation.y = Math.sin(pt * Math.PI * 2) * 0.3;
+            if (rArmL) rArmL.rotation.z = -0.3 - Math.sin(pt * 4) * 0.3;
+            if (rArmR) rArmR.rotation.z = 0.3 + Math.sin(pt * 4) * 0.3;
+          } else {
+            rm.rotation.z *= 0.93;
+            if (rHead) rHead.rotation.y *= 0.93;
+          }
+        } else if (aid === 'frog') {
+          if (pt < 2) {
+            // Jump up
+            rm.position.y = baseY + Math.abs(Math.sin(pt * Math.PI)) * 0.35;
+            if (rBody) rBody.scale.y = 1 - Math.abs(Math.sin(pt * Math.PI)) * 0.12;
+          } else if (pt < 4) {
+            rm.position.y = THREE.MathUtils.lerp(rm.position.y, baseY, 0.08);
+            if (rHead) rHead.scale.z = 1 + Math.sin((pt-2) * Math.PI * 2) * 0.2;
+          } else {
+            rm.position.y = THREE.MathUtils.lerp(rm.position.y, baseY, 0.05);
+            if (rBody) rBody.scale.y = THREE.MathUtils.lerp(rBody.scale.y, 1, 0.05);
+            if (rHead) rHead.scale.z = THREE.MathUtils.lerp(rHead.scale.z, 1, 0.05);
+          }
+        } else if (aid === 'fish' || aid === 'carp') {
+          // Figure-8 swim
+          rm.position.x = Math.sin(time * 0.8) * 0.3;
+          rm.position.y = baseY + Math.sin(time * 1.6) * 0.1;
+          if (rBody) rBody.rotation.y = Math.sin(time * 1.5) * 0.08;
+          if (rTail) rTail.rotation.y = Math.sin(time * 3) * 0.25;
+          rm.rotation.z = Math.sin(time * 0.8) * 0.05;
+        } else if (aid === 'beaver') {
+          if (pt < 3.5) {
+            // Gnaw on wood
+            if (rHead) rHead.rotation.x = Math.sin(pt * Math.PI * 5) * 0.1;
+            if (rBody) rBody.rotation.x = Math.sin(pt * Math.PI * 4) * 0.03;
+          } else {
+            if (rHead) rHead.rotation.x *= 0.93;
+            if (rBody) rBody.rotation.x *= 0.95;
+          }
+        }
+      }
+    }
+
     // Room dust motes drift in lamplight
     const roomDust = roomGroup.getObjectByName('roomDust');
     if (roomDust) {
@@ -6394,6 +7141,14 @@ window.THREE = THREE;
 // Quick room jump for testing (no animations)
 window.__testRoom = function(animalId) {
   buildRoom(animalId);
+  const creator = animalCreators[animalId];
+  if (creator) {
+    const m = creator();
+    m.position.set(0, 0, 0.8);
+    m.rotation.y = 0;
+    roomGroup.add(m);
+    animals[animalId] = m;
+  }
   st.phase = 'room';
   st.currentAnimal = animalId;
   camera.position.set(0, 102.6, 5.2);
