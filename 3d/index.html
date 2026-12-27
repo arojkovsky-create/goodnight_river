@@ -269,14 +269,14 @@ function buildTerrain() {
     const rd = Math.abs(z);
     let r, g, b;
     if (rd < RIVER_W * 0.5 + 1) {
-      r = 0.32; g = 0.26; b = 0.16;
+      r = 0.42; g = 0.38; b = 0.22;
     } else {
-      const v = 0.85 + Math.sin(x * 0.3 + z * 0.2) * 0.06 + Math.random() * 0.03;
+      const v = 0.9 + Math.sin(x * 0.3 + z * 0.2) * 0.06 + Math.random() * 0.03;
       const patch = Math.sin(x * 0.15 + z * 0.12) * 0.5 + 0.5;
       const meadow = Math.sin(x * 0.08) * Math.sin(z * 0.1) * 0.5 + 0.5;
-      r = v * (0.18 + patch * 0.05 + meadow * 0.04);
-      g = v * (0.55 + patch * 0.14 + meadow * 0.08);
-      b = v * (0.08 + patch * 0.03);
+      r = v * (0.2 + patch * 0.06 + meadow * 0.05);
+      g = v * (0.6 + patch * 0.16 + meadow * 0.1);
+      b = v * (0.1 + patch * 0.04);
     }
     colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
   }
@@ -455,9 +455,9 @@ function buildSky() {
   for (let i = 0; i < geo.attributes.position.count; i++) {
     const y = geo.attributes.position.getY(i);
     const t = Math.max(0, y) / 200;
-    const r = THREE.MathUtils.lerp(1.0, 0.12, Math.pow(t, 0.6));
-    const g2 = THREE.MathUtils.lerp(0.55, 0.06, Math.pow(t, 0.5));
-    const b = THREE.MathUtils.lerp(0.3, 0.35, Math.pow(t, 0.4));
+    const r = THREE.MathUtils.lerp(1.0, 0.1, Math.pow(t, 0.55));
+    const g2 = THREE.MathUtils.lerp(0.5, 0.05, Math.pow(t, 0.45));
+    const b = THREE.MathUtils.lerp(0.35, 0.4, Math.pow(t, 0.35));
     colors[i * 3] = r; colors[i * 3 + 1] = g2; colors[i * 3 + 2] = b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -574,7 +574,8 @@ function buildTrees() {
 
     const crowns = [];
     if (type === 0) {
-      const crownMat = mkMat(0x43a047 + Math.floor(Math.random() * 0x151515), 0.8);
+      const crownColors = [0x66bb6a, 0x81c784, 0x4caf50, 0x43a047, 0x7cb342];
+      const crownMat = mkMat(crownColors[Math.floor(Math.random() * crownColors.length)], 0.8);
       for (let j = 0; j < 3; j++) {
         const cr = new THREE.Mesh(new THREE.SphereGeometry(0.8 + Math.random() * 0.5, 16, 12), crownMat);
         cr.position.set((Math.random()-.5)*.4, th + 0.5 + j * 0.3, (Math.random()-.5)*.4);
@@ -585,7 +586,8 @@ function buildTrees() {
         crowns.push(cr);
       }
     } else {
-      const pineMat = mkMat(0x2e7d32, 0.8);
+      const pineColors = [0x388e3c, 0x2e7d32, 0x33691e, 0x558b2f];
+      const pineMat = mkMat(pineColors[Math.floor(Math.random() * pineColors.length)], 0.8);
       for (let j = 0; j < 3; j++) {
         const cone = new THREE.Mesh(new THREE.ConeGeometry(1.0 - j * 0.25, 1.4, 12), pineMat);
         cone.position.y = th + j * 0.9;
@@ -1504,6 +1506,14 @@ function createPig() {
   }
   addEyes(head, 0.14, 0.08, 0.27, 0.05, 0x1565c0);
   addCheeks(head, 0.2, -0.04, 0.22, 0.07);
+  // Smile
+  const pigMouth = new THREE.Mesh(
+    new THREE.TorusGeometry(0.05, 0.01, 6, 10, Math.PI),
+    mkMat(0xad1457)
+  );
+  pigMouth.position.set(0, -0.12, 0.32);
+  pigMouth.rotation.x = 0.15;
+  head.add(pigMouth);
   // Ears (floppy forward)
   for (const s of [-1, 1]) {
     const ear = mkSph(0.12, c, s * 0.22, 0.25, 0.08);
@@ -1723,6 +1733,14 @@ function createCow() {
   head.add(mkSph(0.06, 0x3e2723, 0, -0.05, 0.42));
   addEyes(head, 0.16, 0.08, 0.28, 0.05);
   addCheeks(head, 0.22, -0.06, 0.22, 0.07);
+  // Smile
+  const cowMouth = new THREE.Mesh(
+    new THREE.TorusGeometry(0.06, 0.012, 6, 10, Math.PI),
+    mkMat(0x795548)
+  );
+  cowMouth.position.set(0, -0.16, 0.36);
+  cowMouth.rotation.x = 0.2;
+  head.add(cowMouth);
   for (const s of [-1,1]) {
     const horn = mkCyl(0.03, 0.015, 0.2, 0xfff9c4, s*0.2, 0.32, 0);
     horn.rotation.z = s*0.4;
@@ -1793,7 +1811,7 @@ function createStork() {
 
 function createHedgehog() {
   const g = new THREE.Group();
-  const c = 0x8d6e63;
+  const c = 0xa1887f;
   const furMat = mkFurMat(c);
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.35, 32, 24), furMat);
   body.position.set(0, 0.4, 0);
@@ -1801,8 +1819,8 @@ function createHedgehog() {
   body.name = 'body'; body.castShadow = true;
   g.add(body);
   // Spines
-  const spineMat = mkMat(0x5d4037);
-  for (let i = 0; i < 40; i++) {
+  const spineMat = mkMat(0xa1887f);
+  for (let i = 0; i < 50; i++) {
     const theta = (Math.random()-0.3) * Math.PI;
     const phi = Math.random() * Math.PI * 2;
     const r = 0.33;
@@ -1813,14 +1831,18 @@ function createHedgehog() {
     g.add(spine);
   }
   const head = new THREE.Group(); head.name = 'head';
-  head.add(mkSph(0.2, 0xd7ccc8, 0, 0, 0));
-  const snout = mkSph(0.1, 0xd7ccc8, 0, -0.05, 0.16);
+  head.add(mkSph(0.25, 0xf0e0d8, 0, 0, 0));
+  const snout = mkSph(0.11, 0xf0e0d8, 0, -0.06, 0.18);
   snout.scale.set(0.8, 0.7, 1.2);
   head.add(snout);
-  head.add(mkSph(0.04, 0x212121, 0, 0, 0.26));
-  addEyes(head, 0.1, 0.04, 0.16, 0.04, 0x212121);
-  addCheeks(head, 0.12, -0.04, 0.12, 0.05);
-  head.position.set(0, 0.55, 0.3);
+  head.add(mkSph(0.04, 0x212121, 0, 0, 0.28));
+  addEyes(head, 0.11, 0.04, 0.18, 0.05, 0x212121);
+  addCheeks(head, 0.14, -0.04, 0.14, 0.06);
+  // Smile
+  const mouth = mkSph(0.025, 0x795548, 0, -0.12, 0.22);
+  mouth.scale.set(1.5, 0.3, 0.5);
+  head.add(mouth);
+  head.position.set(0, 0.55, 0.35);
   g.add(head);
   addLegs(g, [[-0.18,0.15,'legFL'],[0.18,0.15,'legFR'],[-0.18,-0.12,'legBL'],[0.18,-0.12,'legBR']], 0.05, 0.25, c);
   g.scale.setScalar(1.5);
@@ -1926,39 +1948,48 @@ function createFish() {
 
 function createCarp() {
   const g = new THREE.Group();
-  const c = 0xff8a65;
+  const c = 0xffab91;
   const scaleMat = mkFurMat(c, 0.3);
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.4, 32, 24), scaleMat);
   body.position.set(0, 0.5, 0);
-  body.scale.set(0.8, 0.9, 1.4);
+  body.scale.set(0.85, 0.9, 1.15);
   body.name = 'body'; body.castShadow = true;
   g.add(body);
   // Scales (dots)
-  for (let i = 0; i < 12; i++) {
-    const sc = mkSph(0.04, 0xffab91, (Math.random()-.5)*0.25, 0.4+Math.random()*0.25, (Math.random()-.5)*0.5);
+  for (let i = 0; i < 14; i++) {
+    const sc = mkSph(0.035, 0xffccbc, (Math.random()-.5)*0.25, 0.4+Math.random()*0.25, (Math.random()-.5)*0.4);
     g.add(sc);
   }
   // Tail fan
-  const tailFin = mkSph(0.18, 0xff7043, 0, 0.5, -0.55);
+  const tailFin = mkSph(0.18, 0xff8a65, 0, 0.5, -0.5);
   tailFin.scale.set(0.2, 1.2, 0.8); tailFin.name = 'tail';
   g.add(tailFin);
   // Dorsal
-  const dorsal = mkSph(0.1, 0xff7043, 0, 0.78, -0.1);
+  const dorsal = mkSph(0.1, 0xff8a65, 0, 0.78, -0.1);
   dorsal.scale.set(0.2, 0.8, 1.2);
   g.add(dorsal);
+  // Side fins
+  for (const s of [-1,1]) {
+    const fin = mkSph(0.08, 0xff8a65, s*0.3, 0.4, 0.1);
+    fin.scale.set(0.3, 0.6, 0.8);
+    fin.rotation.z = s * 0.4;
+    g.add(fin);
+  }
   // Whiskers (barbels)
   for (const s of [-1,1]) {
-    const barb = mkCyl(0.006, 0.004, 0.2, 0xbf360c, s*0.1, 0.4, 0.5);
+    const barb = mkCyl(0.006, 0.004, 0.2, 0xbf360c, s*0.1, 0.35, 0.6);
     barb.rotation.z = s*0.3; barb.rotation.x = 0.4;
     g.add(barb);
   }
   const head = new THREE.Group(); head.name = 'head';
-  head.add(mkSph(0.2, c, 0, 0, 0));
-  for (const s of [-1,1]) {
-    head.add(mkSph(0.06, 0xfafafa, s*0.13, 0.02, 0.1));
-    head.add(mkSph(0.04, 0x212121, s*0.14, 0.02, 0.14));
-  }
-  head.position.set(0, 0.5, 0.3);
+  head.add(mkSph(0.22, c, 0, 0, 0));
+  addEyes(head, 0.11, 0.04, 0.16, 0.045, 0xff8f00);
+  addCheeks(head, 0.13, -0.04, 0.12, 0.05);
+  // Mouth
+  const mouth = mkSph(0.06, 0xe57373, 0, -0.1, 0.16);
+  mouth.scale.set(0.8, 0.4, 0.6);
+  head.add(mouth);
+  head.position.set(0, 0.5, 0.65);
   g.add(head);
   g.scale.setScalar(1.5);
   g.userData = { type:'animal', id:'carp', breathPhase: Math.random()*Math.PI*2 };
@@ -1967,19 +1998,19 @@ function createCarp() {
 
 function createBeaver() {
   const g = new THREE.Group();
-  const c = 0x795548;
+  const c = 0x8d6e63;
   const furMat = mkFurMat(c);
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 24), furMat);
   body.position.set(0, 0.6, 0);
   body.scale.set(1.1, 1.0, 1.0);
   body.name = 'body'; body.castShadow = true;
   g.add(body);
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 16), mkFurMat(0xbcaaa4));
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 16), mkFurMat(0xd7ccc8));
   belly.position.set(0, 0.5, 0.2);
   g.add(belly);
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.3, c, 0, 0, 0));
-  head.add(mkSph(0.12, 0xa1887f, 0, -0.1, 0.22));
+  head.add(mkSph(0.14, 0xbcaaa4, 0, -0.1, 0.22));
   addEyes(head, 0.12, 0.06, 0.24, 0.05, 0x5d4037);
   addCheeks(head, 0.16, -0.04, 0.18, 0.06);
   // Buck teeth
@@ -1987,7 +2018,7 @@ function createBeaver() {
     const tooth = mkBox(0.04, 0.1, 0.03, 0xfff9c4, s*0.03, -0.16, 0.26);
     head.add(tooth);
   }
-  head.add(mkSph(0.05, 0x3e2723, 0, -0.02, 0.28));
+  head.add(mkSph(0.05, 0x4e342e, 0, -0.02, 0.28));
   for (const s of [-1,1]) {
     const ear = mkSph(0.07, c, s*0.25, 0.2, 0);
     ear.scale.set(0.6, 0.8, 0.4); ear.name = s<0?'earL':'earR';
@@ -1997,7 +2028,7 @@ function createBeaver() {
   g.add(head);
   addLegs(g, [[-0.25,0.2,'legFL'],[0.25,0.2,'legFR'],[-0.25,-0.2,'legBL'],[0.25,-0.2,'legBR']], 0.08, 0.4, c);
   // Flat tail
-  const tail = mkBox(0.3, 0.06, 0.5, 0x5d4037, 0, 0.2, -0.65);
+  const tail = mkBox(0.3, 0.06, 0.5, 0x795548, 0, 0.2, -0.65);
   tail.name = 'tail';
   g.add(tail);
   g.scale.setScalar(1.5);
