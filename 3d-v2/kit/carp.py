@@ -24,7 +24,7 @@ def clay(b):
     b.paint((.132,-.075,.420),(.052,.042,.060),col='#ff8a5a',soft=.8,m=True,amt=.6)
 def paint(v,n,uv):
     t=sm((v[:,1]+.20)/.46)
-    R=ramp(['#ffe9b0','#ffc85a','#ffa21a','#f27a08','#b84a08'],t);tail=sm((-v[:,2]-.25)/.35)[:,None];R=R*(1-tail*.35)+srgb('#f07818')*tail*.35
+    R=ramp(['#ffd88a','#ffb43a','#fb8f10','#e86604','#a03c04'],t);tail=sm((-v[:,2]-.25)/.35)[:,None];R=R*(1-tail*.35)+srgb('#f07818')*tail*.35
     return R
 def whiskers(g,bones,v,f,W):
     V=[];F=[];Wt=[];C=[];o=0;names=[b['name'] for b in bones]

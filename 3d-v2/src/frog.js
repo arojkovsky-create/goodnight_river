@@ -48,3 +48,7 @@ export const yawn={...sit,jaw:[.42],lid:1,lidLow:.4,sac:0,head:[-.36,.05,.06],ne
 export const drowsy={...sit,lid:.62,lidLow:.2,head:[.14,.04,.07],neck:[.06,0,0],chest:[.08,0,.02]};
 export const asleep={...sit,lid:1,lidLow:.5,jaw:[-.05],head:[.20,.12,.20],neck:[.10,0,.06],chest:[.10,0,.04],spine:[.06,0,.02],handL:[.12,.73,.40],handR:[-.10,.76,.42],handLRot:[.2,-1.0,0],handRRot:[.2,1.0,0]};
 export const make=async base=>new FrogRig(await loadFrog(base),sit,soft);
+
+const quake=n=>[...Array(n)].flatMap((_,i)=>[[i*.55,breatheIn],[i*.55+.22,{...croak,lid:.9}]]);
+// as a guest in somebody else's home (guest.js)
+export const act={height:1.6,seat:.5,seatZ:0,helmet:.40,helmetAt:[0,.19,.05],rest:{...sit,...calm},greet:[[0,wave1],[.4,wave2],[.75,wave1],[1.1,wave2],[1.45,wave1]],laugh:[...quake(3),[1.9,{...sit,...smile}]],sleepy:[[0,drowsy],[.9,yawn],[2.9,drowsy]],night:[[0,{...drowsy,lid:.8}],[1.2,asleep]]};

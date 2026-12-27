@@ -10,14 +10,15 @@ bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;S.render.en
 w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;bg=w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground')
 if not bg.outputs[0].links:
     o_=w.node_tree.nodes.get('World Output') or w.node_tree.nodes.new('ShaderNodeOutputWorld');w.node_tree.links.new(bg.outputs[0],o_.inputs[0])
-cv=lambda v:np.c_[v[:,0],-v[:,2],v[:,1]];O={};EM={}
-for k,o in D.items():
-    me=bpy.data.meshes.new(k);v=cv(o['v']);f=o['f'];me.vertices.add(len(v));me.vertices.foreach_set('co',v.astype(np.float32).ravel());me.loops.add(f.size);me.loops.foreach_set('vertex_index',f.astype(np.int32).ravel());me.polygons.add(len(f));me.polygons.foreach_set('loop_start',np.arange(0,f.size,3,dtype=np.int32));me.polygons.foreach_set('loop_total',np.full(len(f),3,np.int32));me.update();me.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
-    c=me.color_attributes.new('col','FLOAT_COLOR','POINT');c.data.foreach_set('color',np.c_[np.clip(o['c']*alb.get(k,.7),0,.9),np.ones(len(v))].astype(np.float32).ravel());me.color_attributes.new('bake','FLOAT_COLOR','POINT');me.color_attributes.active_color=me.color_attributes['bake']
-    ob=bpy.data.objects.new(k,me);S.collection.objects.link(ob);O[k]=ob;m=bpy.data.materials.new(k);m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=1;a=nt.nodes.new('ShaderNodeVertexColor');a.layer_name='col';nt.links.new(a.outputs['Color'],b.inputs['Base Color'])
-    if k in Z['strength']:nt.links.new(a.outputs['Color'],b.inputs['Emission Color']);EM[k]=b.inputs['Emission Strength']
-    me.materials.append(m)
-    if k in skip:ob.hide_render=True
+cv=lambda v:np.c_[v[:,0],-v[:,2],v[:,1]]
+# one joined mesh: one light tree, one bake per pass
+KS=[k for k in D if k not in skip];off=np.r_[0,np.cumsum([len(D[k]['v']) for k in KS])];nV=off[-1]
+v=cv(np.concatenate([D[k]['v'] for k in KS]));f=np.concatenate([D[k]['f']+o for k,o in zip(KS,off)]);me=bpy.data.meshes.new('all');me.vertices.add(nV);me.vertices.foreach_set('co',v.astype(np.float32).ravel());me.loops.add(f.size);me.loops.foreach_set('vertex_index',f.astype(np.int32).ravel());me.polygons.add(len(f));me.polygons.foreach_set('loop_start',np.arange(0,f.size,3,dtype=np.int32));me.polygons.foreach_set('loop_total',np.full(len(f),3,np.int32));me.update();me.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
+def attr(n,x):me.color_attributes.new(n,'FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[x,np.ones(len(x))].astype(np.float32).ravel())
+attr('col',np.concatenate([np.clip(D[k]['c']*alb.get(k,.7),0,.9) for k in KS]));
+for G_ in 'AB':attr('em'+G_,np.concatenate([D[k]['c']*(Z['strength'][k][1] if Z['strength'].get(k,(0,0))[0]==G_ else 0) for k in KS]))
+attr('em0',np.zeros((nV,3)));attr('bake',np.zeros((nV,3)));me.color_attributes.active_color=me.color_attributes['bake']
+ob=bpy.data.objects.new('all',me);S.collection.objects.link(ob);m=bpy.data.materials.new('m');m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=1;va=nt.nodes.new('ShaderNodeVertexColor');va.layer_name='col';nt.links.new(va.outputs['Color'],b.inputs['Base Color']);ve=nt.nodes.new('ShaderNodeVertexColor');ve.layer_name='em0';nt.links.new(ve.outputs['Color'],b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value=1;me.materials.append(m);ob.select_set(True);bpy.context.view_layer.objects.active=ob
 LS=[]
 for i,l in enumerate(Z['lights']):
     d=bpy.data.lights.new(f'l{i}',l['type']);d.energy=l['energy'];d.color=l['col']
@@ -29,15 +30,10 @@ for i,l in enumerate(Z['lights']):
     LS.append((o,l))
 def bake(kind,filt,grp,live=False):
     for o,l in LS:o.hide_render=l['group']!=grp or bool(l.get('live'))!=live
-    for k,e in EM.items():g,p=Z['strength'][k];e.default_value=p if g==grp and not live else 0
+    ve.layer_name='em0' if live else 'em'+grp
     c=Z.get('world',(0,0,0)) if grp=='A' else (0,0,0);bg.inputs[0].default_value=(*c,1);bg.inputs[1].default_value=1
-    R={}
-    for k,ob in O.items():
-        if k in skip:continue
-        for x in O.values():x.select_set(False)
-        ob.select_set(True);bpy.context.view_layer.objects.active=ob
-        bpy.ops.object.bake(type=kind,pass_filter=filt,target='VERTEX_COLORS') if filt else bpy.ops.object.bake(type=kind,target='VERTEX_COLORS')
-        a=np.empty(len(D[k]['v'])*4,np.float32);ob.data.color_attributes['bake'].data.foreach_get('color',a);R[k]=lap(D[k]['f'],len(D[k]['v']),a.reshape(-1,4)[:,:3].astype(float),3)
+    bpy.ops.object.bake(type=kind,pass_filter=filt,target='VERTEX_COLORS') if filt else bpy.ops.object.bake(type=kind,target='VERTEX_COLORS')
+    x=np.empty(nV*4,np.float32);me.color_attributes['bake'].data.foreach_get('color',x);x=x.reshape(-1,4)[:,:3].astype(float);R={k:lap(D[k]['f'],len(D[k]['v']),x[off[i]:off[i+1]],3) for i,k in enumerate(KS)}
     print(kind,grp,live,round(time.time()-t0,1),flush=True);return R
 def grp(g):
     R=bake('DIFFUSE',{'DIRECT','INDIRECT'},g)
