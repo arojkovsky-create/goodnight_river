@@ -7,7 +7,7 @@ const stage=()=>({scene:new T.Scene,upd:[],taps:[],view:null,cur:null,vel:null,m
 function starGeo(){const s=new T.Shape;for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.46:1;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}s.closePath();const g=new T.ExtrudeGeometry(s,{depth:.10,bevelEnabled:true,bevelSize:.16,bevelThickness:.22,bevelSegments:6});g.center();return g}
 export class Game{
   constructor(app,base){this.app=app;this.base=base;this.asleep=new Set;this.sound=new Sound(base+'audio/');this.snd=n=>this.sound.snd(n);this.hero='eva';this.nightG=.10;this.stars=[]}
-  use(st){const a=this.app;if(this.st)for(const k of['view','cur','vel','minFov'])this.st[k]=a[k];this.st=st;a.scene=st.scene;a.upd=st.upd;a.taps=st.taps;for(const k of['view','cur','vel','minFov'])a[k]=st[k];a.post.setScene(st.scene);if(a.cur)a.fit()}
+  use(st){const a=this.app;if(this.st)for(const k of['view','cur','vel','minFov'])this.st[k]=a[k];this.st=st;a.scene=st.scene;a.upd=st.upd;a.taps=st.taps;for(const k of['view','cur','vel','minFov'])a[k]=st[k];a.post.setScene(st.scene);a.cam.near=.1;a.cam.far=700;if(a.cur)a.fit()}
   async init(o={}){await this.sound.init();this.map=stage();this.use(this.map);const v=this.valley=await loadValley(this.app,this.base,{reflect:.5,...o});this.h=hint(this.app.scene);this.life=mapLife(this.app.scene);this.walk=new Walker(v.m.ground);this.app.minFov=20;this.app.look(...WIDE,true);
     this.app.upd.push((t,dt)=>{const k=1-Math.exp(-dt*.35);S.night.value+=(this.nightG-S.night.value)*k;v.update(t,dt);this.h.update(t,dt);this.life.update(t,dt);this.moveHero(dt);this.tick(t,dt)});
     for(const id of HOMES){const q=HOME[id];this.app.taps.push({name:id,r:q.r,at:()=>V(...q.at),do:()=>this.enter(id)})}
