@@ -183,13 +183,13 @@ if (!useWebGPU) {
 }
 
 // ─── Lighting ───
-const hemiLight = new THREE.HemisphereLight(0xffcc80, 0x4466aa, 0.85);
+const hemiLight = new THREE.HemisphereLight(0xffe0b2, 0x5577aa, 1.0);
 scene.add(hemiLight);
 
-const ambLight = new THREE.AmbientLight(0x664455, 0.4);
+const ambLight = new THREE.AmbientLight(0x887766, 0.5);
 scene.add(ambLight);
 
-const sunLight = new THREE.DirectionalLight(0xffbb66, 1.6);
+const sunLight = new THREE.DirectionalLight(0xffd180, 1.4);
 sunLight.position.set(-40, 20, -10);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
@@ -269,14 +269,21 @@ function buildTerrain() {
     const rd = Math.abs(z);
     let r, g, b;
     if (rd < RIVER_W * 0.5 + 1) {
-      r = 0.42; g = 0.38; b = 0.22;
+      r = 0.62; g = 0.56; b = 0.36;
     } else {
-      const v = 0.9 + Math.sin(x * 0.3 + z * 0.2) * 0.06 + Math.random() * 0.03;
+      const v = 0.95 + Math.sin(x * 0.3 + z * 0.2) * 0.04 + Math.random() * 0.02;
       const patch = Math.sin(x * 0.15 + z * 0.12) * 0.5 + 0.5;
       const meadow = Math.sin(x * 0.08) * Math.sin(z * 0.1) * 0.5 + 0.5;
-      r = v * (0.2 + patch * 0.06 + meadow * 0.05);
-      g = v * (0.6 + patch * 0.16 + meadow * 0.1);
-      b = v * (0.1 + patch * 0.04);
+      r = v * (0.22 + patch * 0.08 + meadow * 0.06);
+      g = v * (0.65 + patch * 0.12 + meadow * 0.08);
+      b = v * (0.12 + patch * 0.04);
+      const flowerNoise = Math.sin(x * 1.3 + z * 0.9) * Math.cos(x * 0.7 - z * 1.1);
+      if (flowerNoise > 0.85) {
+        const ftype = Math.floor(Math.abs(x * 3.7 + z * 2.3)) % 3;
+        if (ftype === 0) { r += 0.2; g += 0.08; b += 0.02; }
+        else if (ftype === 1) { r += 0.12; g += 0.04; b += 0.18; }
+        else { r += 0.2; g += 0.06; b += 0.1; }
+      }
     }
     colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
   }
@@ -297,10 +304,10 @@ function buildRiver() {
   const geo = new THREE.PlaneGeometry(VALLEY_W, RIVER_W, 200, 4);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.MeshPhysicalMaterial({
-    color: 0x42a5f5, roughness: 0.1, metalness: 0.15,
-    transparent: true, opacity: 0.55,
-    clearcoat: 0.5, clearcoatRoughness: 0.2,
-    envMapIntensity: 0.3,
+    color: 0x64b5f6, roughness: 0.05, metalness: 0.1,
+    transparent: true, opacity: 0.65,
+    clearcoat: 0.8, clearcoatRoughness: 0.15,
+    envMapIntensity: 0.5,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = -0.6;
@@ -652,14 +659,14 @@ function buildGrass() {
   const count = 6000;
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
-  shape.lineTo(0.015, 0);
-  shape.lineTo(0.004, 0.28);
-  shape.lineTo(-0.004, 0.28);
-  shape.lineTo(-0.015, 0);
+  shape.lineTo(0.025, 0);
+  shape.lineTo(0.006, 0.22);
+  shape.lineTo(-0.006, 0.22);
+  shape.lineTo(-0.025, 0);
   const geo = new THREE.ShapeGeometry(shape);
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0xa5d64a, side: THREE.DoubleSide,
-    transparent: true, opacity: 0.65,
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x8BC34A, side: THREE.DoubleSide,
+    transparent: true, opacity: 0.85, roughness: 0.8,
   });
   const grass = new THREE.InstancedMesh(geo, mat, count);
   const dummy = new THREE.Object3D();
@@ -4669,12 +4676,12 @@ function applyWinter() {
     hemiLight.groundColor.set(0x445588);
     hemiLight.intensity = 0.7;
   } else {
-    scene.fog.color.set(0x3a2040);
+    scene.fog.color.set(0x3a2050);
     scene.fog.near = 20;
     scene.fog.far = 100;
-    hemiLight.color.set(0xffa050);
-    hemiLight.groundColor.set(0x334488);
-    hemiLight.intensity = 0.6;
+    hemiLight.color.set(0xffe0b2);
+    hemiLight.groundColor.set(0x5577aa);
+    hemiLight.intensity = 1.0;
   }
   // Terrain snow cover (heavier white blend)
   if (st.terrain && st.terrain.geometry.attributes.color) {
@@ -4714,12 +4721,12 @@ function applyWinter() {
   }
   // Grass → icy white or hidden
   if (st.grass) {
-    st.grass.material.color.set(w ? 0xc0ccd8 : 0xa5d64a);
+    st.grass.material.color.set(w ? 0xc0ccd8 : 0x8BC34A);
   }
   // River → icy blue
   if (river && river.mesh) {
-    river.mesh.material.color.set(w ? 0x6e9cc8 : 0x1976d2);
-    river.mesh.material.opacity = w ? 0.55 : 0.7;
+    river.mesh.material.color.set(w ? 0x6e9cc8 : 0x64b5f6);
+    river.mesh.material.opacity = w ? 0.55 : 0.65;
   }
   // House roofs → snowy white caps
   for (const [hid, houseG] of Object.entries(houses)) {
@@ -4735,10 +4742,10 @@ function applyWinter() {
     }
   }
   // Sun and ambient light → cooler/bluer in winter
-  sunLight.color.set(w ? 0x8899cc : 0xffa050);
-  sunLight.intensity = w ? 0.8 : 1.2;
-  ambLight.color.set(w ? 0x445566 : 0x402030);
-  ambLight.intensity = w ? 0.5 : 0.3;
+  sunLight.color.set(w ? 0x8899cc : 0xffd180);
+  sunLight.intensity = w ? 0.8 : 1.4;
+  ambLight.color.set(w ? 0x445566 : 0x887766);
+  ambLight.intensity = w ? 0.5 : 0.5;
 }
 
 // ═══════════════════════════════════════
@@ -5634,14 +5641,14 @@ async function init() {
   st.heroMesh.visible = false;
   scene.add(st.heroMesh);
 
-  // 3D menu heroes — positioned by the river for the start screen
+  // 3D menu heroes — positioned on the meadow away from the river
   st.menuHeroes = {};
-  const menuPositions = { mat: -3.2, uly: 0, eva: 3.2 };
+  const menuPositions = { mat: -3.5, uly: 0, eva: 3.5 };
   const menuLights = [];
   for (const hid of ['mat', 'uly', 'eva']) {
     const m = createHero(hid);
-    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], 5) + 0.1, 5);
-    m.scale.setScalar(1.6);
+    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], 10) + 0.1, 10);
+    m.scale.setScalar(1.8);
     m.rotation.y = 0;
     m.userData.menuBaseY = m.position.y;
     scene.add(m);
@@ -5650,15 +5657,15 @@ async function init() {
       hid === 'mat' ? 0x42a5f5 : hid === 'uly' ? 0xf48fb1 : 0xce93d8,
       0.8, 8
     );
-    light.position.set(menuPositions[hid], m.position.y + 3, 5);
+    light.position.set(menuPositions[hid], m.position.y + 3, 10);
     scene.add(light);
     menuLights.push(light);
   }
   st.menuLights = menuLights;
 
   // Position camera for the menu view
-  camera.position.set(0, 4.5, 14);
-  st.camTarget.set(0, 1.8, 0);
+  camera.position.set(0, 4.5, 20);
+  st.camTarget.set(0, 2.5, 8);
   camera.lookAt(st.camTarget);
 
   // Preload voice clips (non-blocking)

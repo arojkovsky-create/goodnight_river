@@ -29,48 +29,51 @@ server.listen(PORT, async () => {
   page.on('console', m => { if (m.type() === 'error') console.log('ERR:', m.text()); });
 
   await page.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'networkidle', timeout: 30000 });
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(4000);
 
-  // Click Matyusha to start
+  // Force summer mode (auto-winter is on in Dec/Jan)
   await page.evaluate(() => {
-    document.querySelectorAll('.heroBtn')[0]?.click();
+    const st = window.__st;
+    if (st && st.winter) {
+      st.winter = false;
+      if (window.applyWinter) window.applyWinter();
+    }
   });
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1000);
 
-  // Screenshot menu
+  // Screenshot menu (before clicking hero — shows start screen with 3D heroes)
   await page.screenshot({ path: `${OUT}/v33-menu.png` });
   console.log('menu screenshot taken');
 
+  // Click Matyusha to select hero
+  await page.evaluate(() => {
+    document.querySelectorAll('.heroBtn')[0]?.click();
+  });
+  await page.waitForTimeout(500);
+
   // Start game
   await page.evaluate(() => { if (window.startGame) window.startGame(); });
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(2500);
 
-  // Valley screenshot
+  // Valley screenshot (summer)
   await page.screenshot({ path: `${OUT}/v33-valley-summer.png` });
-  console.log('valley screenshot taken');
+  console.log('valley summer screenshot taken');
 
   // Test all rooms
   const animals = ['dog','cat','bear','pig','frog','hedgehog','fish','carp','cow','stork','duck','beaver'];
   for (const id of animals) {
     try {
-      // Reset state to allow entering next house
       await page.evaluate(() => {
         const st = window.__st;
         if (!st) return;
-        // Reset phase to map (lowercase!) so enterHouse guard passes
         st.phase = 'map';
         st.currentAnimal = null;
-        // Hide room group and clear animals
         const rg = window.__roomGroup;
         if (rg) rg.visible = false;
       });
       await page.waitForTimeout(300);
-
-      // Enter the house
       await page.evaluate(id => window.__enterHouse(id), id);
       await page.waitForTimeout(2500);
-
-      // Take screenshot
       await page.screenshot({ path: `${OUT}/v33-${id}-room.png` });
       console.log(`${id} room screenshot taken`);
     } catch (e) {
@@ -78,7 +81,7 @@ server.listen(PORT, async () => {
     }
   }
 
-  // Winter mode
+  // Switch to winter and go back to valley
   await page.evaluate(() => {
     const st = window.__st;
     if (st) {
@@ -90,7 +93,15 @@ server.listen(PORT, async () => {
     if (rg) rg.visible = false;
     if (window.applyWinter) window.applyWinter();
   });
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2000);
+
+  // Reset camera to valley view
+  await page.evaluate(() => {
+    const cam = window.__st?.heroMesh ? undefined : null;
+    // Try to use the game's camera
+    const camera = window.__scene?.children?.find(c => c.isCamera);
+  });
+
   await page.screenshot({ path: `${OUT}/v33-valley-winter.png` });
   console.log('winter valley screenshot taken');
 
