@@ -901,6 +901,40 @@ function buildRocksAndMushrooms() {
   return group;
 }
 
+// ─── Scattered Bushes ───
+function buildBushes() {
+  const group = new THREE.Group();
+  const bushColors = [0x4caf50, 0x388e3c, 0x2e7d32, 0x558b2f, 0x689f38];
+  for (let i = 0; i < 40; i++) {
+    const x = (Math.random() - 0.5) * VALLEY_W * 0.75;
+    const z = (Math.random() - 0.5) * VALLEY_D * 0.7;
+    if (Math.abs(z) < RIVER_W * 0.9) continue;
+    const y = getHeight(x, z);
+    if (y < -0.3) continue;
+    let tooClose = false;
+    for (const a of ANIMAL_DATA) {
+      if (Math.hypot(x - a.x, z - a.z) < 4) { tooClose = true; break; }
+    }
+    if (tooClose) continue;
+    const bg = new THREE.Group();
+    const count = 2 + Math.floor(Math.random() * 3);
+    for (let j = 0; j < count; j++) {
+      const bc = bushColors[Math.floor(Math.random() * bushColors.length)];
+      const r = 0.2 + Math.random() * 0.3;
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mkMat(bc, 0.85));
+      bush.position.set((Math.random() - 0.5) * 0.5, r * 0.5, (Math.random() - 0.5) * 0.5);
+      bush.scale.set(1 + Math.random() * 0.3, 0.6 + Math.random() * 0.4, 1 + Math.random() * 0.3);
+      bush.castShadow = true;
+      bush.userData.origColor = bc;
+      bg.add(bush);
+    }
+    bg.position.set(x, y, z);
+    group.add(bg);
+  }
+  scene.add(group);
+  return group;
+}
+
 // ─── River Reeds ───
 function buildReeds() {
   const reedGroup = new THREE.Group();
@@ -5212,7 +5246,11 @@ async function enterHouse(animalId) {
   // Build interior
   buildRoom(animalId);
 
-  // Create animal in room (animals don't exist on map)
+  // Hide map animal, create a fresh one for the room
+  const mapAnimal = animals[animalId];
+  if (mapAnimal) {
+    mapAnimal.visible = false;
+  }
   const creator = animalCreators[animalId];
   let animalMesh = null;
   if (creator) {
@@ -5910,6 +5948,15 @@ function applyWinter() {
         if (greenBushColors.has(child.userData.origColor)) {
           child.material.color.set(w ? 0xd0d8e4 : child.userData.origColor);
         }
+      }
+    });
+  }
+  // Bushes → snowy white in winter
+  if (st.bushes) {
+    st.bushes.traverse(child => {
+      if (child.isMesh && child.material && child.material.color) {
+        if (!child.userData.origColor) child.userData.origColor = child.material.color.getHex();
+        child.material.color.set(w ? 0xd4dce8 : child.userData.origColor);
       }
     });
   }
@@ -6963,6 +7010,7 @@ async function init() {
   st.crickets = buildCrickets();
   st.flowers = buildFlowers();
   buildRocksAndMushrooms();
+  st.bushes = buildBushes();
   buildPath();
   st.reedGroup = buildReeds();
   st.waterLilies = buildWaterLilies();
@@ -6978,10 +7026,24 @@ async function init() {
   st.constellations = buildConstellations();
   st.clouds = buildClouds();
 
-  // Create houses (animals appear only inside rooms)
+  // Create houses and animals on the map
   for (const data of ANIMAL_DATA) {
     createHouse(data);
     createSmokeForHouse(null, data);
+  }
+  // Place animals at their homes (visible on the map)
+  for (const data of ANIMAL_DATA) {
+    const creator = animalCreators[data.id];
+    if (creator) {
+      const mesh = creator();
+      mesh.scale.setScalar(1.1);
+      mesh.position.set(data.x + 2.5, getHeight(data.x + 2.5, data.z + 1.5) + 0.1, data.z + 1.5);
+      mesh.rotation.y = -0.4;
+      mesh.userData.breathPhase = Math.random() * Math.PI * 2;
+      mesh.userData.mapAnimal = true;
+      scene.add(mesh);
+      animals[data.id] = mesh;
+    }
   }
   // Tag smoke particles with their house
   let smokeIdx = 0;
