@@ -20,12 +20,12 @@
 html,body{width:100%;height:100%;overflow:hidden;background:#1a1a2e;font-family:'Segoe UI',system-ui,sans-serif}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
-#startScreen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+#startScreen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3vh;
   background:linear-gradient(180deg,rgba(26,35,126,.55) 0%,rgba(74,20,140,.3) 15%,transparent 40%,transparent 70%,rgba(0,0,0,.25) 100%);pointer-events:auto;transition:opacity 1.5s}
 #startScreen.hidden{opacity:0;pointer-events:none}
 #startScreen h1{font-size:clamp(28px,5vw,56px);color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.5),0 0 40px rgba(0,0,0,.3);margin-bottom:8px;
   font-weight:300;letter-spacing:2px;margin-top:clamp(30px,6vh,60px)}
-#startScreen h2{font-size:clamp(14px,2.5vw,24px);color:#ffcc80;margin-bottom:40px;font-weight:300;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+#startScreen h2{font-size:clamp(14px,2.5vw,24px);color:#ffcc80;margin-bottom:auto;font-weight:300;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 .heroBtn{padding:8px 22px;border-radius:20px;border:2px solid rgba(255,255,255,.45);
   background:rgba(0,0,0,.25);backdrop-filter:blur(6px);cursor:pointer;margin:0 clamp(20px,4vw,50px);
   display:flex;align-items:center;justify-content:center;transition:all .3s;pointer-events:auto;
@@ -36,10 +36,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .heroBtn:hover,.heroBtn:active{border-color:#fff;transform:scale(1.1);
   box-shadow:0 4px 20px rgba(255,255,255,.25);background:rgba(255,255,255,.15)}
 .heroBtn span{color:#fff;font-size:clamp(13px,2vw,18px);text-shadow:0 1px 6px rgba(0,0,0,.5)}
-#heroRow{display:flex;align-items:center;justify-content:center;margin-top:auto;margin-bottom:clamp(60px,10vh,100px)}
+#heroRow{display:flex;align-items:center;justify-content:center;margin-top:auto;margin-bottom:clamp(30px,5vh,60px)}
 #subtitle{position:absolute;bottom:env(safe-area-inset-bottom,20px);left:50%;transform:translateX(-50%);
-  background:rgba(0,0,0,.55);backdrop-filter:blur(6px);color:#fff;padding:10px 28px;border-radius:24px;
-  font-size:clamp(14px,2.2vw,20px);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;max-width:80%}
+  background:rgba(0,0,0,.82);backdrop-filter:blur(8px);color:#fff;padding:12px 32px;border-radius:24px;
+  font-size:clamp(16px,2.5vw,22px);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;max-width:80%}
 #subtitle.show{opacity:1}
 #topBar{position:absolute;top:env(safe-area-inset-top,12px);right:16px;display:flex;gap:10px;z-index:5}
 .uiBtn{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.2);backdrop-filter:blur(6px);
@@ -183,10 +183,10 @@ if (!useWebGPU) {
 }
 
 // ─── Lighting ───
-const hemiLight = new THREE.HemisphereLight(0xffe0b2, 0x5577aa, 1.0);
+const hemiLight = new THREE.HemisphereLight(0xffecc8, 0x6688aa, 1.0);
 scene.add(hemiLight);
 
-const ambLight = new THREE.AmbientLight(0x887766, 0.5);
+const ambLight = new THREE.AmbientLight(0x998877, 0.6);
 scene.add(ambLight);
 
 const sunLight = new THREE.DirectionalLight(0xffd180, 1.4);
@@ -656,17 +656,12 @@ function buildTrees() {
 
 // ─── Grass ───
 function buildGrass() {
-  const count = 6000;
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(0.025, 0);
-  shape.lineTo(0.006, 0.22);
-  shape.lineTo(-0.006, 0.22);
-  shape.lineTo(-0.025, 0);
-  const geo = new THREE.ShapeGeometry(shape);
+  const count = 3000;
+  const geo = new THREE.ConeGeometry(0.12, 0.3, 5, 1);
+  geo.translate(0, 0.15, 0);
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x8BC34A, side: THREE.DoubleSide,
-    transparent: true, opacity: 0.85, roughness: 0.8,
+    color: 0x7CB342, roughness: 0.75,
+    emissive: 0x3a5a1a, emissiveIntensity: 0.15,
   });
   const grass = new THREE.InstancedMesh(geo, mat, count);
   const dummy = new THREE.Object3D();
@@ -677,9 +672,10 @@ function buildGrass() {
     if (Math.abs(z) < RIVER_W * 0.6) continue;
     const y = getHeight(x, z);
     if (y < -0.5) continue;
-    dummy.position.set(x, y + 0.15, z);
-    dummy.rotation.set((Math.random()-.5)*.3, Math.random()*Math.PI, 0);
-    dummy.scale.set(1, 0.6 + Math.random() * 0.8, 1);
+    dummy.position.set(x, y + 0.02, z);
+    dummy.rotation.set((Math.random()-.5)*.2, Math.random()*Math.PI, 0);
+    const s = 0.6 + Math.random() * 0.9;
+    dummy.scale.set(s * (0.8 + Math.random() * 0.4), s, s * (0.8 + Math.random() * 0.4));
     dummy.updateMatrix();
     grass.setMatrixAt(idx, dummy.matrix);
     idx++;
@@ -1265,8 +1261,8 @@ function addEyes(head, spacing, yOff, zOff, size, irisColor = 0x5d4037) {
     pupil.name = s < 0 ? 'eyeL' : 'eyeR';
     eyeGroup.add(pupil);
     const lidMat = new THREE.MeshStandardMaterial({ color: head.children[0]?.material?.color || 0xccbbaa, roughness: 0.8 });
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(S * 1.12, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.3), lidMat);
-    lid.position.y = S * 0.18;
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(S * 1.12, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.15), lidMat);
+    lid.position.y = S * 0.3;
     lid.name = s < 0 ? 'lidL' : 'lidR';
     eyeGroup.add(lid);
     const sparkle1 = new THREE.Mesh(new THREE.SphereGeometry(S * 0.28, 10, 8), sparkleMat);
@@ -1340,8 +1336,8 @@ function createDog() {
   const noseShine = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   noseShine.position.set(0.02, 0.05, 0.47);
   head.add(noseShine);
-  addEyes(head, 0.16, 0.1, 0.3, 0.065, 0x5d4037);
-  addCheeks(head, 0.22, -0.04, 0.26, 0.09);
+  addEyes(head, 0.14, 0.08, 0.3, 0.055, 0x5d4037);
+  addCheeks(head, 0.20, -0.04, 0.26, 0.08);
   // Floppy ears
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mkFurMat(0xe69500));
@@ -1818,12 +1814,14 @@ function createStork() {
   }
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.18, c, 0, 0, 0));
-  const beak = mkCyl(0.03, 0.01, 0.4, 0xff5722, 0, -0.02, 0.3);
+  const beak = mkCyl(0.04, 0.01, 0.25, 0xff5722, 0, -0.02, 0.28);
   beak.rotation.x = Math.PI/2;
   head.add(beak);
   addEyes(head, 0.1, 0.04, 0.16, 0.055, 0xff8f00);
   addCheeks(head, 0.12, -0.02, 0.1, 0.04);
   head.position.set(0, 1.75, 0.15);
+  const neck = mkCyl(0.05, 0.04, 0.4, c, 0, 1.55, 0.08);
+  g.add(neck);
   g.add(head);
   // Long legs
   for (const s of [-1,1]) {
@@ -5295,17 +5293,17 @@ function animate() {
   // Gradual night darkening as animals fall asleep
   if (st.phase === 'map' || st.phase === 'entering' || st.phase === 'exiting') {
     const nightT = st.asleep.size / st.totalAnimals;
-    sunLight.intensity = THREE.MathUtils.lerp(1.2, 0.25, nightT);
-    hemiLight.intensity = THREE.MathUtils.lerp(0.65, 0.18, nightT);
-    ambLight.intensity = THREE.MathUtils.lerp(0.3, 0.06, nightT);
-    moonLight.intensity = THREE.MathUtils.lerp(0.15, 0.55, nightT);
-    scene.fog.density = THREE.MathUtils.lerp(0.007, 0.013, nightT);
-    renderer.toneMappingExposure = THREE.MathUtils.lerp(1.0, 0.5, nightT);
+    sunLight.intensity = THREE.MathUtils.lerp(1.3, 0.3, nightT);
+    hemiLight.intensity = THREE.MathUtils.lerp(0.75, 0.25, nightT);
+    ambLight.intensity = THREE.MathUtils.lerp(0.35, 0.1, nightT);
+    moonLight.intensity = THREE.MathUtils.lerp(0.15, 0.6, nightT);
+    scene.fog.density = THREE.MathUtils.lerp(0.006, 0.011, nightT);
+    renderer.toneMappingExposure = THREE.MathUtils.lerp(1.1, 0.6, nightT);
     sunLight.shadow.radius = THREE.MathUtils.lerp(1, 4, nightT);
     // Warm-to-cool fog transition
-    const fogR = THREE.MathUtils.lerp(0.23, 0.08, nightT);
-    const fogG = THREE.MathUtils.lerp(0.13, 0.06, nightT);
-    const fogB = THREE.MathUtils.lerp(0.25, 0.18, nightT);
+    const fogR = THREE.MathUtils.lerp(0.28, 0.1, nightT);
+    const fogG = THREE.MathUtils.lerp(0.18, 0.08, nightT);
+    const fogB = THREE.MathUtils.lerp(0.3, 0.2, nightT);
     if (!st.winter) scene.fog.color.setRGB(fogR, fogG, fogB);
     if (bloomPass) bloomPass.strength = THREE.MathUtils.lerp(0.25, 0.5, nightT);
     // Vignette deepens at night
@@ -5681,8 +5679,8 @@ async function init() {
   const menuLights = [];
   for (const hid of ['mat', 'uly', 'eva']) {
     const m = createHero(hid);
-    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], 10) + 0.1, 10);
-    m.scale.setScalar(1.8);
+    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], 12) + 0.1, 12);
+    m.scale.setScalar(1.3);
     m.rotation.y = 0;
     m.userData.menuBaseY = m.position.y;
     scene.add(m);
@@ -5691,15 +5689,15 @@ async function init() {
       hid === 'mat' ? 0x42a5f5 : hid === 'uly' ? 0xf48fb1 : 0xce93d8,
       0.8, 8
     );
-    light.position.set(menuPositions[hid], m.position.y + 3, 10);
+    light.position.set(menuPositions[hid], m.position.y + 3, 12);
     scene.add(light);
     menuLights.push(light);
   }
   st.menuLights = menuLights;
 
   // Position camera for the menu view
-  camera.position.set(0, 4.5, 20);
-  st.camTarget.set(0, 2.5, 8);
+  camera.position.set(0, 5.5, 22);
+  st.camTarget.set(0, 3.5, 10);
   camera.lookAt(st.camTarget);
 
   // Preload voice clips (non-blocking)
