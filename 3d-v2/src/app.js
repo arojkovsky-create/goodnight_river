@@ -13,7 +13,7 @@ export class App{
     this.cam.position.copy(c.p);this.cam.position.x+=this.px*.22+Math.sin(this.t*.23)*.05;this.cam.position.y+=this.py*.10+Math.sin(this.t*.31)*.025;this.cam.lookAt(c.l);this.fit();
     this.dim.v+=(this.dim.g-this.dim.v)*(1-Math.exp(-dt*this.dim.k));G.dim.value=this.dim.v;for(const u of this.upd)u(this.t,dt)}
   render(){this.post.render()}
-  run(){let last=performance.now(),acc=0,n=0,slow=0;this.r.setAnimationLoop(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;this.frame(Math.min(dt,.1));this.render();
+  run(){let last=performance.now(),acc=0,n=0,slow=0;this.r.setAnimationLoop(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;if(!this.cur)return;this.frame(Math.min(dt,.1));this.render();
       acc+=dt;if(++n==45){const f=n/acc;n=acc=0;if(document.hidden)return;if(f<34&&(this.dpr>.8||this.q<2)){if(++slow>1){slow=0;if(this.q<2&&this.dpr<1.3){this.q++;this.quality?.(this.q)}else{this.dpr=Math.max(.8,this.dpr*.86);this.rs()}}}else slow=0;this.fps=f}})}
 }
 // a ring of warm fireflies that quietly shows the child where to tap

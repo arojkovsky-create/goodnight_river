@@ -1,0 +1,6 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><div id="v" style="position:fixed;inset:0"></div><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// every party effect on a dark stage
+import {App} from './app.js';import * as T from 'three/webgpu';import {makeFx} from './fx.js';const app=new App;await app.init(document.getElementById('v'),{manual:true});app.dim.v=1;app.scene.background=new T.Color(0x141a3a);app.look([0,1.4,6],[0,1.4,0],2.6,1.8,true);const fx=makeFx(app);app.upd.push((t,dt)=>fx.update(dt));
+Object.assign(window,{app,fx,adv(s,dt=1/30){for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)},grab(){app.render();return app.r.domElement.toDataURL('image/jpeg',.93)}});window.ready=1;
+</script></body>

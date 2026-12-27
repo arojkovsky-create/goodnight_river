@@ -12,7 +12,7 @@ try{const app=new App;await app.init($('v'),{manual:man});const game=new Game(ap
  else{app.frame(.016);await app.r.compileAsync(app.scene,app.cam);app.render();app.run()}
  const c=$('c');game.onMenu=on=>c.classList.toggle('on',on);game.menu_=async()=>{await openMenu(game,q);game.onMenu(!game.on)};
  // authors whose recordings ask to be named
- c.onclick=()=>{const L=new Map;for(const f of Object.values(game.sound.m.files))for(const o of f.source||[])if(/^CC BY/.test(o.licence))L.set(o.title,o);const u=$('a').querySelector('ul');u.textContent='';for(const o of L.values()){const li=document.createElement('li'),k=document.createElement('a');k.textContent=o.title;k.href=o.url;k.target='_blank';k.rel='noopener';li.append(k,` (${o.author}), ${o.licence}, обрезано и сведено для игры`);u.append(li)}$('a').showModal()};
+ c.onclick=()=>{const L=new Map;for(const f of Object.values(game.sound.m.files))for(const o of f.source||[])if(/^CC BY/.test(o.licence))L.set(o.title,o);const u=$('a').querySelector('ul');u.textContent='';for(const o of L.values()){const li=document.createElement('li'),k=document.createElement('a');k.textContent=o.title;k.href=o.url;k.target='_blank';k.rel='noopener';const y=document.createElement('a');y.textContent=o.licence;y.href='https://creativecommons.org/licenses/by/'+o.licence.slice(6)+'/';y.target='_blank';y.rel='noopener';li.append(k,` (${o.author}), `,y,', обрезано и сведено для игры');u.append(li)}$('a').showModal()};
  await game.menu_();l.classList.remove('on');window.ready=1;
 }catch(e){console.error(e);l.classList.add('on');$('m').textContent='Не получилось запустить 3D на этом устройстве. '+e.message}
 </script></body></html>

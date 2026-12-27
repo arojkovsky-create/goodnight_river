@@ -5,7 +5,9 @@ export class Sound{
   // must be called from a touch
   unlock(){if(this.c){if(this.c.state!='running')this.c.resume();return}const c=this.c=new (self.AudioContext||self.webkitAudioContext)();c.resume();this.master=c.createGain();this.master.connect(c.destination);const bus=n=>{const g=this[n]=c.createGain();g.connect(this.master)};['fx','amb','vox','mus'].forEach(bus);this.lp=c.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=900;this.lp.connect(this.amb);this.ambience(this.want);const q=this.tune;this.tune=null;if(q)this.music(q)}
   ok(f){const q=this.m.files[f];return !q||q.status!='pending'}
-  buf(f){if(!this.bufs.has(f)){this.bufs.set(f,fetch(this.base+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>this.c.decodeAudioData(a)).catch(()=>null));if(this.bufs.size>70)this.bufs.delete(this.bufs.keys().next().value)}return this.bufs.get(f)}
+  // in the published page short sounds travel together: manifest.packs = {file:[pack, start, length]}
+  raw(f){const get=u=>fetch(this.base+u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),k=this.m.packs?.[f];if(!k)return get(f);const P=this.packs||={};return(P[k[0]]||=get(k[0]).catch(e=>{delete P[k[0]];throw e})).then(a=>a.slice(k[1],k[1]+k[2]))}
+  buf(f){if(!this.bufs.has(f)){this.bufs.set(f,this.raw(f).then(a=>this.c.decodeAudioData(a)).catch(()=>null));if(this.bufs.size>70)this.bufs.delete(this.bufs.keys().next().value)}return this.bufs.get(f)}
   pick(L,k){let i=Math.random()*L.length|0;if(L.length>1&&i==this.last[k])i=(i+1)%L.length;this.last[k]=i;return L[i]}
   async shot(f,{bus='fx',gain=1,rate=1}={}){const talk=f?.startsWith('speech/');if(!this.c||!f||!this.ok(f))return 0;const b=await this.buf(f);if(!b)return 0;
     // people finish their sentence: an animal does not interrupt the narrator
@@ -25,7 +27,7 @@ export class Sound{
   async talk(...L){const g=this.gen;for(const [n,gap=.6] of L){if(!this.c||g!==this.gen)return;await new Promise(r=>setTimeout(r,gap*1000));if(g!==this.gen)return;const d=await this.say(n);await new Promise(r=>setTimeout(r,d*1000))}}
   // one quiet tune at a time. Half the sample rate is enough for a music box and takes half the memory
   async music(n){if(this.tune==n)return;this.tune=n;if(!this.c||!this.m)return;const old=this.playing;this.playing=null;old?.stop(1.2);if(!n)return;const f='music/'+n+'.mp3',q=this.m.files[f];if(!q)return;
-    const b=await fetch(this.base+f).then(r=>r.arrayBuffer()).then(a=>new (self.OfflineAudioContext||self.webkitOfflineAudioContext)(2,1,22050).decodeAudioData(a)).catch(()=>null);if(!b||this.tune!=n)return;const c=this.c,s=c.createBufferSource(),g=c.createGain(),t=c.currentTime;s.buffer=b;s.loop=true;s.loopStart=q.loopStart??0;s.loopEnd=q.loopEnd??b.duration;g.gain.value=0;g.gain.setTargetAtTime(1,t,1.4);s.connect(g).connect(this.mus);s.start(0,s.loopStart);this.playing={s,g,stop:k=>{const t=c.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,k);s.stop(t+k*5)}}}
+    const b=await this.raw(f).then(a=>new (self.OfflineAudioContext||self.webkitOfflineAudioContext)(2,1,22050).decodeAudioData(a)).catch(()=>null);if(!b||this.tune!=n)return;const c=this.c,s=c.createBufferSource(),g=c.createGain(),t=c.currentTime;s.buffer=b;s.loop=true;s.loopStart=q.loopStart??0;s.loopEnd=q.loopEnd??b.duration;g.gain.value=0;g.gain.setTargetAtTime(1,t,1.4);s.connect(g).connect(this.mus);s.start(0,s.loopStart);this.playing={s,g,stop:k=>{const t=c.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,k);s.stop(t+k*5)}}}
   // k seconds of slow fading of everything, or back
   sink(to,k=.5){if(this.c)this.master.gain.setTargetAtTime(to,this.c.currentTime,k)}
   leave(){this.said=null;this.gen=(this.gen||0)+1;this.sceneLoops.forEach(l=>l.stop(.4));this.sceneLoops=[]}
