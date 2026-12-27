@@ -1,8 +1,13 @@
-import {Rig} from './rig.js';import {loadCharacter} from './character.js';import * as T from 'three/webgpu';
-export async function load(base,fur={}){const meta=await(await fetch(base+'cat.json')).json();const ch=await loadCharacter(base+'cat.glb',{meta,fur:{count:62000,len:.062,width:.0085,...fur},lid:0xc98a55,lash:0x3a1a10,eyeYaw:.16,eye:{iris:1.02,pupil:.60,c1:0xa2c64e,c2:0x3c7c3a,ring:0x12301a}});
+import {Rig} from './rig.js';import {loadCharacter,rng} from './character.js';import * as T from 'three/webgpu';import {attribute,normalize,varying,transformNormalToView,normalLocal} from 'three/tsl';
+export async function load(base,fur={}){const meta=await(await fetch(base+'cat.json')).json();const ch=await loadCharacter(base+'cat.glb',{meta,fur:{count:62000,len:.062,width:.0085,...fur},lid:0xb8652c,lash:0x3a1a10,eyeYaw:.16,eye:{iris:1.02,pupil:.60,c1:0xa2c64e,c2:0x3c7c3a,ring:0x12301a}});
   const w=new T.MeshStandardNodeMaterial({color:0xfff6e6,roughness:.5});if(ch.parts.whiskers){ch.parts.whiskers.material=w;ch.parts.whiskers.castShadow=false}ch.parts.lips.material=new T.MeshStandardNodeMaterial({color:0x4a1c18,roughness:.6});ch.parts.lips.castShadow=false;openEyes(ch);return ch}
-// wide open eyes: the upper lid slides right back into the brow (lid 0), lid 1 is closed
-export function openEyes(ch,up=1.28,lo=1.05){ch.applyFace=function(){for(const e of this.eyes){const c=Math.min(1,this.lid+Math.max(0,-this.look.y-.05)*.9);e.gu.rotation.set(-up+(up+.30)*c,0,e.s*this.lidTilt);e.gd.rotation.x=lo-(lo-.28)*Math.max(c,this.lidLow);const l=this.look.clone();l.applyAxisAngle(Y,-e.g.rotation.y);e.look.value.copy(l).normalize()}};ch.applyFace()}
+// short real fur on a lid, brushed towards the lashes, so that a closed eye reads as part of the face
+function lidFur(r,col,sd){const R=rng(sd),n=1500,P=[],N=[],C=[],I=[],q=new T.Color(col),a=new T.Vector3,d=new T.Vector3,s=new T.Vector3;for(let i=0;i<n;i++){const y=.20+.80*R(),h=R()*6.2832,k=Math.sqrt(1-y*y);a.set(k*Math.cos(h),y,k*Math.sin(h));d.set(a.x*y,-k,a.z*y).normalize();d.x+=(R()-.5)*.5;d.addScaledVector(a,-d.dot(a)).normalize();s.crossVectors(a,d);const L=r*(.17+.10*R())*Math.min(1,.45+y),w=r*.030,v=(.80+.42*R())*(.78+.22*Math.min(1,y*2.2));
+  for(const [t,e] of[[0,-1],[0,1],[.6,-.8],[.6,.8],[1,0]]){P.push(...[0,1,2].map(m=>a.getComponent(m)*r*(1+.11*Math.sin(t*2.2))+d.getComponent(m)*L*t+s.getComponent(m)*w*e));N.push(a.x+s.x*e*.25,a.y+s.y*e*.25,a.z+s.z*e*.25);const z=v*(.72+.42*t);C.push(q.r*z,q.g*z,q.b*z)}const b=i*5;I.push(b,b+1,b+2,b+1,b+3,b+2,b+2,b+3,b+4)}
+  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('lc',new T.Float32BufferAttribute(C,3));g.setIndex(I);const M=new T.MeshStandardNodeMaterial({roughness:.8,side:T.DoubleSide});M.colorNode=attribute('lc','vec3');M.normalNode=normalize(varying(transformNormalToView(normalLocal)));const m=new T.Mesh(g,M);m.frustumCulled=false;return m}
+// wide open eyes: the upper lid slides right back into the brow (lid 0), lid 1 is closed; a closed eye sinks and flattens
+export function openEyes(ch,{up=1.28,lo=1.05,lid=0xd38040}={}){const r=ch.meta.eye.r;for(const e of ch.eyes){e.gu.add(lidFur(r*1.07,lid,3));const f=lidFur(r*1.07,lid,8);f.scale.y=-1;e.gd.add(f);e.z=e.g.position.z}
+  ch.applyFace=function(){for(const e of this.eyes){const c=Math.min(1,this.lid+Math.max(0,-this.look.y-.05)*.9),k=Math.max(0,(c-.45)/.55),q=k*k*(3-2*k);e.g.scale.z=1-.42*q;e.g.position.z=e.z+r*.10*q;e.gu.rotation.set(-up+(up+.30)*c,0,e.s*this.lidTilt);e.gd.rotation.x=lo-(lo-.28)*Math.max(c,this.lidLow);const l=this.look.clone();l.applyAxisAngle(Y,-e.g.rotation.y);e.look.value.copy(l).normalize()}};ch.applyFace()}
 const Y=new T.Vector3(0,1,0);
 export const sit={root:[0,0,0],rootRot:[0,0,0],hips:[0,0,0],spine:[0,0,0],chest:[0,0,0],neck:[0,0,0],head:[0,0,0],jaw:[-.20],
   handL:[.112,.105,.24],handR:[-.112,.105,.24],handLRot:[0,0,0],handRRot:[0,0,0],elbowL:[.3,0,-1],elbowR:[-.3,0,-1],
@@ -28,7 +33,7 @@ export function tailLayer(n,phase=.55){return(g,add,t)=>{const c=g.g('tailC'),w=
   for(let i=1;i<=n;i++){const k='tail'+(i>1?i:''),a=w[0]*(.35+i*.28),x=(i>1?c[0]:0)*(1+(c[2]||0)*(i-n/2))+a*.45*Math.sin(ph*.7-i*phase+1),y=(i>1?c[1]:0)+a*Math.sin(ph-i*phase);if(i<=3)add[k]=[x,y,0];else if(B[k])B[k].rotation.set(x,y,0,'YXZ')}}}
 export function rig(ch,base=sit){const g=new Rig(ch,base,soft);g.layers.push(tailLayer(6));g.layers.push(tongueLayer);return g}
 // tong = [how far out, tilt, thickness]
-export const tongueLayer=g=>{const B=g.ch.B.tongue,t=g.g('tong');if(!B)return;B.position.copy(g.ch.rest.tongue);B.position.z+=t[0];B.rotation.x=t[1];B.scale.set(1,Math.max(.2,t[2]),1)};
+export const tongueLayer=g=>{const B=g.ch.B.tong,t=g.g('tong');if(!B)return;B.position.copy(g.ch.rest.tong);B.position.z+=t[0];B.rotation.x=t[1];B.scale.set(1,Math.max(.2,t[2]),1)};
 export const make=async(base,n=62000)=>rig(await load(base,{count:n}),sit);
 // what the cat can do as a guest in somebody else's home (see guest.js)
 const paw=[[0,{...batUp,...smile,handL:[.24,.78,.46],handLRot:[-1.2,0,0]}],[.4,{handL:[.34,.74,.46],handLRot:[-1.2,0,-.4]}],[.8,{handL:[.24,.78,.46],handLRot:[-1.2,0,.1]}],[1.2,{handL:[.34,.74,.46],handLRot:[-1.2,0,-.4]}],[1.6,{...sit,...smile}]];

@@ -18,11 +18,11 @@ q('ell',(0,.020,-.012),(.122,.118,.124),k=.05,bone='head',flow=(0,.1,-1),fur=.75
 E=np.array([.083,.022,.062]);ER=.0385
 q('ell',E+[.012,0,.006],(.037,.040,.039),k=.02,m=True,op=1)
 def P(c,r,**k): b.paint(np.array(c,float)+H,r,**k)
-base='#eee9df' if S else '#f6c945'
-P(E+[.004,0,.008],(.044,.046,.046),col='#8d8480' if S else '#d99a2c',fur=.08,soft=.3,m=True)
+base='#eee9df' if S else '#ffbe42'
+P(E+[.004,0,.008],(.044,.046,.046),col='#8d8480' if S else '#e8923a',fur=.08,soft=.3,m=True)
 P((.078,-.045,.062),(.04,.028,.04),col='#f0b9a4' if S else '#f59a3c',fur=.45,soft=.8,m=True,amt=.55)
-if not S: P((0,.10,-.04),(.075,.06,.10),col='#c98a26',soft=.9,amt=.6)
-b.paint((0,.12,0),(.16,.07,.2),col='#dcd3c6' if S else '#fbe08a',soft=.7,amt=.7)
+if not S: P((0,.10,-.04),(.075,.06,.10),col='#e08a2a',soft=.9,amt=.6)
+b.paint((0,.12,0),(.16,.07,.2),col='#dcd3c6' if S else '#ffd98a',soft=.7,amt=.7)
 A,v,f,n=mesh(b,(-.22,.02,-.29),(.22,.66,.30),h=.0052,tris=12000);a=attributes(b,A,v,f,n,bones,sig=.014,base=base,smooth=7,ao=.10,csig=.01);a['F']=np.where(a['F']<.12,a['F'],lap(f,len(v),a['F'],10))
 g=Glb();g.skeleton(bones);g.add('body',v,f,n,**a)
 up=Clay(H);lo=Clay(H)

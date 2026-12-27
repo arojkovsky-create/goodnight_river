@@ -33,5 +33,5 @@ export async function catScene(app,base,snd=()=>{},o={}){const s=app.scene;s.bac
   let tw=3;app.upd.push((t,dt)=>{idle+=dt;stage(t,dt);W.update(dt);g.update(dt);
     if(state=='rest'&&idle>1.5)h.show(head().add(V(0,.05,.1)),.5);else if(state=='hungry'&&idle>.8)h.show(V(.62,.16,1.18),.36);else if(state=='full'&&idle>1.2)h.show(head(),.5);else if(state=='bed'&&idle>.6)h.show(LAMP,.32);h.update(t,dt);
     if(app.auto!==false&&idle>(app.autoDelay||14)){if(state=='rest')D.greet();else if(state=='hungry')D.eat();else if(state=='full')D.sleepy();else if(state=='bed')D.night()}
-    if((tw-=dt)<0){tw=2.5+Math.random()*4;if(!g.q.length&&state!='busy')g.play(state=='asleep'?ear(Math.random()<.5?'L':'R'):state=='rest'||state=='bed'?[...ear(Math.random()<.5?'L':'R'),[.1,{lid:.7}],[1,{lid:.4}]]:[...ear(Math.random()<.5?'L':'R'),[.2,{head:[.02,(Math.random()-.5)*.7,(Math.random()-.5)*.14]}],[1.8,{head:P.sit.head}]])}});
+    if((tw-=dt)<0){tw=2.5+Math.random()*4;if(!g.q.length&&state!='busy')g.play(state=='asleep'?ear(Math.random()<.5?'L':'R'):state=='rest'||state=='bed'?[...ear(Math.random()<.5?'L':'R'),[.1,{lid:.78}],[1,{lid:state=='bed'?.66:.36}]]:[...ear(Math.random()<.5?'L':'R'),[.2,{head:[.02,(Math.random()-.5)*.7,(Math.random()-.5)*.14]}],[1.8,{head:P.sit.head}]])}});
   return{set,c,g,W,D,roll,get state(){return state}}}

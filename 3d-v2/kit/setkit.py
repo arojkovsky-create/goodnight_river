@@ -138,3 +138,18 @@ def bush(c,r,rg,n,ls,cols=GR,roses=0,rs=.13,dark=.5,rcol=('#a8233c','#f08a90'),f
         t=np.cross(q,rg.normal(0,1,3));t/=np.linalg.norm(t);leaf(p,t+q*.55+[0,-.15,0],q+rg.normal(0,.25,3),ls*rg.uniform(.7,1.3),cols[rg.integers(len(cols))],k=3,m_=2);M['leaf'][-1]['c']*=k
     for i in range(roses):
         q=np.array([rg.uniform(-.9,.9),rg.uniform(-.1,.95),rg.uniform(.35,1)]);q/=np.linalg.norm(q);rose(c+q*r*1.0,q+[0,.15,.2],rs*rg.uniform(.8,1.2),int(rg.integers(1e6)),rcol)
+
+def lantern(c0,k=1.):
+    """hurricane lamp standing at c0; glass is a separate material, the flame is live"""
+    c0=np.array(c0,float);n0={m:len(M.get(m,[])) for m in('brass','glass')}
+    def lat(pr,mat,col,n=50,seg=40,c=c0): v,f,uv,nn=lathe(smoothprof(pr,n),seg,c);put(mat,v,f,uv,lin(col),n=nn)
+    lat([(.001,0),(.13,.0),(.140,.012),(.137,.03),(.125,.042),(.118,.085),(.10,.11),(.06,.118),(.055,.135),(.075,.14),(.075,.152),(.03,.156)],'brass','#a5672f')
+    lat([(.066,.152),(.098,.19),(.112,.25),(.100,.31),(.076,.35),(.070,.362)],'glass','#ffffff')
+    lat([(.074,.358),(.082,.362),(.080,.385),(.060,.395),(.062,.430),(.088,.436),(.090,.448),(.05,.478),(.022,.49),(.020,.505),(.001,.51)],'brass','#a5672f')
+    for s in(-1,1):
+        p=spline([(s*.105,.05,0),(s*.165,.09,0),(s*.172,.22,0),(s*.158,.36,0),(s*.085,.425,0)],40)+c0;tube(p,.0125,10,False,'#a5672f','brass')
+    for a in(0,90): 
+        for s in(-1,1): q=np.linspace(-1,1,26);r_=.117*np.sqrt(1-(q*.42)**2);an=np.radians(a+45)+s*q*.75;tube(np.c_[c0[0]+np.cos(an)*r_,c0[1]+.255+q*.082,c0[2]+np.sin(an)*r_],.0042,6,False,'#a5672f','brass');tube(np.c_[c0[0]-np.cos(an)*r_,c0[1]+.255+q*.082,c0[2]-np.sin(an)*r_],.0042,6,False,'#a5672f','brass')
+    p=spline([(-.166,.20,0),(-.19,.42,.01),(-.10,.62,.02),(0,.665,.02),(.10,.62,.02),(.19,.42,.01),(.166,.20,0)],60)+c0;tube(p,.0065,8,False,'#8a5a30','brass')
+    for m in n0:
+        for p in M[m][n0[m]:]: p['v']=c0+(p['v']-c0)*k
