@@ -1910,7 +1910,7 @@ function createHedgehog() {
   hNose.material = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.05, clearcoat: 1.0 });
   head.add(hNose);
   head.add(new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })).translateX(0.015).translateY(0.02).translateZ(0.34));
-  addEyes(head, 0.12, 0.05, 0.22, 0.065, 0x212121);
+  addEyes(head, 0.12, 0.05, 0.22, 0.04, 0x212121);
   addCheeks(head, 0.15, -0.04, 0.16, 0.07);
   // Smile
   const mouth = mkSph(0.03, 0x795548, 0, -0.13, 0.24);
@@ -1918,9 +1918,10 @@ function createHedgehog() {
   head.add(mouth);
   head.position.set(0, 0.72, 0.4);
   g.add(head);
-  // Ears (tiny, peeking out from spines)
+  // Ears (larger, peeking out from spines)
   for (const s of [-1,1]) {
-    const ear = mkSph(0.05, 0xf5ece6, s*0.22, 0.85, 0.3);
+    const ear = mkSph(0.065, 0xf5ece6, s*0.25, 0.82, 0.32);
+    ear.scale.set(1.2, 0.8, 0.5);
     g.add(ear);
   }
   addLegs(g, [[-0.2,0.16,'legFL'],[0.2,0.16,'legFR'],[-0.2,-0.13,'legBL'],[0.2,-0.13,'legBR']], 0.06, 0.28, c);
@@ -2023,7 +2024,7 @@ function createFish() {
   // Head with eyes
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.18, c, 0, 0, 0));
-  addEyes(head, 0.12, 0.04, 0.16, 0.06, 0x212121);
+  addEyes(head, 0.1, 0.03, 0.14, 0.028, 0x212121);
   // Mouth — round fish mouth
   const mouth = mkSph(0.05, 0xe65100, 0, -0.06, 0.16);
   mouth.scale.set(0.8, 0.5, 0.6);
@@ -3518,9 +3519,9 @@ function createHero(heroId) {
   const head = new THREE.Group();
   head.name = 'head';
   head.add(mkSph(0.25, skinColor, 0, 0, 0));
-  // Hair
-  const hairMesh = mkSph(0.27, hair, 0, 0.08, -0.02);
-  hairMesh.scale.set(1.05, 0.9, 1);
+  // Hair — covers top half only, leaving face exposed
+  const hairMesh = mkSph(0.27, hair, 0, 0.14, -0.04);
+  hairMesh.scale.set(1.05, 0.7, 1.0);
   head.add(hairMesh);
   addEyes(head, 0.09, -0.03, 0.22, 0.025, 0x1565c0);
   // Cheeks
