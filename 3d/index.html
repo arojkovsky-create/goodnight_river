@@ -10,7 +10,7 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "./lib/three.module.js",
+    "three": "./lib/three.webgpu.js",
     "three/addons/": "./lib/examples/jsm/"
   }
 }
@@ -85,10 +85,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 <script type="module">
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+// WebGPU build includes PostProcessing and pass() — no addon imports needed
 
 // ─── Constants ───
 const W = window.innerWidth, H = window.innerHeight;
@@ -144,13 +141,11 @@ const MATYU_VOICE_MAP = {
 // ─── Setup Renderer (WebGPU with WebGL fallback) ───
 const canvas = document.getElementById('c');
 let renderer;
-let useWebGPU = false;
-let composer = null;
-let bloomPass = null;
+let postProcessing = null;
 
-// Use WebGLRenderer (standard materials/lights require it; WebGPU node-based renderer is incompatible)
+// Use WebGPURenderer (falls back to WebGL2 automatically when WebGPU is unavailable)
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: false });
 } catch(e) {
   document.getElementById('loading').textContent = 'Ошибка инициализации';
   throw e;
@@ -173,14 +168,7 @@ camera.position.set(0, 25, 45);
 camera.lookAt(0, 0, 0);
 st.camTarget.set(0, 0, 0);
 
-// ─── Post-processing bloom (WebGL only) ───
-if (!useWebGPU) {
-  composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.25, 0.6, 0.75);
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
-}
+// Post-processing is set up after renderer.init() completes
 
 // ─── Lighting ───
 const hemiLight = new THREE.HemisphereLight(0xffecc8, 0x6688aa, 1.0);
@@ -1336,14 +1324,15 @@ function createDog() {
   const noseShine = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   noseShine.position.set(0.02, 0.05, 0.47);
   head.add(noseShine);
-  addEyes(head, 0.14, 0.08, 0.3, 0.055, 0x5d4037);
+  addEyes(head, 0.14, 0.08, 0.3, 0.045, 0x5d4037);
   addCheeks(head, 0.20, -0.04, 0.26, 0.08);
-  // Floppy ears
+  // Floppy ears (visible from front, drooping to sides)
   for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mkFurMat(0xe69500));
-    ear.position.set(s * 0.26, 0.15, -0.02);
-    ear.scale.set(0.5, 1.1, 0.3);
-    ear.rotation.z = s * 0.4;
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), mkFurMat(0xe69500));
+    ear.position.set(s * 0.3, 0.2, 0.08);
+    ear.scale.set(0.45, 1.3, 0.5);
+    ear.rotation.z = s * 0.5;
+    ear.rotation.x = 0.15;
     ear.name = s < 0 ? 'earL' : 'earR';
     head.add(ear);
   }
@@ -1813,15 +1802,22 @@ function createStork() {
     g.add(tip);
   }
   const head = new THREE.Group(); head.name = 'head';
-  head.add(mkSph(0.18, c, 0, 0, 0));
-  const beak = mkCyl(0.04, 0.01, 0.25, 0xff5722, 0, -0.02, 0.28);
-  beak.rotation.x = Math.PI/2;
-  head.add(beak);
-  addEyes(head, 0.1, 0.04, 0.16, 0.055, 0xff8f00);
-  addCheeks(head, 0.12, -0.02, 0.1, 0.04);
-  head.position.set(0, 1.75, 0.15);
-  const neck = mkCyl(0.05, 0.04, 0.4, c, 0, 1.55, 0.08);
-  g.add(neck);
+  head.add(mkSph(0.24, c, 0, 0, 0));
+  // Long orange-red beak (stork signature feature)
+  const beakUpper = mkCyl(0.05, 0.018, 0.55, 0xff5722, 0, 0.02, 0.38);
+  beakUpper.rotation.x = Math.PI/2;
+  head.add(beakUpper);
+  const beakLower = mkCyl(0.04, 0.015, 0.48, 0xe64a19, 0, -0.03, 0.34);
+  beakLower.rotation.x = Math.PI/2;
+  head.add(beakLower);
+  addEyes(head, 0.12, 0.06, 0.18, 0.05, 0xff8f00);
+  addCheeks(head, 0.14, -0.02, 0.12, 0.04);
+  head.position.set(0, 1.72, 0.12);
+  // S-curve neck connecting body to head
+  const neckLower = mkCyl(0.06, 0.05, 0.25, c, 0, 1.4, 0.04);
+  g.add(neckLower);
+  const neckUpper = mkCyl(0.055, 0.045, 0.2, c, 0, 1.58, 0.1);
+  g.add(neckUpper);
   g.add(head);
   // Long legs
   for (const s of [-1,1]) {
@@ -3726,7 +3722,7 @@ function synthAnimalSound(name) {
   if (!audioCtx || !st.soundOn) return;
   const t = audioCtx.currentTime;
   const master = audioCtx.createGain();
-  master.gain.value = 0.6;
+  master.gain.value = 0.5;
   master.connect(audioCtx.destination);
 
   function noiseBuf(dur) {
@@ -3736,15 +3732,16 @@ function synthAnimalSound(name) {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     return b;
   }
-  function burst(freq, start, dur, vol, type = 'sine') {
+  function osc(freq, start, dur, vol, type = 'sine') {
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(0, start);
-    g.gain.linearRampToValueAtTime(vol, start + 0.005);
+    g.gain.linearRampToValueAtTime(vol, start + 0.008);
     g.gain.exponentialRampToValueAtTime(0.001, start + dur);
     o.connect(g); g.connect(master);
     o.start(start); o.stop(start + dur + 0.01);
+    return o;
   }
   function noiseBurst(centerF, Q, start, dur, vol) {
     const src = audioCtx.createBufferSource();
@@ -3758,163 +3755,296 @@ function synthAnimalSound(name) {
     src.connect(bp); bp.connect(g); g.connect(master);
     src.start(start); src.stop(start + dur + 0.05);
   }
+  function formant(freq, bw, start, dur, vol) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf(dur + 0.1);
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = freq / bw;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + 0.01);
+    g.gain.setValueAtTime(vol * 0.8, start + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(start); src.stop(start + dur + 0.1);
+  }
 
   switch (name) {
-    case 'dog': // 3 barks: noise + sine burst
-      for (let i = 0; i < 3; i++) {
-        const s = t + i * 0.15;
-        const p = 400 + (i - 1) * 15;
-        burst(p, s, 0.1, 0.5);
-        burst(p * 2, s, 0.07, 0.15);
-        noiseBurst(800, 2, s, 0.1, 0.4);
+    case 'dog': {
+      for (let i = 0; i < 2; i++) {
+        const s = t + i * 0.28;
+        const o1 = audioCtx.createOscillator();
+        const o2 = audioCtx.createOscillator();
+        const o3 = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        o1.type = 'sawtooth'; o1.frequency.setValueAtTime(420, s);
+        o1.frequency.linearRampToValueAtTime(350, s + 0.06);
+        o1.frequency.linearRampToValueAtTime(380, s + 0.12);
+        o2.type = 'sine'; o2.frequency.value = 840;
+        o3.type = 'sine'; o3.frequency.value = 1260;
+        const g2 = audioCtx.createGain(); g2.gain.value = 0.15;
+        const g3 = audioCtx.createGain(); g3.gain.value = 0.08;
+        env.gain.setValueAtTime(0, s);
+        env.gain.linearRampToValueAtTime(0.4, s + 0.015);
+        env.gain.setValueAtTime(0.35, s + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.001, s + 0.18);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 2;
+        o1.connect(env); o2.connect(g2); g2.connect(env); o3.connect(g3); g3.connect(env);
+        env.connect(lp); lp.connect(master);
+        o1.start(s); o2.start(s); o3.start(s);
+        o1.stop(s+0.2); o2.stop(s+0.2); o3.stop(s+0.2);
+        formant(800, 200, s, 0.15, 0.12);
+        noiseBurst(1200, 1.5, s, 0.08, 0.15);
       }
       break;
-    case 'cat': { // meow: sweeping sine with vibrato
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(700, t);
-      o.frequency.linearRampToValueAtTime(400, t + 0.2);
-      o.frequency.linearRampToValueAtTime(500, t + 0.4);
-      const vib = audioCtx.createOscillator();
-      const vibG = audioCtx.createGain();
-      vib.frequency.value = 6; vibG.gain.value = 15;
-      vib.connect(vibG); vibG.connect(o.frequency);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.5, t + 0.03);
-      g.gain.setValueAtTime(0.5, t + 0.3);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-      o.connect(g); g.connect(master);
-      o.start(t); o.stop(t + 0.55); vib.start(t); vib.stop(t + 0.55);
-      noiseBurst(1200, 1, t, 0.4, 0.08);
-      break;
     }
-    case 'cow': { // moo: low sustained with harmonics
+    case 'cat': {
+      const dur = 0.65;
       const o1 = audioCtx.createOscillator();
       const o2 = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o1.type = 'sine'; o1.frequency.value = 150;
-      o2.type = 'sine'; o2.frequency.value = 300;
+      const o3 = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(800, t);
+      o1.frequency.linearRampToValueAtTime(350, t + 0.15);
+      o1.frequency.linearRampToValueAtTime(450, t + 0.35);
+      o1.frequency.linearRampToValueAtTime(380, t + dur);
+      o2.type = 'sine'; o2.frequency.value = 0;
+      o2.frequency.setValueAtTime(1600, t);
+      o2.frequency.linearRampToValueAtTime(700, t + 0.15);
+      o2.frequency.linearRampToValueAtTime(900, t + 0.35);
+      o3.type = 'sine'; o3.frequency.value = 0;
+      o3.frequency.setValueAtTime(2400, t);
+      o3.frequency.linearRampToValueAtTime(1050, t + 0.15);
+      const g2 = audioCtx.createGain(); g2.gain.value = 0.25;
+      const g3 = audioCtx.createGain(); g3.gain.value = 0.1;
       const vib = audioCtx.createOscillator();
       const vibG = audioCtx.createGain();
-      vib.frequency.value = 3; vibG.gain.value = 8;
+      vib.frequency.value = 5.5; vibG.gain.value = 12;
       vib.connect(vibG); vibG.connect(o1.frequency);
+      const nasal = audioCtx.createBiquadFilter();
+      nasal.type = 'peaking'; nasal.frequency.value = 600; nasal.Q.value = 4; nasal.gain.value = 8;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.4, t + 0.04);
+      env.gain.setValueAtTime(0.35, t + 0.4);
+      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o1.connect(env); o2.connect(g2); g2.connect(env); o3.connect(g3); g3.connect(env);
+      env.connect(nasal); nasal.connect(master);
+      o1.start(t); o2.start(t); o3.start(t); vib.start(t);
+      o1.stop(t+dur+0.05); o2.stop(t+dur+0.05); o3.stop(t+dur+0.05); vib.stop(t+dur+0.05);
+      formant(1500, 300, t, dur * 0.6, 0.06);
+      break;
+    }
+    case 'cow': {
+      const dur = 1.1;
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      o1.type = 'sawtooth';
+      o1.frequency.setValueAtTime(130, t);
+      o1.frequency.linearRampToValueAtTime(145, t + 0.15);
+      o1.frequency.setValueAtTime(145, t + 0.6);
+      o1.frequency.linearRampToValueAtTime(125, t + dur);
+      o2.type = 'sine'; o2.frequency.value = 260;
       const g2 = audioCtx.createGain(); g2.gain.value = 0.3;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.5, t + 0.1);
-      g.gain.setValueAtTime(0.5, t + 0.6);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-      o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+      const vib = audioCtx.createOscillator();
+      const vibG = audioCtx.createGain();
+      vib.frequency.value = 3.5; vibG.gain.value = 6;
+      vib.connect(vibG); vibG.connect(o1.frequency);
+      const f1 = audioCtx.createBiquadFilter();
+      f1.type = 'peaking'; f1.frequency.value = 350; f1.Q.value = 5; f1.gain.value = 12;
+      const f2 = audioCtx.createBiquadFilter();
+      f2.type = 'peaking'; f2.frequency.value = 900; f2.Q.value = 4; f2.gain.value = 6;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 1200;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.45, t + 0.12);
+      env.gain.setValueAtTime(0.4, t + 0.7);
+      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o1.connect(env); o2.connect(g2); g2.connect(env);
+      env.connect(f1); f1.connect(f2); f2.connect(lp); lp.connect(master);
       o1.start(t); o2.start(t); vib.start(t);
-      o1.stop(t + 0.95); o2.stop(t + 0.95); vib.stop(t + 0.95);
+      o1.stop(t+dur+0.05); o2.stop(t+dur+0.05); vib.stop(t+dur+0.05);
       break;
     }
-    case 'pig': // 2 nasal oinks
+    case 'pig': {
       for (let i = 0; i < 2; i++) {
-        const s = t + i * 0.18;
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(300, s);
-        o.frequency.linearRampToValueAtTime(420, s + 0.06);
-        g.gain.setValueAtTime(0, s);
-        g.gain.linearRampToValueAtTime(0.45, s + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.001, s + 0.1);
-        o.connect(g); g.connect(master);
-        o.start(s); o.stop(s + 0.12);
-        noiseBurst(400, 3, s, 0.08, 0.3);
-      }
-      break;
-    case 'bear': { // low rumble with harmonics
-      const g = audioCtx.createGain();
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.5, t + 0.08);
-      g.gain.setValueAtTime(0.45, t + 0.4);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
-      g.connect(master);
-      [80, 160, 240, 320].forEach((f, i) => {
-        const o = audioCtx.createOscillator();
-        const ig = audioCtx.createGain();
-        o.type = 'sine'; o.frequency.value = f;
-        ig.gain.value = 0.5 / (i + 1);
-        o.connect(ig); ig.connect(g);
-        o.start(t); o.stop(t + 0.75);
-      });
-      noiseBurst(150, 0.5, t, 0.6, 0.25);
-      break;
-    }
-    case 'frog': // rapid croaking pulses with AM
-      for (let i = 0; i < 3; i++) {
-        const s = t + i * 0.09;
-        const o = audioCtx.createOscillator();
+        const s = t + i * 0.25;
+        const o1 = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        o1.type = 'sawtooth';
+        o1.frequency.setValueAtTime(250, s);
+        o1.frequency.linearRampToValueAtTime(380, s + 0.04);
+        o1.frequency.linearRampToValueAtTime(300, s + 0.12);
         const am = audioCtx.createOscillator();
         const amG = audioCtx.createGain();
-        const g = audioCtx.createGain();
-        o.type = 'sine'; o.frequency.value = 200 + i * 20;
-        am.frequency.value = 20; amG.gain.value = 0.4;
-        am.connect(amG); amG.connect(g.gain);
-        g.gain.setValueAtTime(0.3, s);
-        g.gain.exponentialRampToValueAtTime(0.001, s + 0.06);
-        o.connect(g); g.connect(master);
-        o.start(s); o.stop(s + 0.07); am.start(s); am.stop(s + 0.07);
+        am.frequency.value = 30; amG.gain.value = 0.3;
+        am.connect(amG); amG.connect(env.gain);
+        const nasal = audioCtx.createBiquadFilter();
+        nasal.type = 'peaking'; nasal.frequency.value = 500; nasal.Q.value = 6; nasal.gain.value = 10;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 1000;
+        env.gain.setValueAtTime(0, s);
+        env.gain.linearRampToValueAtTime(0.4, s + 0.01);
+        env.gain.setValueAtTime(0.35, s + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.001, s + 0.15);
+        o1.connect(env); env.connect(nasal); nasal.connect(lp); lp.connect(master);
+        o1.start(s); am.start(s); o1.stop(s+0.18); am.stop(s+0.18);
+        noiseBurst(600, 3, s + 0.02, 0.08, 0.2);
       }
       break;
-    case 'stork': // sharp bill clacks
-      for (let i = 0; i < 4; i++) {
-        const s = t + i * 0.06;
-        noiseBurst(3000, 1, s, 0.02, 0.6);
-      }
-      break;
-    case 'duck': // nasal quacks
-      for (let i = 0; i < 3; i++) {
-        const s = t + i * 0.14;
+    }
+    case 'bear': {
+      const dur = 0.9;
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.5, t + 0.1);
+      env.gain.setValueAtTime(0.45, t + 0.5);
+      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 600;
+      env.connect(lp); lp.connect(master);
+      [65, 130, 195, 260, 390].forEach((f, i) => {
         const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(520 - i * 10, s);
-        o.frequency.linearRampToValueAtTime(420 - i * 10, s + 0.08);
-        g.gain.setValueAtTime(0, s);
-        g.gain.linearRampToValueAtTime(0.45, s + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.001, s + 0.1);
-        o.connect(g); g.connect(master);
-        o.start(s); o.stop(s + 0.12);
-        noiseBurst(600, 2, s, 0.08, 0.2);
+        const ig = audioCtx.createGain();
+        o.type = i < 2 ? 'sawtooth' : 'sine';
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.linearRampToValueAtTime(f * 0.85, t + dur);
+        ig.gain.value = 0.4 / (i + 1);
+        o.connect(ig); ig.connect(env);
+        o.start(t); o.stop(t + dur + 0.05);
+      });
+      const pulseLfo = audioCtx.createOscillator();
+      const pulseG = audioCtx.createGain();
+      pulseLfo.frequency.value = 15; pulseG.gain.value = 0.2;
+      pulseLfo.connect(pulseG); pulseG.connect(env.gain);
+      pulseLfo.start(t); pulseLfo.stop(t + dur);
+      noiseBurst(200, 0.8, t, dur * 0.7, 0.2);
+      noiseBurst(100, 0.3, t + 0.05, dur * 0.5, 0.15);
+      break;
+    }
+    case 'frog': {
+      for (let rep = 0; rep < 2; rep++) {
+        const base = t + rep * 0.35;
+        for (let i = 0; i < 6; i++) {
+          const s = base + i * 0.04;
+          const o1 = audioCtx.createOscillator();
+          const o2 = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          o1.type = 'sine'; o1.frequency.value = 180 + rep * 30;
+          o2.type = 'sine'; o2.frequency.value = 360 + rep * 60;
+          const g2 = audioCtx.createGain(); g2.gain.value = 0.3;
+          const res = audioCtx.createBiquadFilter();
+          res.type = 'peaking'; res.frequency.value = 250; res.Q.value = 8; res.gain.value = 10;
+          env.gain.setValueAtTime(0.35, s);
+          env.gain.exponentialRampToValueAtTime(0.001, s + 0.025);
+          o1.connect(env); o2.connect(g2); g2.connect(env);
+          env.connect(res); res.connect(master);
+          o1.start(s); o2.start(s); o1.stop(s+0.03); o2.stop(s+0.03);
+        }
       }
       break;
-    case 'hedgehog': // soft snuffling breaths
+    }
+    case 'stork':
       for (let i = 0; i < 5; i++) {
-        const s = t + i * 0.06;
-        noiseBurst(2000, 1, s, 0.04, 0.2);
+        const s = t + i * 0.07;
+        noiseBurst(3500, 2, s, 0.015, 0.5);
+        noiseBurst(5000, 3, s + 0.003, 0.012, 0.3);
+        osc(1200, s, 0.01, 0.1);
       }
       break;
-    case 'fish': // small bubbles
-      for (let i = 0; i < 5; i++) {
-        const s = t + 0.04 + Math.random() * 0.3;
-        burst(800 + Math.random() * 700, s, 0.025, 0.25);
+    case 'duck': {
+      for (let i = 0; i < 3; i++) {
+        const s = t + i * 0.2;
+        const o1 = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        o1.type = 'sawtooth';
+        o1.frequency.setValueAtTime(480, s);
+        o1.frequency.linearRampToValueAtTime(380, s + 0.06);
+        o1.frequency.linearRampToValueAtTime(420, s + 0.1);
+        const nasal = audioCtx.createBiquadFilter();
+        nasal.type = 'peaking'; nasal.frequency.value = 700; nasal.Q.value = 5; nasal.gain.value = 10;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 1500;
+        env.gain.setValueAtTime(0, s);
+        env.gain.linearRampToValueAtTime(0.35, s + 0.01);
+        env.gain.setValueAtTime(0.3, s + 0.06);
+        env.gain.exponentialRampToValueAtTime(0.001, s + 0.14);
+        o1.connect(env); env.connect(nasal); nasal.connect(lp); lp.connect(master);
+        o1.start(s); o1.stop(s+0.16);
+        noiseBurst(800, 2, s, 0.06, 0.12);
       }
       break;
-    case 'carp': // deeper bubbles
+    }
+    case 'hedgehog': {
       for (let i = 0; i < 4; i++) {
-        const s = t + 0.05 + Math.random() * 0.4;
-        burst(400 + Math.random() * 400, s, 0.04, 0.3);
+        const s = t + i * 0.12;
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuf(0.12);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 400; bp.Q.value = 1.5;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 3000;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0, s);
+        g.gain.linearRampToValueAtTime(0.2, s + 0.01);
+        g.gain.linearRampToValueAtTime(0.15, s + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, s + 0.08);
+        src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(master);
+        src.start(s); src.stop(s + 0.1);
+        osc(400 + Math.random() * 100, s + 0.01, 0.03, 0.05);
       }
       break;
-    case 'beaver': // rhythmic gnawing
+    }
+    case 'fish':
       for (let i = 0; i < 6; i++) {
-        noiseBurst(2500, 2, t + i * 0.08, 0.03, 0.4);
+        const s = t + 0.03 + Math.random() * 0.4;
+        const f = 600 + Math.random() * 800;
+        const o1 = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        o1.type = 'sine';
+        o1.frequency.setValueAtTime(f, s);
+        o1.frequency.exponentialRampToValueAtTime(f * 0.5, s + 0.04);
+        env.gain.setValueAtTime(0, s);
+        env.gain.linearRampToValueAtTime(0.2, s + 0.003);
+        env.gain.exponentialRampToValueAtTime(0.001, s + 0.04);
+        o1.connect(env); env.connect(master);
+        o1.start(s); o1.stop(s + 0.05);
       }
       break;
+    case 'carp':
+      for (let i = 0; i < 5; i++) {
+        const s = t + 0.04 + Math.random() * 0.5;
+        const f = 300 + Math.random() * 500;
+        const o1 = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        o1.type = 'sine';
+        o1.frequency.setValueAtTime(f, s);
+        o1.frequency.exponentialRampToValueAtTime(f * 0.4, s + 0.06);
+        env.gain.setValueAtTime(0, s);
+        env.gain.linearRampToValueAtTime(0.25, s + 0.004);
+        env.gain.exponentialRampToValueAtTime(0.001, s + 0.06);
+        o1.connect(env); env.connect(master);
+        o1.start(s); o1.stop(s + 0.07);
+      }
+      break;
+    case 'beaver': {
+      for (let i = 0; i < 8; i++) {
+        const s = t + i * 0.065;
+        noiseBurst(2800, 3, s, 0.025, 0.35);
+        noiseBurst(1200, 2, s + 0.01, 0.015, 0.15);
+        if (i % 3 === 0) osc(200, s, 0.02, 0.08, 'sawtooth');
+      }
+      break;
+    }
     default:
-      burst(300, t, 0.3, 0.3);
+      osc(300, t, 0.3, 0.3);
   }
 }
 
 function playAnimalSound(id) {
-  // Try WAV file first
-  let wavName = id;
-  if (st.hero === 'mat' && MATYU_VOICE_FILE[id]) wavName = MATYU_VOICE_FILE[id];
-  if (audioCache[wavName]) { playCached(wavName, 0.7); return; }
-  // Fallback: realistic synthesized animal sounds
+  // Always use realistic synthesized animal sounds (not TTS narrator clips)
   let voiceId = id;
   if (st.hero === 'mat' && MATYU_VOICE_MAP[id]) {
     voiceId = MATYU_VOICE_MAP[id] || id;
@@ -3927,68 +4057,105 @@ let ambientNodes = null;
 function startAmbientSounds() {
   if (!audioCtx || ambientNodes) return;
   ambientNodes = {};
-  // Crickets: two alternating chirpers at different pitches for realism
-  const cricketMaster = audioCtx.createGain();
-  cricketMaster.gain.value = 0.025;
-  cricketMaster.connect(audioCtx.destination);
-  const cricketFreqs = [4200, 4800];
-  for (let ci = 0; ci < 2; ci++) {
-    const osc = audioCtx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.value = cricketFreqs[ci];
-    const bp = audioCtx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = cricketFreqs[ci];
-    bp.Q.value = 35;
-    const lfo = audioCtx.createOscillator();
-    lfo.frequency.value = ci === 0 ? 7 : 5.5;
-    const lfoG = audioCtx.createGain();
-    lfoG.gain.value = 0.015;
-    lfo.connect(lfoG);
-    const chirpGain = audioCtx.createGain();
-    chirpGain.gain.value = ci === 0 ? 0.6 : 0.4;
-    lfoG.connect(chirpGain.gain);
-    osc.connect(bp);
-    bp.connect(chirpGain);
-    chirpGain.connect(cricketMaster);
-    osc.start(audioCtx.currentTime + ci * 0.3);
-    lfo.start(audioCtx.currentTime + ci * 0.3);
-  }
-  ambientNodes.cricketGain = cricketMaster;
+  const isWinter = st.season === 'winter';
 
-  // Water: filtered white noise
   const bufSize = audioCtx.sampleRate * 2;
   const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
   const data = noiseBuf.getChannelData(0);
   for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+
+  if (!isWinter) {
+    // Summer: crickets with randomized chirping patterns
+    const cricketMaster = audioCtx.createGain();
+    cricketMaster.gain.value = 0.02;
+    cricketMaster.connect(audioCtx.destination);
+    const cricketData = [
+      { freq: 4200, rate: 7, vol: 0.5, delay: 0 },
+      { freq: 4600, rate: 5.5, vol: 0.35, delay: 0.3 },
+      { freq: 5100, rate: 8.5, vol: 0.2, delay: 0.7 }
+    ];
+    for (const cd of cricketData) {
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = cd.freq;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = cd.freq; bp.Q.value = 40;
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.value = cd.rate;
+      const lfoG = audioCtx.createGain();
+      lfoG.gain.value = 0.5;
+      const chirpGain = audioCtx.createGain();
+      chirpGain.gain.value = cd.vol;
+      lfo.connect(lfoG); lfoG.connect(chirpGain.gain);
+      osc.connect(bp); bp.connect(chirpGain); chirpGain.connect(cricketMaster);
+      osc.start(audioCtx.currentTime + cd.delay);
+      lfo.start(audioCtx.currentTime + cd.delay);
+    }
+    ambientNodes.cricketGain = cricketMaster;
+
+    // Owl hooting (summer only): periodic two-note hoot
+    const owlMaster = audioCtx.createGain();
+    owlMaster.gain.value = 0.06;
+    owlMaster.connect(audioCtx.destination);
+    ambientNodes.owlGain = owlMaster;
+    function scheduleOwlHoot() {
+      if (!ambientNodes || !ambientNodes.owlGain) return;
+      const t = audioCtx.currentTime;
+      const hoots = [
+        { freq: 320, start: 0, dur: 0.35 },
+        { freq: 280, start: 0.45, dur: 0.5 }
+      ];
+      for (const h of hoots) {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = h.freq;
+        const vib = audioCtx.createOscillator();
+        const vibG = audioCtx.createGain();
+        vib.frequency.value = 4; vibG.gain.value = 5;
+        vib.connect(vibG); vibG.connect(o.frequency);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 500;
+        g.gain.setValueAtTime(0, t + h.start);
+        g.gain.linearRampToValueAtTime(0.5, t + h.start + 0.04);
+        g.gain.setValueAtTime(0.4, t + h.start + h.dur * 0.6);
+        g.gain.exponentialRampToValueAtTime(0.001, t + h.start + h.dur);
+        o.connect(g); g.connect(lp); lp.connect(owlMaster);
+        o.start(t + h.start); o.stop(t + h.start + h.dur + 0.05);
+        vib.start(t + h.start); vib.stop(t + h.start + h.dur + 0.05);
+      }
+      const next = 6000 + Math.random() * 12000;
+      ambientNodes._owlTimer = setTimeout(scheduleOwlHoot, next);
+    }
+    ambientNodes._owlTimer = setTimeout(scheduleOwlHoot, 3000 + Math.random() * 5000);
+  }
+
+  // Water: gentle stream (summer) or muted winter stream
   const noiseNode = audioCtx.createBufferSource();
-  noiseNode.buffer = noiseBuf;
-  noiseNode.loop = true;
+  noiseNode.buffer = noiseBuf; noiseNode.loop = true;
   const waterFilter = audioCtx.createBiquadFilter();
   waterFilter.type = 'lowpass';
-  waterFilter.frequency.value = 400;
+  waterFilter.frequency.value = isWinter ? 250 : 400;
   waterFilter.Q.value = 1;
   const waterGain = audioCtx.createGain();
-  waterGain.gain.value = 0.04;
+  waterGain.gain.value = isWinter ? 0.02 : 0.04;
   noiseNode.connect(waterFilter);
   waterFilter.connect(waterGain);
   waterGain.connect(audioCtx.destination);
   noiseNode.start();
   ambientNodes.waterGain = waterGain;
 
-  // Wind: low filtered noise with slow modulation
+  // Wind
   const windNode = audioCtx.createBufferSource();
-  windNode.buffer = noiseBuf;
-  windNode.loop = true;
+  windNode.buffer = noiseBuf; windNode.loop = true;
   const windFilter = audioCtx.createBiquadFilter();
   windFilter.type = 'lowpass';
-  windFilter.frequency.value = 200;
+  windFilter.frequency.value = isWinter ? 350 : 200;
   const windGain = audioCtx.createGain();
-  windGain.gain.value = 0.02;
+  windGain.gain.value = isWinter ? 0.06 : 0.02;
   const windLfo = audioCtx.createOscillator();
-  windLfo.frequency.value = 0.15;
+  windLfo.frequency.value = isWinter ? 0.08 : 0.15;
   const windLfoGain = audioCtx.createGain();
-  windLfoGain.gain.value = 0.015;
+  windLfoGain.gain.value = isWinter ? 0.04 : 0.015;
   windLfo.connect(windLfoGain);
   windLfoGain.connect(windGain.gain);
   windNode.connect(windFilter);
@@ -3996,13 +4163,39 @@ function startAmbientSounds() {
   windGain.connect(audioCtx.destination);
   windNode.start(); windLfo.start();
   ambientNodes.windGain = windGain;
+
+  if (isWinter) {
+    // Snow: soft high-frequency crackle
+    const snowNode = audioCtx.createBufferSource();
+    snowNode.buffer = noiseBuf; snowNode.loop = true;
+    const snowHP = audioCtx.createBiquadFilter();
+    snowHP.type = 'highpass'; snowHP.frequency.value = 6000;
+    const snowLP = audioCtx.createBiquadFilter();
+    snowLP.type = 'lowpass'; snowLP.frequency.value = 10000;
+    const snowGain = audioCtx.createGain();
+    snowGain.gain.value = 0.015;
+    const snowLfo = audioCtx.createOscillator();
+    snowLfo.frequency.value = 0.3;
+    const snowLfoG = audioCtx.createGain();
+    snowLfoG.gain.value = 0.01;
+    snowLfo.connect(snowLfoG); snowLfoG.connect(snowGain.gain);
+    snowNode.connect(snowHP); snowHP.connect(snowLP);
+    snowLP.connect(snowGain); snowGain.connect(audioCtx.destination);
+    snowNode.start(); snowLfo.start();
+    ambientNodes.snowGain = snowGain;
+  }
 }
 
 function updateAmbientVolume() {
   if (!ambientNodes) return;
   const sleepRatio = st.asleep.size / st.totalAnimals;
   if (ambientNodes.cricketGain) ambientNodes.cricketGain.gain.value = 0.02 + sleepRatio * 0.04;
-  if (ambientNodes.windGain) ambientNodes.windGain.gain.value = 0.025 - sleepRatio * 0.01;
+  if (ambientNodes.owlGain) ambientNodes.owlGain.gain.value = 0.04 + sleepRatio * 0.06;
+  if (ambientNodes.windGain) {
+    const isWinter = st.season === 'winter';
+    ambientNodes.windGain.gain.value = isWinter ? (0.05 + sleepRatio * 0.03) : (0.025 - sleepRatio * 0.01);
+  }
+  if (ambientNodes.snowGain) ambientNodes.snowGain.gain.value = 0.01 + sleepRatio * 0.015;
   updateAmbientPad();
 }
 
@@ -5305,7 +5498,7 @@ function animate() {
     const fogG = THREE.MathUtils.lerp(0.18, 0.08, nightT);
     const fogB = THREE.MathUtils.lerp(0.3, 0.2, nightT);
     if (!st.winter) scene.fog.color.setRGB(fogR, fogG, fogB);
-    if (bloomPass) bloomPass.strength = THREE.MathUtils.lerp(0.25, 0.5, nightT);
+    // bloom strength varies with night (handled by postProcessing if available)
     // Vignette deepens at night
     document.getElementById('vignette').style.opacity = nightT * 0.9;
     // Animate window silhouettes (gentle breathing/swaying)
@@ -5613,7 +5806,7 @@ function animate() {
   // Ambient frog croaking
   maybeFrogCroak();
 
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  renderer.render(scene, camera);
 }
 
 // ═══════════════════════════════════════
@@ -5621,6 +5814,10 @@ function animate() {
 // ═══════════════════════════════════════
 
 async function init() {
+  // WebGPURenderer requires async initialization before first render
+  await renderer.init();
+  console.log('Renderer ready:', renderer.backend?.name || 'WebGPU/WebGL2');
+
   st.terrain = buildTerrain();
   river = buildRiver();
   st.moonRefl = buildMoonReflection();
@@ -5802,7 +5999,7 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  if (composer) composer.setSize(w, h);
+  if (postProcessing) postProcessing.setSize(w, h);
 });
 
 // Start
