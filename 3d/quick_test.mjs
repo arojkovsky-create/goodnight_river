@@ -42,7 +42,7 @@ server.listen(PORT, async () => {
   await page.waitForTimeout(1000);
 
   // Screenshot menu (before clicking hero — shows start screen with 3D heroes)
-  await page.screenshot({ path: `${OUT}/v33-menu.png` });
+  await page.screenshot({ path: `${OUT}/v35-menu.png` });
   console.log('menu screenshot taken');
 
   // Click Matyusha to select hero
@@ -56,7 +56,7 @@ server.listen(PORT, async () => {
   await page.waitForTimeout(2500);
 
   // Valley screenshot (summer)
-  await page.screenshot({ path: `${OUT}/v33-valley-summer.png` });
+  await page.screenshot({ path: `${OUT}/v35-valley-summer.png` });
   console.log('valley summer screenshot taken');
 
   // Test all rooms
@@ -74,7 +74,7 @@ server.listen(PORT, async () => {
       await page.waitForTimeout(300);
       await page.evaluate(id => window.__enterHouse(id), id);
       await page.waitForTimeout(2500);
-      await page.screenshot({ path: `${OUT}/v33-${id}-room.png` });
+      await page.screenshot({ path: `${OUT}/v35-${id}-room.png` });
       console.log(`${id} room screenshot taken`);
     } catch (e) {
       console.log(`${id} failed:`, e.message);
@@ -102,7 +102,7 @@ server.listen(PORT, async () => {
     const camera = window.__scene?.children?.find(c => c.isCamera);
   });
 
-  await page.screenshot({ path: `${OUT}/v33-valley-winter.png` });
+  await page.screenshot({ path: `${OUT}/v35-valley-winter.png` });
   console.log('winter valley screenshot taken');
 
   await browser.close();

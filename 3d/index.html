@@ -1247,40 +1247,40 @@ function createSmokeForHouse(houseGroup, houseData) {
 const animals = {};
 
 function addEyes(head, spacing, yOff, zOff, size, irisColor = 0x5d4037) {
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15, metalness: 0.0, emissive: 0xffffff, emissiveIntensity: 0.12 });
-  const irisMat = new THREE.MeshStandardMaterial({ color: irisColor, roughness: 0.25 });
-  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.05 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8f8ff, roughness: 0.1, metalness: 0.0, emissive: 0xffffff, emissiveIntensity: 0.3 });
+  const irisMat = new THREE.MeshStandardMaterial({ color: irisColor, roughness: 0.2, emissive: irisColor, emissiveIntensity: 0.15 });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.05, emissive: 0x000000 });
   const sparkleMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const S = size * 2.2;
+  const S = size * 2.4;
   for (const s of [-1, 1]) {
     const eyeGroup = new THREE.Group();
     eyeGroup.position.set(s * spacing, yOff, zOff);
     const w = new THREE.Mesh(new THREE.SphereGeometry(S, 24, 20), whiteMat);
     eyeGroup.add(w);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(S * 0.62, 20, 16), irisMat);
-    iris.position.z = S * 0.65;
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(S * 0.52, 20, 16), irisMat);
+    iris.position.z = S * 0.68;
     eyeGroup.add(iris);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(S * 0.38, 16, 12), pupilMat);
-    pupil.position.z = S * 0.82;
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(S * 0.34, 16, 12), pupilMat);
+    pupil.position.z = S * 0.85;
     pupil.name = s < 0 ? 'eyeL' : 'eyeR';
     eyeGroup.add(pupil);
     const lidMat = new THREE.MeshStandardMaterial({ color: head.children[0]?.material?.color || 0xccbbaa, roughness: 0.8 });
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(S * 1.08, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.32), lidMat);
-    lid.position.y = S * 0.15;
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(S * 1.12, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.3), lidMat);
+    lid.position.y = S * 0.18;
     lid.name = s < 0 ? 'lidL' : 'lidR';
     eyeGroup.add(lid);
-    const sparkle1 = new THREE.Mesh(new THREE.SphereGeometry(S * 0.22, 10, 8), sparkleMat);
-    sparkle1.position.set(S * 0.3, S * 0.35, S * 0.9);
+    const sparkle1 = new THREE.Mesh(new THREE.SphereGeometry(S * 0.28, 10, 8), sparkleMat);
+    sparkle1.position.set(S * 0.28, S * 0.32, S * 0.92);
     eyeGroup.add(sparkle1);
-    const sparkle2 = new THREE.Mesh(new THREE.SphereGeometry(S * 0.12, 8, 6), sparkleMat);
-    sparkle2.position.set(-S * 0.18, -S * 0.15, S * 0.88);
+    const sparkle2 = new THREE.Mesh(new THREE.SphereGeometry(S * 0.16, 8, 6), sparkleMat);
+    sparkle2.position.set(-S * 0.2, -S * 0.12, S * 0.9);
     eyeGroup.add(sparkle2);
     head.add(eyeGroup);
   }
 }
 
 function addCheeks(head, spacing, yOff, zOff, size) {
-  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf48fb1, roughness: 0.9, transparent: true, opacity: 0.45 });
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf06292, roughness: 0.9, transparent: true, opacity: 0.55, emissive: 0xf48fb1, emissiveIntensity: 0.1 });
   for (const s of [-1, 1]) {
     const c = new THREE.Mesh(new THREE.SphereGeometry(size, 8, 6), cheekMat);
     c.position.set(s * spacing, yOff, zOff);
@@ -1334,11 +1334,14 @@ function createDog() {
   snout.scale.set(1, 0.8, 1.2);
   head.add(snout);
   // Nose
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.15 }));
-  nose.position.set(0, 0.02, 0.42);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.05, clearcoat: 1.0, emissive: 0x111111, emissiveIntensity: 0.1 }));
+  nose.position.set(0, 0.02, 0.44);
   head.add(nose);
-  addEyes(head, 0.15, 0.1, 0.28, 0.06, 0x5d4037);
-  addCheeks(head, 0.22, -0.02, 0.24, 0.08);
+  const noseShine = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  noseShine.position.set(0.02, 0.05, 0.47);
+  head.add(noseShine);
+  addEyes(head, 0.16, 0.1, 0.3, 0.065, 0x5d4037);
+  addCheeks(head, 0.22, -0.04, 0.26, 0.09);
   // Floppy ears
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mkFurMat(0xe69500));
@@ -1428,8 +1431,11 @@ function createCat() {
     inner.rotation.z = s * 0.15;
     head.add(inner);
   }
-  head.add(mkSph(0.05, 0xf48fb1, 0, 0.0, 0.3));
-  addEyes(head, 0.14, 0.06, 0.26, 0.055, 0x66bb6a);
+  const catNose = mkSph(0.055, 0xf48fb1, 0, 0.0, 0.31);
+  catNose.material = new THREE.MeshPhysicalMaterial({ color: 0xf06292, roughness: 0.1, clearcoat: 0.8, emissive: 0xf48fb1, emissiveIntensity: 0.1 });
+  head.add(catNose);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })).translateX(0.015).translateY(0.02).translateZ(0.34));
+  addEyes(head, 0.15, 0.06, 0.29, 0.06, 0x66bb6a);
   addCheeks(head, 0.19, -0.04, 0.22, 0.06);
   // Whiskers
   const whiskMat = mkMat(0xfafafa);
@@ -1503,15 +1509,18 @@ function createPig() {
   const head = new THREE.Group();
   head.name = 'head';
   head.add(mkSph(0.35, c, 0, 0, 0));
-  // Snout
-  const snout = mkCyl(0.14, 0.14, 0.12, 0xf06292, 0, -0.03, 0.32);
+  // Snout — prominent pig nose
+  const snout = mkCyl(0.15, 0.15, 0.13, 0xf06292, 0, -0.03, 0.33);
   snout.rotation.x = Math.PI / 2;
+  snout.material = new THREE.MeshPhysicalMaterial({ color: 0xf06292, roughness: 0.15, clearcoat: 0.6, emissive: 0xf06292, emissiveIntensity: 0.08 });
   head.add(snout);
   // Nostrils
   for (const s of [-1, 1]) {
-    head.add(mkSph(0.03, 0xad1457, s * 0.05, -0.03, 0.38));
+    head.add(mkSph(0.035, 0xad1457, s * 0.05, -0.03, 0.4));
   }
-  addEyes(head, 0.14, 0.08, 0.27, 0.05, 0x1565c0);
+  // Snout shine
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })).translateX(0.03).translateY(0.01).translateZ(0.4));
+  addEyes(head, 0.15, 0.08, 0.3, 0.06, 0x1565c0);
   addCheeks(head, 0.2, -0.04, 0.22, 0.07);
   // Smile
   const pigMouth = new THREE.Mesh(
@@ -1591,11 +1600,14 @@ function createBear() {
   muzzle.scale.set(1.1, 0.75, 0.9);
   head.add(muzzle);
   // Shiny nose
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x2a2a2a, roughness: 0.08, clearcoat: 1.0 }));
-  nose.position.set(0, 0.0, 0.46);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x2a2a2a, roughness: 0.05, clearcoat: 1.0, emissive: 0x111111, emissiveIntensity: 0.1 }));
+  nose.position.set(0, 0.0, 0.48);
   head.add(nose);
-  addEyes(head, 0.16, 0.08, 0.3, 0.06, 0x5d4037);
-  addCheeks(head, 0.22, -0.08, 0.26, 0.09);
+  const noseShine = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  noseShine.position.set(0.02, 0.03, 0.51);
+  head.add(noseShine);
+  addEyes(head, 0.17, 0.08, 0.33, 0.065, 0x5d4037);
+  addCheeks(head, 0.23, -0.08, 0.28, 0.1);
   // Big round ears
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 16), furMat);
@@ -1671,15 +1683,24 @@ function createFrog() {
   head.name = 'head';
   head.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), skinMat));
 
-  // Big bulgy eyes
+  // Big bulgy eyes — signature frog feature
   for (const s of [-1, 1]) {
-    const eyeMount = mkSph(0.13, c, s * 0.2, 0.22, 0.05);
+    const eyeMount = mkSph(0.16, c, s * 0.22, 0.24, 0.06);
     head.add(eyeMount);
-    const eyeW = mkSph(0.1, 0xfafafa, s * 0.2, 0.26, 0.1);
+    const eyeOutline = mkSph(0.14, 0x222222, s * 0.22, 0.28, 0.12);
+    head.add(eyeOutline);
+    const eyeW = mkSph(0.13, 0xf8f8ff, s * 0.22, 0.28, 0.12);
+    eyeW.material = new THREE.MeshStandardMaterial({ color: 0xf8f8ff, roughness: 0.1, emissive: 0xffffff, emissiveIntensity: 0.3 });
     head.add(eyeW);
-    const eyeP = mkSph(0.06, 0x212121, s * 0.2, 0.26, 0.16);
+    const eyeIris = mkSph(0.07, 0x4caf50, s * 0.22, 0.28, 0.2);
+    eyeIris.material = new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.2, emissive: 0x4caf50, emissiveIntensity: 0.15 });
+    head.add(eyeIris);
+    const eyeP = mkSph(0.045, 0x050505, s * 0.22, 0.28, 0.24);
     eyeP.name = s < 0 ? 'eyeL' : 'eyeR';
     head.add(eyeP);
+    const sparkle = mkSph(0.035, 0xffffff, s * 0.19, 0.31, 0.26);
+    sparkle.material = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    head.add(sparkle);
   }
 
   // Wide mouth
@@ -1738,7 +1759,7 @@ function createCow() {
   head.add(mkSph(0.35, c, 0, 0, 0));
   head.add(mkSph(0.18, 0xf5e0c3, 0, -0.1, 0.28));
   head.add(mkSph(0.06, 0x3e2723, 0, -0.05, 0.42));
-  addEyes(head, 0.16, 0.08, 0.28, 0.05);
+  addEyes(head, 0.17, 0.08, 0.31, 0.06);
   addCheeks(head, 0.22, -0.06, 0.22, 0.07);
   // Smile
   const cowMouth = new THREE.Mesh(
@@ -1800,7 +1821,7 @@ function createStork() {
   const beak = mkCyl(0.03, 0.01, 0.4, 0xff5722, 0, -0.02, 0.3);
   beak.rotation.x = Math.PI/2;
   head.add(beak);
-  addEyes(head, 0.1, 0.04, 0.14, 0.04, 0xff8f00);
+  addEyes(head, 0.1, 0.04, 0.16, 0.055, 0xff8f00);
   addCheeks(head, 0.12, -0.02, 0.1, 0.04);
   head.position.set(0, 1.75, 0.15);
   g.add(head);
@@ -1842,8 +1863,11 @@ function createHedgehog() {
   const snout = mkSph(0.12, 0xf5ece6, 0, -0.06, 0.2);
   snout.scale.set(0.8, 0.7, 1.2);
   head.add(snout);
-  head.add(mkSph(0.045, 0x212121, 0, 0, 0.3));
-  addEyes(head, 0.12, 0.05, 0.2, 0.055, 0x212121);
+  const hNose = mkSph(0.05, 0x212121, 0, 0, 0.31);
+  hNose.material = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.05, clearcoat: 1.0 });
+  head.add(hNose);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })).translateX(0.015).translateY(0.02).translateZ(0.34));
+  addEyes(head, 0.12, 0.05, 0.22, 0.065, 0x212121);
   addCheeks(head, 0.15, -0.04, 0.16, 0.07);
   // Smile
   const mouth = mkSph(0.03, 0x795548, 0, -0.13, 0.24);
@@ -1887,7 +1911,7 @@ function createDuck() {
   const beak = mkSph(0.1, 0xff8f00, 0, -0.06, 0.2);
   beak.scale.set(1.0, 0.5, 1.2);
   head.add(beak);
-  addEyes(head, 0.11, 0.05, 0.18, 0.04, 0x212121);
+  addEyes(head, 0.11, 0.05, 0.2, 0.055, 0x212121);
   addCheeks(head, 0.14, -0.03, 0.14, 0.05);
   head.position.set(0, 0.85, 0.3);
   g.add(head);
@@ -1951,7 +1975,7 @@ function createFish() {
   // Head with eyes
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.18, c, 0, 0, 0));
-  addEyes(head, 0.12, 0.04, 0.14, 0.045, 0x212121);
+  addEyes(head, 0.12, 0.04, 0.16, 0.06, 0x212121);
   // Mouth — round fish mouth
   const mouth = mkSph(0.05, 0xe65100, 0, -0.06, 0.16);
   mouth.scale.set(0.8, 0.5, 0.6);
@@ -2019,7 +2043,7 @@ function createCarp() {
   }
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.22, c, 0, 0, 0));
-  addEyes(head, 0.11, 0.04, 0.16, 0.045, 0xff8f00);
+  addEyes(head, 0.11, 0.04, 0.18, 0.06, 0xff8f00);
   addCheeks(head, 0.13, -0.04, 0.12, 0.05);
   // Mouth — round sucker
   const mouth = mkSph(0.06, 0xe57373, 0, -0.1, 0.16);
@@ -2047,7 +2071,7 @@ function createBeaver() {
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.3, c, 0, 0, 0));
   head.add(mkSph(0.14, 0xd7ccc8, 0, -0.1, 0.22));
-  addEyes(head, 0.12, 0.06, 0.24, 0.05, 0x5d4037);
+  addEyes(head, 0.12, 0.06, 0.26, 0.065, 0x5d4037);
   addCheeks(head, 0.16, -0.04, 0.18, 0.06);
   // Buck teeth
   for (const s of [-1,1]) {
@@ -3080,7 +3104,7 @@ function buildRoom(animalId) {
     dog:      { wall: 0xd7a86e, floor: 0xc49a6c, ceil: 0xe8c99b, lampShade: 0xffe0b2 },
     cat:      { wall: 0xe8b4d8, floor: 0xf0c0d8, ceil: 0xf5dce8, lampShade: 0xf8bbd0 },
     pig:      { wall: 0xc9826b, floor: 0xd4b896, ceil: 0xdbc4a0, lampShade: 0xffccbc },
-    bear:     { wall: 0x8d7b6a, floor: 0x6d5c4e, ceil: 0x9e8e7e, lampShade: 0xffa726 },
+    bear:     { wall: 0xa89880, floor: 0x8a7a68, ceil: 0xb8a89a, lampShade: 0xffa726 },
     frog:     { wall: 0x7eab7e, floor: 0x88c8a0, ceil: 0xb8dabb, lampShade: 0xc8e6c9 },
     cow:      { wall: 0xa8c88a, floor: 0xc8d8a0, ceil: 0xd8e8b8, lampShade: 0xfff9c4 },
     stork:    { wall: 0x90b8d8, floor: 0xbcb098, ceil: 0xc8dce8, lampShade: 0xbbdefb },
@@ -3332,7 +3356,7 @@ function createHero(heroId) {
   const hairMesh = mkSph(0.27, hair, 0, 0.08, -0.02);
   hairMesh.scale.set(1.05, 0.9, 1);
   head.add(hairMesh);
-  addEyes(head, 0.1, 0.0, 0.22, 0.045, 0x1565c0);
+  addEyes(head, 0.1, 0.0, 0.24, 0.055, 0x1565c0);
   // Cheeks
   for (const s of [-1, 1]) {
     const cheek = mkSph(0.05, 0xef9a9a, s * 0.14, -0.06, 0.16);
@@ -4228,20 +4252,30 @@ async function enterHouse(animalId) {
     animals[animalId] = animalMesh;
   }
 
-  // Move camera to room — pulled back to frame whole animal
+  // Move camera to room — close enough to see faces clearly
+  const tallAnimals = ['stork'];
   const bigAnimals = ['cow', 'bear', 'pig'];
-  const camZ = bigAnimals.includes(animalId) ? 7.5 : 6.5;
-  camera.position.set(0, 103.0, camZ);
-  st.camTarget.set(0, 101.3, 0);
+  let camZ, camY, targetY;
+  if (tallAnimals.includes(animalId)) {
+    camZ = 7.0; camY = 103.4; targetY = 101.8;
+  } else if (bigAnimals.includes(animalId)) {
+    camZ = 6.0; camY = 102.6; targetY = 101.1;
+  } else {
+    camZ = 5.2; camY = 102.6; targetY = 101.1;
+  }
+  camera.position.set(0, camY, camZ);
+  st.camTarget.set(0, targetY, 0.5);
   camera.lookAt(st.camTarget);
 
   fade.classList.remove('active');
   st.phase = 'room';
 
-  // Gentle camera settle into room
+  // Gentle camera settle into room — slightly lower to show face
+  const settleY = tallAnimals.includes(animalId) ? 102.8 : 101.8;
+  const settleTargetY = tallAnimals.includes(animalId) ? 101.6 : 101.0;
   await animateCamera(
-    new THREE.Vector3(0, 102.0, camZ - 1),
-    new THREE.Vector3(0, 101.2, 0),
+    new THREE.Vector3(0, settleY, camZ - 0.5),
+    new THREE.Vector3(0, settleTargetY, 0.5),
     0.8
   );
 
