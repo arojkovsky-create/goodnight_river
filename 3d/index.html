@@ -1324,15 +1324,15 @@ function createDog() {
   const noseShine = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   noseShine.position.set(0.02, 0.05, 0.47);
   head.add(noseShine);
-  addEyes(head, 0.14, 0.08, 0.3, 0.045, 0x5d4037);
+  addEyes(head, 0.14, 0.08, 0.3, 0.038, 0x5d4037);
   addCheeks(head, 0.20, -0.04, 0.26, 0.08);
-  // Floppy ears (visible from front, drooping to sides)
+  // Floppy ears (visible from front, drooping forward and to sides)
   for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), mkFurMat(0xe69500));
-    ear.position.set(s * 0.3, 0.2, 0.08);
-    ear.scale.set(0.45, 1.3, 0.5);
-    ear.rotation.z = s * 0.5;
-    ear.rotation.x = 0.15;
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 14), mkFurMat(0xe69500));
+    ear.position.set(s * 0.28, 0.15, 0.15);
+    ear.scale.set(0.5, 1.4, 0.7);
+    ear.rotation.z = s * 0.6;
+    ear.rotation.x = 0.35;
     ear.name = s < 0 ? 'earL' : 'earR';
     head.add(ear);
   }
@@ -1688,14 +1688,17 @@ function createFrog() {
     head.add(sparkle);
   }
 
-  // Wide mouth
-  const mouth = new THREE.Mesh(
-    new THREE.TorusGeometry(0.15, 0.015, 6, 16, Math.PI),
-    mkMat(0x2e7d32)
+  // Wide frog grin — prominent smile line with lips
+  const mouthLine = new THREE.Mesh(
+    new THREE.TorusGeometry(0.18, 0.025, 8, 20, Math.PI),
+    mkMat(0x1b5e20)
   );
-  mouth.position.set(0, -0.1, 0.22);
-  mouth.rotation.x = 0.1;
-  head.add(mouth);
+  mouthLine.position.set(0, -0.1, 0.2);
+  mouthLine.rotation.x = 0.15;
+  head.add(mouthLine);
+  const lip = mkSph(0.08, 0x388e3c, 0, -0.14, 0.2);
+  lip.scale.set(2.2, 0.4, 0.6);
+  head.add(lip);
 
   head.position.set(0, 0.65, 0.2);
   g.add(head);
@@ -1734,10 +1737,18 @@ function createCow() {
   body.scale.set(1.4, 1.0, 1.0);
   body.name = 'body'; body.castShadow = true;
   g.add(body);
-  // Spots
-  for (let i = 0; i < 5; i++) {
-    const spot = mkSph(0.15 + Math.random()*0.1, 0x3e2723,
-      (Math.random()-.5)*0.6, 0.6+Math.random()*0.3, (Math.random()-.5)*0.5);
+  // Spots — large, prominent black and brown patches
+  const spotData = [
+    { s: 0.22, c: 0x3e2723, x: 0.3, y: 0.8, z: 0.25 },
+    { s: 0.18, c: 0x212121, x: -0.35, y: 0.7, z: -0.15 },
+    { s: 0.25, c: 0x3e2723, x: -0.1, y: 0.9, z: -0.3 },
+    { s: 0.16, c: 0x212121, x: 0.4, y: 0.6, z: -0.2 },
+    { s: 0.20, c: 0x3e2723, x: -0.3, y: 0.85, z: 0.2 },
+    { s: 0.14, c: 0x212121, x: 0.15, y: 0.55, z: 0.3 }
+  ];
+  for (const sp of spotData) {
+    const spot = mkSph(sp.s, sp.c, sp.x, sp.y, sp.z);
+    spot.scale.set(1.2, 0.9, 1.0);
     g.add(spot);
   }
   const head = new THREE.Group(); head.name = 'head';
@@ -1803,13 +1814,16 @@ function createStork() {
   }
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.24, c, 0, 0, 0));
-  // Long orange-red beak (stork signature feature)
-  const beakUpper = mkCyl(0.05, 0.018, 0.55, 0xff5722, 0, 0.02, 0.38);
+  // Long pointed beak — stork's defining feature
+  const beakUpper = mkCyl(0.065, 0.015, 0.7, 0xff5722, 0, 0.02, 0.45);
   beakUpper.rotation.x = Math.PI/2;
   head.add(beakUpper);
-  const beakLower = mkCyl(0.04, 0.015, 0.48, 0xe64a19, 0, -0.03, 0.34);
+  const beakLower = mkCyl(0.055, 0.012, 0.6, 0xe64a19, 0, -0.02, 0.4);
   beakLower.rotation.x = Math.PI/2;
   head.add(beakLower);
+  const beakBase = mkSph(0.07, 0xff5722, 0, 0.0, 0.18);
+  beakBase.scale.set(1.0, 0.7, 1.3);
+  head.add(beakBase);
   addEyes(head, 0.12, 0.06, 0.18, 0.05, 0xff8f00);
   addCheeks(head, 0.14, -0.02, 0.12, 0.04);
   head.position.set(0, 1.72, 0.12);
@@ -3110,18 +3124,131 @@ function buildRoom(animalId) {
   };
   const theme = roomThemes[animalId] || { wall: 0xfff3e0, floor: floorColor };
 
-  // Floor
-  const floor = mkBox(8, 0.2, 6, theme.floor, 0, -0.1, 0);
-  floor.receiveShadow = true;
-  roomGroup.add(floor);
+  const isCave = (animalId === 'bear');
+  const isUnderwater = (animalId === 'fish' || animalId === 'carp');
 
-  // Back wall
-  roomGroup.add(mkBox(8, 5, 0.2, theme.wall, 0, 2.4, -3));
-  // Side walls
-  roomGroup.add(mkBox(0.2, 5, 6, theme.wall, -4, 2.4, 0));
-  roomGroup.add(mkBox(0.2, 5, 6, theme.wall, 4, 2.4, 0));
-  // Ceiling
-  roomGroup.add(mkBox(8, 0.15, 6, theme.ceil || 0xfff9c4, 0, 4.9, 0));
+  if (isCave) {
+    // Bear's cave: rough rocky floor, curved stone walls, stalactites
+    const caveFloorMat = new THREE.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 1.0 });
+    const caveFloor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.4, 7), caveFloorMat);
+    caveFloor.position.set(0, -0.2, 0);
+    caveFloor.receiveShadow = true;
+    roomGroup.add(caveFloor);
+    // Bumpy rock floor
+    for (let i = 0; i < 12; i++) {
+      const rock = mkSph(0.15 + Math.random() * 0.2, 0x5a4a3a, (Math.random()-0.5)*7, 0.05, (Math.random()-0.5)*5);
+      rock.scale.set(1 + Math.random(), 0.4, 1 + Math.random());
+      roomGroup.add(rock);
+    }
+    // Cave walls — curved rock surfaces
+    const caveMat = new THREE.MeshStandardMaterial({ color: 0x7a6a5a, roughness: 0.95 });
+    for (let i = 0; i < 8; i++) {
+      const wallRock = new THREE.Mesh(new THREE.SphereGeometry(1.5 + Math.random(), 8, 6), caveMat);
+      wallRock.position.set(-4.5, 1 + i * 0.6, -3 + Math.random() * 0.5);
+      wallRock.scale.set(0.6, 0.8, 0.5);
+      roomGroup.add(wallRock);
+      const wallRock2 = wallRock.clone();
+      wallRock2.position.x = 4.5;
+      roomGroup.add(wallRock2);
+    }
+    // Back cave wall
+    for (let i = 0; i < 6; i++) {
+      const bRock = new THREE.Mesh(new THREE.SphereGeometry(1.8 + Math.random(), 8, 6), caveMat);
+      bRock.position.set((Math.random()-0.5)*6, 1.5 + i * 0.8, -3.5);
+      bRock.scale.set(0.8, 0.7, 0.4);
+      roomGroup.add(bRock);
+    }
+    // Cave ceiling — arch of rocks
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x685848, roughness: 1.0 });
+    for (let i = 0; i < 10; i++) {
+      const ceilRock = new THREE.Mesh(new THREE.SphereGeometry(1.2 + Math.random() * 0.8, 6, 5), ceilMat);
+      ceilRock.position.set((Math.random()-0.5)*7, 4.5 + Math.random() * 0.8, (Math.random()-0.5)*5);
+      ceilRock.scale.set(1, 0.5, 1);
+      roomGroup.add(ceilRock);
+    }
+    // Stalactites
+    for (let i = 0; i < 8; i++) {
+      const stal = new THREE.Mesh(new THREE.ConeGeometry(0.08 + Math.random() * 0.06, 0.4 + Math.random() * 0.5, 5), ceilMat);
+      stal.position.set((Math.random()-0.5)*6, 4.6 - Math.random() * 0.3, (Math.random()-0.5)*4);
+      stal.rotation.x = Math.PI;
+      roomGroup.add(stal);
+    }
+  } else if (isUnderwater) {
+    // Fish/Carp: underwater room with sandy floor, water caustics, seaweed, bubbles
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xe8d5a0, roughness: 0.9 });
+    const sandFloor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.3, 7), sandMat);
+    sandFloor.position.set(0, -0.15, 0);
+    sandFloor.receiveShadow = true;
+    roomGroup.add(sandFloor);
+    // Sandy bumps
+    for (let i = 0; i < 8; i++) {
+      const bump = mkSph(0.3, 0xd8c590, (Math.random()-0.5)*7, 0.02, (Math.random()-0.5)*5);
+      bump.scale.set(1.5, 0.3, 1.5);
+      roomGroup.add(bump);
+    }
+    // Water-colored walls (blue-green, translucent feeling)
+    const waterWallMat = new THREE.MeshStandardMaterial({
+      color: 0x2a8a9a, roughness: 0.3, transparent: true, opacity: 0.7,
+      emissive: 0x1a6a7a, emissiveIntensity: 0.15
+    });
+    roomGroup.add(new THREE.Mesh(new THREE.BoxGeometry(8, 5, 0.2), waterWallMat).translateY(2.4).translateZ(-3));
+    roomGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 5, 6), waterWallMat).translateX(-4).translateY(2.4));
+    roomGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 5, 6), waterWallMat).translateX(4).translateY(2.4));
+    // Water surface above (rippling)
+    const surfaceMat = new THREE.MeshStandardMaterial({
+      color: 0x4fc3f7, roughness: 0.1, transparent: true, opacity: 0.4,
+      emissive: 0x29b6f6, emissiveIntensity: 0.2, side: THREE.DoubleSide
+    });
+    const surface = new THREE.Mesh(new THREE.PlaneGeometry(9, 7), surfaceMat);
+    surface.rotation.x = -Math.PI / 2;
+    surface.position.y = 4.8;
+    surface.name = 'waterSurface';
+    roomGroup.add(surface);
+    // Seaweed
+    const seaweedMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.8 });
+    for (let i = 0; i < 6; i++) {
+      const sw = new THREE.Group();
+      const x = -3.5 + Math.random() * 7;
+      const z = -2.5 + Math.random() * 4;
+      for (let j = 0; j < 4; j++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.6, 6), seaweedMat);
+        seg.position.set(Math.sin(j * 0.3) * 0.1, j * 0.5, 0);
+        sw.add(seg);
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), seaweedMat);
+        leaf.scale.set(0.3, 1, 0.5);
+        leaf.position.set(Math.sin(j) * 0.15, j * 0.5 + 0.2, 0.05);
+        sw.add(leaf);
+      }
+      sw.position.set(x, 0.1, z);
+      sw.name = 'seaweed';
+      roomGroup.add(sw);
+    }
+    // Bubbles (floating spheres)
+    for (let i = 0; i < 15; i++) {
+      const bubble = mkSph(0.04 + Math.random() * 0.06, 0x80deea,
+        (Math.random()-0.5)*6, 0.5 + Math.random() * 3.5, (Math.random()-0.5)*4);
+      bubble.material = new THREE.MeshStandardMaterial({
+        color: 0xb3e5fc, transparent: true, opacity: 0.4, roughness: 0.05, metalness: 0.1
+      });
+      bubble.name = 'bubble';
+      roomGroup.add(bubble);
+    }
+    // Small shells and pebbles on sandy floor
+    for (let i = 0; i < 8; i++) {
+      const shell = mkSph(0.06, 0xfff8e1, (Math.random()-0.5)*6, 0.04, (Math.random()-0.5)*4);
+      shell.scale.set(1.5, 0.4, 1);
+      roomGroup.add(shell);
+    }
+  } else {
+    // Standard room: walls, floor, ceiling
+    const floor = mkBox(8, 0.2, 6, theme.floor, 0, -0.1, 0);
+    floor.receiveShadow = true;
+    roomGroup.add(floor);
+    roomGroup.add(mkBox(8, 5, 0.2, theme.wall, 0, 2.4, -3));
+    roomGroup.add(mkBox(0.2, 5, 6, theme.wall, -4, 2.4, 0));
+    roomGroup.add(mkBox(0.2, 5, 6, theme.wall, 4, 2.4, 0));
+    roomGroup.add(mkBox(8, 0.15, 6, theme.ceil || 0xfff9c4, 0, 4.9, 0));
+  }
 
   // Bed
   const bed = new THREE.Group();
@@ -3350,7 +3477,7 @@ function createHero(heroId) {
   const hairMesh = mkSph(0.27, hair, 0, 0.08, -0.02);
   hairMesh.scale.set(1.05, 0.9, 1);
   head.add(hairMesh);
-  addEyes(head, 0.1, 0.0, 0.24, 0.055, 0x1565c0);
+  addEyes(head, 0.1, 0.0, 0.24, 0.038, 0x1565c0);
   // Cheeks
   for (const s of [-1, 1]) {
     const cheek = mkSph(0.05, 0xef9a9a, s * 0.14, -0.06, 0.16);
@@ -3375,12 +3502,19 @@ function createHero(heroId) {
     g.add(leg);
   }
 
-  // Arms
+  // Arms — attached to body, tapering
   for (const s of [-1, 1]) {
-    const arm = mkCyl(0.05, 0.06, 0.35, skinColor, s * 0.35, 0.65, 0);
-    arm.rotation.z = s * 0.3;
-    arm.name = s < 0 ? 'armL' : 'armR';
-    g.add(arm);
+    const armGroup = new THREE.Group();
+    armGroup.name = s < 0 ? 'armL' : 'armR';
+    const shoulder = mkSph(0.065, shirt, 0, 0.14, 0);
+    armGroup.add(shoulder);
+    const arm = mkCyl(0.055, 0.04, 0.28, skinColor, 0, -0.04, 0);
+    armGroup.add(arm);
+    const hand = mkSph(0.045, skinColor, 0, -0.18, 0);
+    armGroup.add(hand);
+    armGroup.position.set(s * 0.28, 0.65, 0.02);
+    armGroup.rotation.z = s * 0.25;
+    g.add(armGroup);
   }
 
   // Hero-specific features
@@ -5872,12 +6006,13 @@ async function init() {
 
   // 3D menu heroes — positioned on the meadow away from the river
   st.menuHeroes = {};
-  const menuPositions = { mat: -3.5, uly: 0, eva: 3.5 };
+  const menuPositions = { mat: -4.5, uly: 0, eva: 4.5 };
+  const menuZ = 15;
   const menuLights = [];
   for (const hid of ['mat', 'uly', 'eva']) {
     const m = createHero(hid);
-    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], 12) + 0.1, 12);
-    m.scale.setScalar(1.3);
+    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], menuZ) + 0.15, menuZ);
+    m.scale.setScalar(1.4);
     m.rotation.y = 0;
     m.userData.menuBaseY = m.position.y;
     scene.add(m);
@@ -5886,15 +6021,15 @@ async function init() {
       hid === 'mat' ? 0x42a5f5 : hid === 'uly' ? 0xf48fb1 : 0xce93d8,
       0.8, 8
     );
-    light.position.set(menuPositions[hid], m.position.y + 3, 12);
+    light.position.set(menuPositions[hid], m.position.y + 3, menuZ);
     scene.add(light);
     menuLights.push(light);
   }
   st.menuLights = menuLights;
 
   // Position camera for the menu view
-  camera.position.set(0, 5.5, 22);
-  st.camTarget.set(0, 3.5, 10);
+  camera.position.set(0, 5, 24);
+  st.camTarget.set(0, 3, 12);
   camera.lookAt(st.camTarget);
 
   // Preload voice clips (non-blocking)
