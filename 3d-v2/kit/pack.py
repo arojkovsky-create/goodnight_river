@@ -23,6 +23,7 @@ for nd in J['nodes']:
     uv=A['TEXCOORD_0'];ul,uh=uv.min(0),uv.max(0);m['uv']=[ul.tolist(),uh.tolist()]
     if (uh-ul).max()>1e-6:m['a']['u']=add(planar(u16(uv,ul,uh)))
     if '_BAKEA' in A:m['a']['A']=add(planar(A['_BAKEA']));m['a']['B']=add(planar(A['_BAKEB'][:,:3]))
+    if '_BAKEB' in A and A['_BAKEB'].shape[1]>3 and A['_BAKEB'][:,3].min()!=A['_BAKEB'][:,3].max():m['a']['W']=add(planar(A['_BAKEB'][:,3:4]))
     if '_FUR' in A and A['_FUR'][:,3].max()>0:m['a']['f']=add(planar(np.round(A['_FUR'][:,3:4].clip(0,1)*255).astype(np.uint8)))
     if '_EXTRA' in A:m['a']['x']=add(planar(np.round(A['_EXTRA'].clip(0,4)/4*65535).astype(np.uint16)))
     d=np.diff(np.r_[0,f]);z=((d<<1)^(d>>63)).astype(np.uint32);m['a']['i']=add(z.view(np.uint8).reshape(-1,4).T.copy());out.append(m)

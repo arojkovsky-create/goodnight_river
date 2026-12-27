@@ -1,0 +1,7 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><div id="v" style="position:fixed;inset:0"></div><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// ?scene=denscene&fn=denScene&guest=frog : try any guest in any home
+import {App} from './app.js';const q=new URLSearchParams(location.search);const app=new App;await app.init(document.getElementById('v'),{manual:true});app.auto=false;app.dim.v=1;
+const S=await import('./'+q.get('scene')+'.js'),A=await import('./'+q.get('guest')+'.js');const sc=await S[q.get('fn')](app,q.get('base')||'/out/',()=>{},{guest:{id:q.get('guest'),make:A.make,act:A.act}});
+Object.assign(window,{app,sc,adv(s,dt=1/30){for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)},grab(){app.render();return app.r.domElement.toDataURL('image/jpeg',.93)}});window.ready=1;
+</script></body>

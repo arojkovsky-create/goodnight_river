@@ -1,0 +1,6 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><div id="v" style="position:fixed;inset:0"></div><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three/webgpu';import {App} from './app.js';import {loadValley} from './valley.js';import {S} from './sky.js';import {G} from './post.js';
+const app=new App;await app.init(document.getElementById('v'),{manual:true});const V=await loadValley(app,'/out/',{reflect:+(new URLSearchParams(location.search).get('r')??.5)});app.upd.push((t,dt)=>V.update(t,dt));app.dim.v=1;app.minFov=20;app.look([0,6.0,18],[.4,2.5,-4],11.3,6.6,true);
+Object.assign(window,{T,app,V,S,G});window.go=(n,w=0,v,s=1)=>{S.night.value=n;S.winter.value=w;if(v)app.look(...v,true);for(let i=0;i<s*20;i++)app.frame(.05)};window.grab=()=>{app.render();return app.r.domElement.toDataURL('image/jpeg',.93)};window.ready=1;
+</script></body>

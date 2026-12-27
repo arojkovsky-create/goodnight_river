@@ -1,0 +1,17 @@
+// Every home: where it stands in the valley, how the camera walks up to it, which scene opens. Scenes load only when needed.
+export const HOME={
+  bear:{at:[-7.5,1.0,.4],r:1.9,near:[[-5.2,2.3,6.2],[-7.4,1.1,.2]],scene:()=>import('./denscene.js').then(m=>m.denScene),amb:'bear_den'},
+  dog:{at:[-4.4,.8,1.9],r:1.0,near:[[-2.9,1.8,6.0],[-4.4,.8,1.8]]},
+  stork:{at:[-5.2,4.6,-7.2],r:1.25,near:[[-3.4,6.6,-2.2],[-5.2,5.0,-7.2]],scene:()=>import('./storkscene.js').then(m=>m.storkScene)},
+  beaver:{at:[-1.4,.9,-12.2],r:1.6,near:[[.2,2.0,-7.0],[-1.3,.7,-12.0]]},
+  cow:{at:[4.9,1.5,-12.0],r:1.7,near:[[4.0,2.4,-6.6],[4.8,1.3,-12.0]]},
+  pig:{at:[6.2,1.0,-6.6],r:1.2,near:[[5.0,2.0,-2.4],[6.2,1.0,-6.6]]},
+  cat:{at:[7.0,1.9,.2],r:1.9,near:[[4.0,2.6,5.0],[6.9,1.7,.0]],scene:()=>import('./catscene.js').then(m=>m.catScene)},
+  hedgehog:{at:[5.9,.9,6.9],r:1.3,near:[[3.9,1.7,10.6],[5.9,.8,6.9]]},
+  frog:{at:[-4.2,.4,6.2],r:1.15,near:[[-2.8,1.7,10.4],[-4.3,.5,6.0]]},
+  fish:{at:[-.4,.2,2.2],r:1.1,near:[[-.2,1.8,6.2],[-.3,.0,2.0]]},
+  carp:{at:[-.1,.1,7.4],r:1.1,near:[[.1,1.7,11.0],[-.1,-.1,7.4]]},
+  duck:{at:[1.4,.5,3.2],r:.95,near:[[.9,1.6,6.6],[1.4,.4,3.2]]}};
+export const ANIMAL={bear:()=>import('./bear.js'),cat:()=>import('./cat.js'),carp:()=>import('./carp.js'),frog:()=>import('./frog.js')};
+// Matyusha: who sits in whose home
+export const SWAP={bear:'carp',dog:'frog',stork:'cow',beaver:'cat',cow:'hedgehog',pig:'stork',cat:'bear',hedgehog:'duck',duck:'dog',frog:'fish',fish:'pig',carp:'beaver'};

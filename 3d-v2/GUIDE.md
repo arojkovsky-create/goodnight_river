@@ -26,3 +26,21 @@
 
 ## Установка
 `pip install bpy==5.3.1 numpy scipy scikit-image numba fast-simplification`, `npm i three@0.188 esbuild playwright-core`. Сборка: `node build.mjs`.
+
+## Water and sky (shared, ready to use)
+- `src/sky.js`: `const sky=makeSky(app); sky.update(t)` gives dome, stars, crescent moon, winter aurora. Uniforms: `S.night.value` 0 sunset .. 1 deep night, `S.winter.value` 0/1.
+- `src/water.js` (imports sky.js): `const w=makeWater(app,{size:[12,12],y:0,flow:[.15,1],speed:.35,depth:1,shallow:'#3fae9f',deep:'#0d3a5c',foam:1,calm:.5,reflect:.5}); scene.add(w.mesh)`; each frame `w.update(t,dt)`; on tap `w.ripple(x,z,1)`. `reflect` is the mirror resolution (0 = sky only, cheap; .5 = real mirror of the scene). The mesh follows `S.winter` and turns to ice; pass `ice:0` to keep it liquid.
+- `app.js` camera far is now 700 so the sky dome shows. Take the new copy.
+- Outdoor example: `src/valleyview.html` + `src/valley.js`. Outdoor light bake: `kit/bake2.py`.
+
+## Guests: Matyusha's version (animals in the wrong homes)
+Any animal must be able to appear in any home. `src/guest.js` does the acting; two small things are needed from each animal and each home. Working example: `bear.js` + `denscene.js`. Try it: `src/guestview.html?scene=denscene&fn=denScene&guest=frog`.
+1. `src/<animal>.js` exports `make(base)` -> Rig and `act`:
+   `{height, rest, greet:[[t,pose]..], laugh:[..], sleepy:[..], night:[..], helmet, seat?, seatZ?, swims?, pod?}`. Only poses, no scene code; the animal stands or sits at the origin on a flat floor, facing +Z. `height` = metres at scale 1. `helmet` = radius of the air bubble round the head under water (`helmetAt` optional, head space). `seat` = seat height if the poses need something to sit on (a stump appears). Swimmers: `swims:true, pod:<radius of the water bubble>`. `sleepy` ends lying or drowsy, `night` ends asleep.
+2. `src/<home>scene.js`: `xScene(app, base, snd, o={})`. If `o.guest` is set, build the home without its own animal and return `guestActor(app,{base,guest:o.guest,snd,at:[x,y,z],yaw,size,lights,wet,cams:{wide,face,sleep},lamp:{at,r,off(){..}},update(t,dt){..}})`. `size` = height in metres a guest should have there; `wet:true` for under water homes.
+Matyusha's map: den=carp, kennel=frog, stork nest=cow, beaver lodge=cat, cowshed=hedgehog, pigpen=stork, cat house=bear, hedgehog tree=duck, duck nest=dog, frog pond=fish, fish home=pig, carp jug=beaver.
+
+## Rules so scenes can be swapped in one app
+- Add things only to `app.scene`, `app.upd`, `app.taps`. Call `app.on.asleep?.(id)` once the animal sleeps. No global listeners, no intervals.
+- Every scene is started when the child enters and thrown away afterwards, so set every shared uniform you use (S.night, rim, app.dim.g=1, app.minFov) at the start.
+- Budget per home: under 8 MB of data, under 1.2 M triangles with fur, at most one shadow light.

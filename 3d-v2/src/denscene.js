@@ -1,6 +1,8 @@
-import * as T from 'three/webgpu';import {loadCharacter,rim} from './character.js';import {loadDen,U,honeyPot} from './den.js';import * as P from './bear.js';import {hint} from './app.js';
-export async function denScene(app,base,snd=()=>{}){
+import * as T from 'three/webgpu';import {loadCharacter,rim} from './character.js';import {loadDen,U,honeyPot} from './den.js';import * as P from './bear.js';import {hint} from './app.js';import {guestActor} from './guest.js';
+export async function denScene(app,base,snd=()=>{},o={}){
   const s=app.scene;s.background=new T.Color(0x04030a);s.fog=new T.FogExp2(0x0b0a22,.028);rim.coolAmt.value=.55;rim.warmAmt.value=.35;
+  if(o.guest){const den=await loadDen(base);s.add(den.group);let f=1;const a=await guestActor(app,{base,guest:o.guest,at:[-.42,.10,-.10],yaw:-.25,size:1.9,lights:den.charLights,snd,cams:{wide:[[0,1.72,6.4],[0,1.14,0],3.0,1.95],face:[[.05,1.9,5.3],[-.46,1.35,.1],1.6,1.45],sleep:[[-.05,1.5,4.9],[-.50,.90,.2],1.9,1.25]},lamp:{at:new T.Vector3(1.3,.45,1.15),r:.55,off(){f=.3;snd('fire_out')}},
+      update(t,dt){U.fire.value+=(f-U.fire.value)*(1-Math.exp(-dt*.8));U.cool.value+=((f<1?.62:1)-U.cool.value)*(1-Math.exp(-dt*.7));den.update(t,dt)}});U.fire.value=U.cool.value=1;app.minFov=26;app.look([0,1.72,6.4],[0,1.14,0],3.0,1.95,true);return a}
   const [den,b]=await Promise.all([loadDen(base),fetch(base+'bear.json').then(r=>r.json()).then(meta=>loadCharacter(base+'bear.glb',{meta,fur:{count:app.furCount||72000,len:.095,width:.0125}}))]);
   s.add(den.group,b.root);b.root.traverse(m=>{if(m.isMesh)m.material.lightsNode=den.charLights});b.root.scale.setScalar(1.42);b.root.position.set(-.42,.10,-.34);
   const g=P.bearRig(b,P.lie),hp=honeyPot(den);hp.g.scale.setScalar(1.36);const potHome=new T.Vector3(.30,.13,1.42),potT={u:0,g:0};s.add(hp.g);b.B.handR.add(hp.smear);hp.smear.position.set(0,-.045,.185);const h=hint(s);
