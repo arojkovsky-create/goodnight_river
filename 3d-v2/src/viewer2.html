@@ -1,0 +1,13 @@
+<body style="margin:0;background:#777"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// neutral light table for a character: ?c=cat ; ps(pose,[camera xyz, target xyz, fov]) renders one frame
+import * as T from 'three/webgpu';import {rim} from './character.js';
+const W=innerWidth,H=innerHeight,r=new T.WebGPURenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);await r.init();
+const s=new T.Scene;s.background=new T.Color(0x77808c);s.add(new T.HemisphereLight(0xdfe6ff,0x8a7a70,1.7));
+const k=new T.DirectionalLight(0xfff0dc,2.6);k.position.set(2.5,4,4);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-2,right:2,top:3,bottom:-1});k.shadow.bias=-.0006;k.shadow.normalBias=.02;s.add(k);
+const fl=new T.Mesh(new T.PlaneGeometry(8,8),new T.MeshStandardNodeMaterial({color:0x6d7480}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
+const c=new T.PerspectiveCamera(28,W/H,.1,50),q=new URLSearchParams(location.search),name=q.get('c');
+const M=await import(`./${name}.js`),b=await M.load('/out/',{count:+(q.get('n')||60000)});s.add(b.root);const g=M.rig(b);Object.assign(window,{b,g,P:M,T,S:s,rim});
+window.shot=(px,py,pz,tx,ty,tz,fov)=>{c.fov=fov||28;c.position.set(px,py,pz);c.lookAt(tx,ty,tz);c.updateProjectionMatrix();r.render(s,c);return r.domElement.toDataURL('image/jpeg',.95)};
+window.ps=(p,v,f={})=>{g.set({...p,...f},true);g.snap();g.t=0;g.blinkT=9;g.sac=[0,0];g.sacT=9;g.lx=g.ly=null;g.noise=0;g.apply(0);return shot(...v)};window.grab2=()=>r.domElement.toDataURL("image/jpeg",.95);window.ready=1;
+</script>

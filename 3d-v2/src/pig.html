@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Загон свинки</title>
+<style>html,body{margin:0;height:100%;background:#07060f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}#v{position:fixed;inset:0}#l{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#07060f;color:#e9c891;font:500 19px/1.4 Georgia,'Times New Roman',serif;transition:opacity 1.4s;pointer-events:none}#l i{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe3a1,#e58a24 60%,#8a3d0c);animation:p 1.8s ease-in-out infinite}@keyframes p{50%{transform:scale(1.18);filter:brightness(1.25)}}#l.x{opacity:0}</style>
+<!--IM--><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><!--/IM--></head><body><div id="v"></div><div id="l"><i></i><span id="m">Зажигаем фонарь…</span></div>
+<script type="module">
+import {App} from './app.js';import {pigScene as scene} from './pigscene.js';
+const q=new URLSearchParams(location.search),man=q.has('manual'),l=document.getElementById('l');
+try{const app=new App;await app.init(document.getElementById('v'),{manual:man});const sc=await scene(app,window.BASE||'/out/');window.app=app;window.sc=sc;
+ if(man){app.auto=false;l.remove();app.dim.v=1;let seed=3;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  window.adv=(s,dt=1/30)=>{for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)};window.grab=()=>{app.render();return app.r.domElement.toDataURL('image/jpeg',.93)};window.ready=1}
+ else{app.frame(.016);await app.r.compileAsync(app.scene,app.cam);app.render();app.run();l.classList.add('x');setTimeout(()=>l.remove(),1600);window.ready=1}
+}catch(e){console.error(e);document.getElementById('m').textContent='Не получилось запустить 3D на этом устройстве: '+e.message}
+</script></body></html>

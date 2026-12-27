@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Коровник и загон свинки</title><meta name="claude:search" content="Две сцены детской 3D-игры на ночь: корова в коровнике с соломенной крышей и свинка в загоне с ящиком яблок. Зверя можно разбудить, накормить и уложить спать касаниями. Three.js, WebGPU.">
+<style>html,body{margin:0;height:100%;background:#07060f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}#v{position:fixed;inset:0}#l{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#07060f;color:#e9c891;font:500 19px/1.4 Georgia,'Times New Roman',serif;transition:opacity 1.2s;pointer-events:none}#l i{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe3a1,#e58a24 60%,#8a3d0c);animation:p 1.8s ease-in-out infinite}@keyframes p{50%{transform:scale(1.18);filter:brightness(1.25)}}#l.x{opacity:0}
+nav{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:10px;z-index:2}button{min-height:48px;padding:0 24px;border:0;border-radius:24px;font:600 18px/1 Georgia,'Times New Roman',serif;color:#f6dfb4;background:#2a1a10d9}button[aria-pressed=true]{background:#e9a646;color:#2a1606}button:focus-visible{outline:3px solid #ffe3a1;outline-offset:2px}</style>
+</head><body><div id="v"></div><div id="l"><i></i><span id="m">Зажигаем фонарь…</span></div><nav><button id="cow">Корова</button><button id="pig">Свинка</button></nav>
+<script type="module">
+import {App} from './app.js';import {cowScene} from './cowscene.js';import {pigScene} from './pigscene.js';
+const $=i=>document.getElementById(i),S={cow:cowScene,pig:pigScene};let app=null,busy=false;
+async function open(id){if(busy)return;busy=true;for(const k in S)$(k).setAttribute('aria-pressed',k==id);$('l').classList.remove('x');
+ try{if(app){app.r.setAnimationLoop(null);removeEventListener('resize',app.rs);app.r.domElement.remove();app.r.dispose()}app=window.app=new App;await app.init($('v'));window.sc=await S[id](app,'data/');app.frame(.016);await app.r.compileAsync(app.scene,app.cam);app.render();app.run();$('l').classList.add('x');window.ready=1}
+ catch(e){console.error(e);$('m').textContent='Не получилось запустить 3D на этом устройстве: '+e.message}busy=false}
+for(const k in S)$(k).onclick=()=>open(k);open(location.hash=='#pig'?'pig':'cow');
+</script></body></html>

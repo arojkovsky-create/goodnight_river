@@ -21,4 +21,4 @@ export async function guestActor(app,o){const s=app.scene,{guest:q,snd=()=>{}}=o
   app.taps.push({name:q.id,r:o.size*.42,at:mid,do:next});if(o.lamp)app.taps.push({name:'lamp',r:o.lamp.r||.5,bias:1,at:()=>o.lamp.at.clone?o.lamp.at.clone():V(...o.lamp.at),do(){snd('lamp');if(state=='bed'||state=='full')D.night()}});
   app.upd.push((t,dt)=>{idle+=dt;yaw+=(yawG-yaw)*(1-Math.exp(-dt*2.2));H.rotation.y=yaw;if(lift){const y=o.at[1]+lift+Math.sin(t*.9)*.05*o.size;H.position.y=y-(A.centre||0)*k;pod.position.set(o.at[0],y,o.at[2])}g.update(dt);pod?.update(t);o.update?.(t,dt);
     if(state=='bed'&&o.lamp&&idle>.6)h.show(o.lamp.at.isVector3?o.lamp.at:V(...o.lamp.at),(o.lamp.r||.5)*1.1);else if(state!='busy'&&state!='asleep'&&idle>1.4)h.show(mid(),o.size*.36);h.update(t,dt);if(app.auto!==false&&idle>(app.autoDelay||14))state!='asleep'&&next()});
-  return {g,D,get state(){return state}}}
+  if(!app.cur)app.look(...o.cams.wide,true);return {g,D,get state(){return state}}}
