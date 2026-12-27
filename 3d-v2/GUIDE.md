@@ -44,3 +44,9 @@ Matyusha's map: den=carp, kennel=frog, stork nest=cow, beaver lodge=cat, cowshed
 - Add things only to `app.scene`, `app.upd`, `app.taps`. Call `app.on.asleep?.(id)` once the animal sleeps. No global listeners, no intervals.
 - Every scene is started when the child enters and thrown away afterwards, so set every shared uniform you use (S.night, rim, app.dim.g=1, app.minFov) at the start.
 - Budget per home: under 8 MB of data, under 1.2 M triangles with fur, at most one shadow light.
+
+## Heroes and menu (ready)
+- `src/hero.js`: `make(base,'matyusha'|'ulyasha'|'eva',{hair:.4,snd})` -> Rig with `.act` (stand, torch, wave, shh, yawn, laugh, cheer, clap, point, wonder, knock), `.P` poses, `.walk(speed)`, `.torch`. `forMap(rig)` returns the child that `Game.setHero` expects. Heights: 1.14, 1.33, 0.87. Call `rig.update(dt)` every frame. `src/mat.js, uly.js, eva.js` are thin `make/act` wrappers.
+- `src/menuscene.js`: `menuScene(app,base,snd,{winter,valley,setNight})` answers through `app.on.start({hero,winter,cartoon})`; `dispose({keep:'mat'})` returns the chosen child ready for the map. `openMenu(game,q)` does the whole hand-over; `src/start.js` can become `export {openMenu} from './menuscene.js'`. Without `?winter` or `?summer` the season follows the month; the snow globe switches it.
+- Data: `mat|uly|eva.{glb,json,hair.bin}`, `menu.bin`, `title.json`. The .glb and .hair.bin files are gzip inside; `hero.js` unpacks them. `build.mjs` finds files by literal name in the code: check that `*.hair.bin` and the hero files are copied (names are built from the id).
+- Rebuild: `python3 kit/mat.py` (uly, eva); lettering `kit/title.py`, needs `pip install fonttools brotli` and npm `@fontsource/pacifico` (Pacifico, SIL OFL). Test pages: `src/heroview.html`, `src/menuview.html`.

@@ -13,14 +13,14 @@ export class Game{
     for(const id of HOMES){const q=HOME[id];this.app.taps.push({name:id,r:q.r,at:()=>V(...q.at),do:()=>this.enter(id)})}
     this.app.quality=q=>{v.quality(q);if(this.st!=this.map)this.thin(this.st,q)};
     this.app.miss=ray=>this.splash(ray);return this}
-  start({hero='eva',winter=false,cartoon=false}={}){this.hero=this.sound.hero=hero;this.winter=winter;S.winter.value=winter?1:0;this.app.autoDelay=cartoon?3:16;this.cartoon=cartoon;this.on=true;this.idle=0;this.sound.unlock();this.weather();this.sound.say('intro_'+hero.slice(0,3))}
+  start({hero='eva',winter=false,cartoon=false}={}){hero={mat:'matyusha',uly:'ulyasha'}[hero]||hero;this.hero=this.sound.hero=hero;this.winter=winter;S.winter.value=winter?1:0;this.app.autoDelay=cartoon?3:16;this.cartoon=cartoon;this.on=true;this.idle=0;this.sound.unlock();this.weather();this.sound.say('intro_'+hero.slice(0,3))}
   weather(){this.sound.ambience(this.winter?'winter':this.asleep.size>=12?'summer_night_everyone_asleep':this.asleep.size>=4?'summer_night':'summer_dusk')}
   next(){return HOMES.find(h=>!this.asleep.has(h))}
   splash(ray){if(this.st!=this.map)return;const p=ray.intersectPlane(new T.Plane(V(0,1,0),0),V());if(!p||p.z<-40)return;const w=this.river(p.z);if(Math.abs(p.x-w[0])<w[1]*.95){this.valley.ripple(p.x,p.z,1);this.snd('water_touch')}else{const q=ray.at(Math.max(1,ray.origin.distanceTo(p)-1.2),V());this.life.dust(q.x,Math.max(q.y,.5),q.z);this.snd('leaves')}}
   // middle and half width of the river at z
   river(z){const K=[[-62,3,1.3],[-44,4,1.3],[-31,1,1.4],[-21.5,-1.3,1.45],[-13.5,1,1.5],[-7,2.3,1.7],[-1.2,.3,2],[4,-1.6,2.7],[9,-2.2,4.1],[15,-2.5,6.2],[24,-2.5,8.5]];for(let i=1;i<K.length;i++)if(z<=K[i][0]){const a=K[i-1],b=K[i],u=(z-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u]}return[-2.5,8]}
   // the child on the map: child = {root, rig, walk(metres, speed), knock(), wave(), yawn()}
-  setHero(child,scale=1){if(this.heroG){this.map.scene.remove(this.heroG)}this.child=child;const g=this.heroG=new T.Group;g.scale.setScalar(scale);g.add(child.root);this.map.scene.add(g);this.walk.place('s');this.walk.turn=[0,18]}
+  setHero(child,scale=1){if(this.heroG){this.map.scene.remove(this.heroG)}this.child=child;const g=this.heroG=new T.Group;g.scale.setScalar(scale);g.add(child.root);this.map.scene.add(g);child.root.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardNodeMaterial){o.material.lightsNode=this.valley.heroLights;o.material.needsUpdate=true}});this.walk.place('s');this.walk.turn=[0,18]}
   moveHero(dt){const d=this.walk.update(dt);if(!this.heroG)return;this.heroG.position.copy(this.walk.pos);this.heroG.rotation.y=this.walk.dir;this.child.walk?.(d/this.heroG.scale.x,this.walk.v);this.child.update?.(dt)}
   // quiet life of the map
   tick(t,dt){if(!this.on||this.busy)return;this.idle+=dt;if(this.idle>4&&!this.hinted&&this.next()){const q=HOME[this.next()];this.h.show(V(...q.at),q.r*.8);this.hinted=true}if(this.cartoon&&this.idle>5&&this.next())this.enter(this.next())}
