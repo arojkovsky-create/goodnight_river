@@ -1546,7 +1546,7 @@ function createPig() {
 
 function createBear() {
   const g = new THREE.Group();
-  const c = 0xa1887f;
+  const c = 0xc9a07a;
   const furMat = mkFurMat(c);
 
   // Pear-shaped body — lower sphere wider, upper narrower
@@ -1561,7 +1561,7 @@ function createBear() {
   bodyUp.castShadow = true;
   g.add(bodyUp);
   // Warm creamy belly
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 16), mkFurMat(0xd7ccc8));
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 16), mkFurMat(0xf5ece6));
   belly.position.set(0, 0.6, 0.28);
   belly.scale.set(0.9, 0.85, 0.6);
   g.add(belly);
@@ -1579,7 +1579,7 @@ function createBear() {
     head.add(cheekBump);
   }
   // Cream muzzle
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), mkFurMat(0xd7ccc8));
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), mkFurMat(0xf5ece6));
   muzzle.position.set(0, -0.06, 0.32);
   muzzle.scale.set(1.1, 0.75, 0.9);
   head.add(muzzle);
@@ -1587,7 +1587,7 @@ function createBear() {
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x2a2a2a, roughness: 0.08, clearcoat: 1.0 }));
   nose.position.set(0, 0.0, 0.46);
   head.add(nose);
-  addEyes(head, 0.16, 0.08, 0.3, 0.055, 0x4e342e);
+  addEyes(head, 0.16, 0.08, 0.3, 0.06, 0x5d4037);
   addCheeks(head, 0.22, -0.08, 0.26, 0.09);
   // Big round ears
   for (const s of [-1, 1]) {
@@ -1595,14 +1595,14 @@ function createBear() {
     ear.position.set(s * 0.32, 0.32, -0.02);
     ear.name = s < 0 ? 'earL' : 'earR';
     head.add(ear);
-    const earInner = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), mkFurMat(0xd7ccc8));
+    const earInner = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), mkFurMat(0xf5ece6));
     earInner.position.set(s * 0.32, 0.32, 0.04);
     head.add(earInner);
   }
   // Smile
   const bearMouth = new THREE.Mesh(
     new THREE.TorusGeometry(0.07, 0.014, 8, 12, Math.PI),
-    mkMat(0x4e342e)
+    mkMat(0x795548)
   );
   bearMouth.position.set(0, -0.12, 0.4);
   bearMouth.rotation.x = 0.15;
@@ -1615,7 +1615,7 @@ function createBear() {
   // Round feet
   for (const lx of [-0.3, 0.3]) {
     for (const lz of [0.22, -0.22]) {
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), mkFurMat(0xd7ccc8));
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), mkFurMat(0xf5ece6));
       foot.position.set(lx, 0.04, lz);
       foot.scale.set(1.2, 0.5, 1.4);
       g.add(foot);
@@ -1811,41 +1811,41 @@ function createStork() {
 
 function createHedgehog() {
   const g = new THREE.Group();
-  const c = 0xa1887f;
+  const c = 0xc4a98c;
   const furMat = mkFurMat(c);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.35, 32, 24), furMat);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.38, 32, 24), furMat);
   body.position.set(0, 0.4, 0);
-  body.scale.set(1.2, 0.9, 1.0);
+  body.scale.set(1.2, 0.85, 1.0);
   body.name = 'body'; body.castShadow = true;
   g.add(body);
-  // Spines
-  const spineMat = mkMat(0xa1887f);
-  for (let i = 0; i < 50; i++) {
+  // Spines — darker than body for contrast
+  const spineMat = mkMat(0x8d6e63);
+  for (let i = 0; i < 65; i++) {
     const theta = (Math.random()-0.3) * Math.PI;
     const phi = Math.random() * Math.PI * 2;
-    const r = 0.33;
-    const spine = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.15, 4), spineMat);
+    const r = 0.36;
+    const spine = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.18, 4), spineMat);
     spine.position.set(r*Math.sin(theta)*Math.cos(phi), 0.4+r*Math.cos(theta), r*Math.sin(theta)*Math.sin(phi)-0.05);
     spine.lookAt(spine.position.clone().multiplyScalar(2));
     spine.castShadow = true;
     g.add(spine);
   }
   const head = new THREE.Group(); head.name = 'head';
-  head.add(mkSph(0.25, 0xf0e0d8, 0, 0, 0));
-  const snout = mkSph(0.11, 0xf0e0d8, 0, -0.06, 0.18);
+  head.add(mkSph(0.28, 0xf5ece6, 0, 0, 0));
+  const snout = mkSph(0.12, 0xf5ece6, 0, -0.06, 0.2);
   snout.scale.set(0.8, 0.7, 1.2);
   head.add(snout);
-  head.add(mkSph(0.04, 0x212121, 0, 0, 0.28));
-  addEyes(head, 0.11, 0.04, 0.18, 0.05, 0x212121);
-  addCheeks(head, 0.14, -0.04, 0.14, 0.06);
+  head.add(mkSph(0.045, 0x212121, 0, 0, 0.3));
+  addEyes(head, 0.12, 0.05, 0.2, 0.055, 0x212121);
+  addCheeks(head, 0.15, -0.04, 0.16, 0.07);
   // Smile
-  const mouth = mkSph(0.025, 0x795548, 0, -0.12, 0.22);
+  const mouth = mkSph(0.03, 0x795548, 0, -0.13, 0.24);
   mouth.scale.set(1.5, 0.3, 0.5);
   head.add(mouth);
-  head.position.set(0, 0.55, 0.35);
+  head.position.set(0, 0.6, 0.38);
   g.add(head);
-  addLegs(g, [[-0.18,0.15,'legFL'],[0.18,0.15,'legFR'],[-0.18,-0.12,'legBL'],[0.18,-0.12,'legBR']], 0.05, 0.25, c);
-  g.scale.setScalar(1.5);
+  addLegs(g, [[-0.2,0.16,'legFL'],[0.2,0.16,'legFR'],[-0.2,-0.13,'legBL'],[0.2,-0.13,'legBR']], 0.06, 0.28, c);
+  g.scale.setScalar(1.6);
   g.userData = { type:'animal', id:'hedgehog', breathPhase: Math.random()*Math.PI*2 };
   return g;
 }
@@ -1998,19 +1998,19 @@ function createCarp() {
 
 function createBeaver() {
   const g = new THREE.Group();
-  const c = 0x8d6e63;
+  const c = 0xa1887f;
   const furMat = mkFurMat(c);
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 24), furMat);
   body.position.set(0, 0.6, 0);
   body.scale.set(1.1, 1.0, 1.0);
   body.name = 'body'; body.castShadow = true;
   g.add(body);
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 16), mkFurMat(0xd7ccc8));
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 16), mkFurMat(0xf0e0d8));
   belly.position.set(0, 0.5, 0.2);
   g.add(belly);
   const head = new THREE.Group(); head.name = 'head';
   head.add(mkSph(0.3, c, 0, 0, 0));
-  head.add(mkSph(0.14, 0xbcaaa4, 0, -0.1, 0.22));
+  head.add(mkSph(0.14, 0xd7ccc8, 0, -0.1, 0.22));
   addEyes(head, 0.12, 0.06, 0.24, 0.05, 0x5d4037);
   addCheeks(head, 0.16, -0.04, 0.18, 0.06);
   // Buck teeth
@@ -2254,9 +2254,10 @@ function createHouse(data) {
   const y0 = getHeight(x, z);
 
   if (id === 'bear') {
-    // Bear den: cave entrance in hillside
-    const hillside = mkSph(3.5, 0x5d4037, 0, 1.5, -2);
+    // Bear den: grassy hillside mound
+    const hillside = mkSph(3.5, 0x6b8e23, 0, 1.5, -2);
     hillside.scale.set(1.5, 1, 1);
+    hillside.material = new THREE.MeshStandardMaterial({ color: 0x6b8e23, roughness: 0.9 });
     hillside.receiveShadow = true;
     g.add(hillside);
     // Cave opening
@@ -2641,18 +2642,23 @@ function buildRoom(animalId) {
   roomGroup.add(rAmb);
 
   // Strong front fill light for animal visibility
-  const rFill = new THREE.PointLight(0xfff3e0, 1.0, 14);
+  const rFill = new THREE.PointLight(0xfff3e0, 1.4, 16);
   rFill.position.set(-1, 2.5, 5);
   roomGroup.add(rFill);
 
   // Rim light from behind for depth
-  const rRim = new THREE.PointLight(0xbbdefb, 0.4, 10);
+  const rRim = new THREE.PointLight(0xbbdefb, 0.6, 12);
   rRim.position.set(0, 3, -2.5);
   roomGroup.add(rRim);
 
   // Soft ambient hemisphere for room
-  const rHemi = new THREE.HemisphereLight(0xfff9c4, 0xd7ccc8, 0.5);
+  const rHemi = new THREE.HemisphereLight(0xfff9c4, 0xd7ccc8, 0.7);
   roomGroup.add(rHemi);
+
+  // Gentle front camera fill (brightens dark animals)
+  const rCamFill = new THREE.PointLight(0xffffff, 0.3, 12);
+  rCamFill.position.set(0, 1.5, 6);
+  roomGroup.add(rCamFill);
 
   // Window (back wall) with moon and stars
   const windowMesh = mkBox(1.5, 1.2, 0.05, 0x1a237e, -1.5, 2.8, -2.85);
@@ -3884,6 +3890,7 @@ async function enterHouse(animalId) {
 }
 
 async function putToSleep(animalId) {
+  if (!animalId) animalId = st.currentAnimal;
   if (st.phase !== 'room') return;
   st.phase = 'sleeping';
 
