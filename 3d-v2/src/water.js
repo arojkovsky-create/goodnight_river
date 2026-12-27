@@ -21,7 +21,7 @@ export function makeWater(app,o={}){const g=o.geometry||new T.PlaneGeometry(...(
   const body=mix(sh,dp,smoothstep(.05,1.05,depth)).mul(dayk).mul(b.a.mul(.5).add(.75));
   // painted current lines, brighter near the banks
   const st=texture(N,vec2(co.x.mul(.55),co.y.mul(.085).sub(t.mul(spd).mul(.095))).add(a.xy.mul(.16))).a,st2=texture(N,vec2(co.x.mul(1.25),co.y.mul(.16).sub(t.mul(spd).mul(.17))).add(b.xy.mul(.10)).add(.5)).a;
-  const line=smoothstep(.60,.70,st).mul(smoothstep(.84,.71,st)).add(smoothstep(.61,.70,st2).mul(smoothstep(.84,.71,st2)).mul(.5)).mul(smoothstep(45,8,dist)).mul(river?1:.35);
+  const line=smoothstep(.54,.72,st).mul(smoothstep(.90,.73,st)).mul(.75).add(smoothstep(.56,.71,st2).mul(smoothstep(.88,.72,st2)).mul(.4)).mul(smoothstep(45,8,dist)).mul(river?1:.35);
   const fb=river?smoothstep(.30,.0,bank.add(st2.sub(.5).mul(.55)).add(sin(t.mul(.8).add(co.y.mul(.7))).mul(.05))):float(0);const foam=saturate(line.mul(.30).add(fb.mul(.42).mul(smoothstep(38,10,dist))).mul(o.foam??1));
   const moonR=saturate(dot(R,S.moon)),gl=pow(moonR,420).mul(2.6).add(pow(moonR,46).mul(.07)).mul(b.a.mul(1.6).sub(.1)).mul(smoothstep(.0,.5,S.night).mul(.8).add(.2)),sunR=saturate(dot(R,normalize(vec3(S.sun.x,.10,S.sun.z)))),sg=pow(sunR,70).mul(.55).mul(smoothstep(.75,.1,S.night));
   const foamC=mix(vec3(1,.86,.80),vec3(.50,.66,.95),smoothstep(.2,.8,S.night)).mul(mix(float(.80),float(.42),S.night));

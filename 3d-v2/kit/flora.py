@@ -5,15 +5,20 @@ rgn=np.random.default_rng
 def bark(name,cl,lo,hi,h,tris,col,sc=3.):
     A,v,f,n=mesh(cl,lo,hi,h=h,tris=tris);d=fbm(np.c_[np.arctan2(v[:,0],v[:,2])*2.2,v[:,1]*.55*sc/3,np.hypot(v[:,0],v[:,2])*0],3,5,ridge=True);d2=fbm(np.c_[v[:,0]*9,v[:,1]*1.6,v[:,2]*9],3,6,ridge=True);v=v+n*(d2*.018+d*.02)[:,None]*np.clip(hi[1]/6,.4,1.4);n=vn(v,f)
     put(name,v,f,np.c_[np.arctan2(v[:,0],v[:,2])/6.283*4,v[:,1]/2],lin(col)*np.clip(.72+.42*d2+.2*d,.25,1.4)[:,None],n=n,fur=np.clip(n[:,1]*.9-.25,0,1)*(v[:,1]<1.4)*1.)
-def leaves(name,blobs,n,size,cols,seed,droop=.3,shell=.55):
+OUT=[(0,0),(-.5,0),(-.27,.80),(.03,1.04),(.32,.66),(.52,0),(.32,-.66),(.03,-1.04),(-.27,-.80)]
+def leaves(name,blobs,n,size,cols,seed,droop=.3,shell=.55,rnd=0):
     # curved leaves whose normals follow the crown, so that the crown shades like one soft cloud
     r=rgn(seed);blobs=np.array(blobs,float);w=(blobs[:,3]**2)*1.;w/=w.sum();V=[];Nn=[];C=[];F=[];cen=(blobs[:,:3]*w[:,None]).sum(0);o=0;ci=[lin(c) for c in cols]
     for i in range(n):
         b=blobs[r.choice(len(blobs),p=w)];d=r.normal(size=3);d[1]=d[1]*.8+.12;d/=np.linalg.norm(d);rad=b[3]*(shell+(1.06-shell)*r.random()**.5);p=b[:3]+d*rad*[1,.82,1];ax=np.cross(d,r.normal(size=3));ax/=np.linalg.norm(ax);dn=d*.35+ax*.8+np.array([0,-droop,0]);dn/=np.linalg.norm(dn);s=np.cross(dn,d);s/=np.linalg.norm(s)+1e-9;L_=size*r.uniform(.7,1.35);W=L_*r.uniform(.42,.62);q=np.cross(s,dn)
         if q@d<0:q=-q
-        P=[p-dn*L_*.5,p+s*W*.5+q*L_*.10,p-s*W*.5+q*L_*.10,p+dn*L_*.5-q*L_*.05,p+q*L_*.0];nd=d*.75+(p-cen)/np.linalg.norm(p-cen)*.45+q*.25;nd/=np.linalg.norm(nd);dep=np.clip((rad/b[3]-shell)/(1.06-shell),0,1);under=np.clip(.62+.5*d[1],.25,1);c=ci[r.integers(len(ci))]*r.uniform(.78,1.2)*(.35+.65*dep)*under
+        nd=d*.75+(p-cen)/np.linalg.norm(p-cen)*.45+q*.25;nd/=np.linalg.norm(nd);dep=np.clip((rad/b[3]-shell)/(1.06-shell),0,1);under=np.clip(.62+.5*d[1],.25,1);c=ci[r.integers(len(ci))]*r.uniform(.78,1.2)*(.35+.65*dep)*under
+        if rnd: # round outline, a fold along the middle vein, a tip that bends down
+            for a_,w_ in OUT: P=p+dn*L_*a_+s*W*w_*.5+q*L_*(.16*abs(w_)-.42*max(0,a_)**2);V.append(P);Nn.append(nd+s*.45*w_+dn*.3*a_);C.append(c*(.95+.32*a_+.10*abs(w_)))
+            F+=[(o,o+1+m,o+1+(m+1)%8) for m in range(8)];o+=9;continue
+        P=[p-dn*L_*.5,p+s*W*.5+q*L_*.10,p-s*W*.5+q*L_*.10,p+dn*L_*.5-q*L_*.05,p+q*L_*.0]
         V+=P;Nn+=[nd+s*.0,nd+s*.3,nd-s*.3,nd+dn*.2,nd];C+=[c*.8,c,c,c*1.18,c*.9];F+=[(o,o+4,o+1),(o,o+2,o+4),(o+1,o+4,o+3),(o+4,o+2,o+3)];o+=5
-    Nn=np.array(Nn);Nn/=np.linalg.norm(Nn,axis=1,keepdims=True);V=np.array(V);put(name,V,np.array(F),np.c_[np.tile([0,.5,.5,1,.5],n),np.repeat(r.random(n),5)],np.array(C),n=Nn)
+    Nn=np.array(Nn);Nn/=np.linalg.norm(Nn,axis=1,keepdims=True);V=np.array(V);put(name,V,np.array(F),(np.c_[np.tile([.5]+[a_+.5 for a_,_ in OUT[1:]],n),np.repeat(r.random(n),9)] if rnd else np.c_[np.tile([0,.5,.5,1,.5],n),np.repeat(r.random(n),5)]),np.array(C),n=Nn)
 GR=['#4f7d2c','#6a9a36','#3f6c2b','#86ab3f','#5b8a31'];OL=['#5e8a33','#7ba23c','#4b7a35','#94ad48']
 # three oaks
 def oak(i,H_,sd):
@@ -23,9 +28,10 @@ def oak(i,H_,sd):
     for k in range(7):
         a=k*2.4+r.uniform(-.3,.3);y=H_*(.34+.05*k);e=np.array([math.cos(a)*r.uniform(.8,1.25),y+r.uniform(.55,1.),math.sin(a)*r.uniform(.8,1.25)]);c.cone((.05,y*.92,0),e,.12,.05,k=.10);e2=e+[math.cos(a+.5)*.5,.6,math.sin(a+.5)*.5];c.cone(e,e2,.05,.02,k=.05);tips+=[e,e2]
     bark(f'oak{i}_bark',c,(-1.9,-.4,-1.9),(1.9,H_*1.0,1.9),.045,5200,'#7d6a58')
-    B=[(t[0]*1.1,t[1]+.25,t[2]*1.1,r.uniform(.62,.95)) for t in tips]+[(0,H_*.98,0,1.0),(.4,H_*.86,.3,.9),(-.5,H_*.88,-.2,.95)];leaves(f'oak{i}_leaf',B,4600,.175,GR if i<2 else OL,sd)
+    B=[(t[0]*1.1,t[1]+.25,t[2]*1.1,r.uniform(.62,.95)) for t in tips]+[(0,H_*.98,0,1.0),(.4,H_*.86,.3,.9),(-.5,H_*.88,-.2,.95)];leaves(f'oak{i}_leaf',B,3500,.200,GR if i<2 else OL,sd,rnd=1);leaves(f'oak{i}_leaff',B,1600,.30,GR if i<2 else OL,sd)
 oak(0,3.9,1);oak(1,4.7,2);oak(2,3.3,3)
-leaves('bush_leaf',[(0,.28,0,.42),(.36,.22,.1,.34),(-.34,.24,-.05,.36),(.05,.24,.33,.30),(0,.5,-.1,.30)],760,.142,GR,7)
+leaves('bush_leaf',[(0,.28,0,.42),(.36,.22,.1,.34),(-.34,.24,-.05,.36),(.05,.24,.33,.30),(0,.5,-.1,.30)],560,.165,GR,7,rnd=1)
+leaves('bush_leaff',[(0,.28,0,.42),(.36,.22,.1,.34),(-.34,.24,-.05,.36),(.05,.24,.33,.30),(0,.5,-.1,.30)],380,.20,GR,7)
 # spruces: tiers of drooping, needled boughs
 def spruce(i,H_,sd,n=36):
     r=rgn(sd);tube(np.c_[np.zeros(9),np.linspace(-.2,H_*.98,9),np.zeros(9)],np.linspace(.13,.015,9)*H_/4,10,False,'#5d4634',f'spruce{i}_bark');V=[];Nn=[];C=[];F=[];o=0;cs=[lin(x) for x in('#2f5a3a','#3c6b42','#28503a','#4a7a48')]
@@ -84,5 +90,5 @@ r=rgn(5)
 for a,b in br:
     for t in(.55,.8,1.05): p=np.array(a)+(np.array(b)-np.array(a))*t;B.append((*(p+r.uniform(-.35,.35,3)+[0,.35,0]),r.uniform(.75,1.15)))
 B+=[(-.4,7.3,0,1.3),(.7,7.0,.6,1.1),(-1.3,6.7,-.5,1.1)]
-leaves('giant_leaf',B,12500,.185,GR+['#9ab84a'],6)
+leaves('giant_leaf',B,9000,.215,GR+['#9ab84a'],6,rnd=1)
 forms.flush('../out/flora.pkl')
