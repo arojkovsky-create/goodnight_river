@@ -27,7 +27,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   font-weight:300;letter-spacing:2px;margin-top:0}
 #startScreen h2{font-size:clamp(12px,2vw,20px);color:#ffcc80;margin-bottom:auto;font-weight:300;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 .heroBtn{padding:8px 22px;border-radius:20px;border:2px solid rgba(255,255,255,.45);
-  background:rgba(0,0,0,.25);backdrop-filter:blur(6px);cursor:pointer;margin:0 clamp(20px,4vw,50px);
+  background:rgba(0,0,0,.25);backdrop-filter:blur(6px);cursor:pointer;margin:0 clamp(25px,5vw,55px);
   display:flex;align-items:center;justify-content:center;transition:all .3s;pointer-events:auto;
   box-shadow:0 2px 12px rgba(0,0,0,.3)}
 .heroBtn[data-hero="mat"]{border-color:rgba(66,165,245,.7)}
@@ -195,6 +195,29 @@ scene.add(sunLight);
 const moonLight = new THREE.DirectionalLight(0x8888ff, 0.15);
 moonLight.position.set(30, 40, 20);
 scene.add(moonLight);
+
+// ─── Room Lights (scene-level, positioned during room entry) ───
+// These must be scene children at init time so the WebGPU/WebGL backend
+// compiles them into the shader program from the first frame.
+const roomLightOverhead = new THREE.PointLight(0xfff9c4, 0, 20);
+roomLightOverhead.position.set(0, 104, 0);
+scene.add(roomLightOverhead);
+
+const roomLightLamp = new THREE.PointLight(0xffa726, 0, 15);
+roomLightLamp.position.set(2.5, 101, -2);
+scene.add(roomLightLamp);
+
+const roomLightFill = new THREE.PointLight(0xfff3e0, 0, 20);
+roomLightFill.position.set(-1, 102.5, 5);
+scene.add(roomLightFill);
+
+const roomLightRim = new THREE.PointLight(0xbbdefb, 0, 15);
+roomLightRim.position.set(0, 103, -2.5);
+scene.add(roomLightRim);
+
+const roomLightCam = new THREE.PointLight(0xffffff, 0, 15);
+roomLightCam.position.set(0, 101.5, 6);
+scene.add(roomLightCam);
 
 // ─── Helpers ───
 function mkMat(color, rough = 0.75) {
@@ -647,11 +670,12 @@ function buildTrees() {
 // ─── Grass ───
 function buildGrass() {
   const count = 3000;
-  const geo = new THREE.ConeGeometry(0.12, 0.3, 5, 1);
-  geo.translate(0, 0.15, 0);
+  const geo = new THREE.ConeGeometry(0.03, 0.35, 3, 1);
+  geo.translate(0, 0.175, 0);
   const mat = new THREE.MeshStandardMaterial({
     color: 0x7CB342, roughness: 0.75,
     emissive: 0x3a5a1a, emissiveIntensity: 0.15,
+    side: THREE.DoubleSide,
   });
   const grass = new THREE.InstancedMesh(geo, mat, count);
   const dummy = new THREE.Object3D();
@@ -1870,33 +1894,44 @@ function createHedgehog() {
   body.scale.set(1.2, 0.85, 1.0);
   body.name = 'body'; body.castShadow = true;
   g.add(body);
-  // Spines — back and sides, with a crown ridge visible from front
+  // Spines — only on the back hemisphere (no belly pieces)
   const spineMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 });
-  for (let i = 0; i < 65; i++) {
-    const theta = (Math.random()-0.3) * Math.PI;
-    const phi = Math.PI * 0.3 + Math.random() * Math.PI * 1.4;
+  for (let i = 0; i < 55; i++) {
+    const theta = Math.random() * Math.PI * 0.7;
+    const phi = Math.PI + (Math.random() - 0.5) * Math.PI * 1.4;
     const r = 0.38;
+    const sx = r * Math.sin(theta) * Math.cos(phi);
+    const sy = 0.4 + r * Math.cos(theta);
+    const sz = r * Math.sin(theta) * Math.sin(phi);
     const spine = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.25, 4), spineMat);
-    spine.position.set(r*Math.sin(theta)*Math.cos(phi), 0.4+r*Math.cos(theta), r*Math.sin(theta)*Math.sin(phi)-0.1);
-    spine.lookAt(spine.position.clone().multiplyScalar(2));
+    spine.position.set(sx, sy, sz);
+    const outward = spine.position.clone().sub(new THREE.Vector3(0, 0.4, 0)).normalize();
+    spine.position.add(outward.clone().multiplyScalar(0.02));
+    spine.lookAt(spine.position.clone().add(outward));
     spine.castShadow = true;
     g.add(spine);
   }
-  // Crown ridge — taller spines along the top, visible from front
-  for (let i = 0; i < 15; i++) {
-    const angle = -0.5 + i * 0.25;
-    const spine = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.3, 4), spineMat);
-    spine.position.set(Math.sin(angle) * 0.1, 0.78 + Math.cos(angle * 2) * 0.03, -i * 0.035);
-    spine.rotation.z = Math.sin(angle) * 0.3;
+  // Fan of tall spines behind and above the head — visible from front
+  for (let i = 0; i < 22; i++) {
+    const angle = -Math.PI * 0.75 + (i / 21) * Math.PI * 1.5;
+    const h = 0.3 + Math.sin(Math.abs(angle - Math.PI * 0.0)) * 0.1;
+    const spine = new THREE.Mesh(new THREE.ConeGeometry(0.03, h, 4), spineMat);
+    const fanR = 0.32;
+    const fx = Math.sin(angle) * fanR;
+    const fy = 0.78 + Math.cos(angle) * fanR * 0.3 + 0.05;
+    const fz = 0.15 - Math.abs(Math.sin(angle)) * 0.12;
+    spine.position.set(fx, fy, fz);
+    spine.rotation.z = -angle * 0.4;
+    spine.rotation.x = -0.3;
     spine.castShadow = true;
     g.add(spine);
   }
-  // Side spines — visible in silhouette from front
+  // Side spines — point outward, visible in silhouette
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 6; i++) {
       const spine = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.22, 4), spineMat);
-      spine.position.set(s * (0.36 + Math.random() * 0.1), 0.4 + Math.random() * 0.35, -0.05 - Math.random() * 0.2);
-      spine.rotation.z = s * (0.5 + Math.random() * 0.3);
+      spine.position.set(s * (0.38 + Math.random() * 0.08), 0.4 + Math.random() * 0.3, -0.1 - Math.random() * 0.15);
+      spine.rotation.z = s * (0.6 + Math.random() * 0.3);
       spine.castShadow = true;
       g.add(spine);
     }
@@ -2818,20 +2853,67 @@ function buildRoomProps(id, rg, data) {
       rock.scale.set(1.5, 1, 0.3);
       rg.add(rock);
     }
-    // Warm campfire glow (decorative embers)
-    const embers = mkSph(0.15, 0xff6d00, 2.5, 0.08, 1.0);
-    embers.material = new THREE.MeshStandardMaterial({
-      color: 0xff6d00, emissive: 0xff6d00, emissiveIntensity: 0.8
+    // Campfire with flickering flames
+    const fireGroup = new THREE.Group();
+    fireGroup.position.set(2.5, 0, 1.0);
+    // Stone ring
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const stone = mkSph(0.1, 0x757575, Math.cos(ang)*0.4, 0.05, Math.sin(ang)*0.4);
+      stone.scale.set(1.2, 0.6, 1.2);
+      fireGroup.add(stone);
+    }
+    // Logs crossing
+    const logMat = new THREE.MeshStandardMaterial({ color: 0x4e342e, roughness: 0.9 });
+    const fLog1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.6, 6), logMat);
+    fLog1.rotation.z = Math.PI/2; fLog1.rotation.y = 0.4; fLog1.position.y = 0.07;
+    fireGroup.add(fLog1);
+    const fLog2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.6, 6), logMat);
+    fLog2.rotation.z = Math.PI/2; fLog2.rotation.y = -0.4; fLog2.position.y = 0.07;
+    fireGroup.add(fLog2);
+    // Glowing embers at base
+    const emberBaseMat = new THREE.MeshStandardMaterial({
+      color: 0xff3d00, emissive: 0xff6d00, emissiveIntensity: 0.9, roughness: 0.5
     });
-    rg.add(embers);
-    const ember2 = mkSph(0.08, 0xffab00, 2.6, 0.15, 1.1);
-    ember2.material = new THREE.MeshStandardMaterial({
-      color: 0xffab00, emissive: 0xffab00, emissiveIntensity: 0.6
-    });
-    rg.add(ember2);
-    const fireL = new THREE.PointLight(0xff8f00, 1.2, 8);
-    fireL.position.set(2.5, 0.3, 1);
-    rg.add(fireL);
+    const emberBase = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), emberBaseMat);
+    emberBase.scale.set(1.5, 0.3, 1.5); emberBase.position.y = 0.06;
+    emberBase.name = 'caveEmberBase';
+    fireGroup.add(emberBase);
+    // Flame tongues — multiple cones at different angles/heights
+    const flameMats = [
+      new THREE.MeshStandardMaterial({ color: 0xffab00, emissive: 0xff6d00, emissiveIntensity: 1.0, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: 0xff6d00, emissive: 0xff3d00, emissiveIntensity: 0.9, transparent: true, opacity: 0.8, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: 0xfff176, emissive: 0xffab00, emissiveIntensity: 1.0, transparent: true, opacity: 0.75, side: THREE.DoubleSide }),
+    ];
+    const flameData = [
+      { h: 0.6, r: 0.12, x: 0, z: 0, tilt: 0 },
+      { h: 0.45, r: 0.1, x: 0.08, z: 0.05, tilt: 0.15 },
+      { h: 0.5, r: 0.11, x: -0.06, z: -0.04, tilt: -0.12 },
+      { h: 0.35, r: 0.08, x: 0.1, z: -0.06, tilt: 0.2 },
+      { h: 0.4, r: 0.09, x: -0.1, z: 0.07, tilt: -0.18 },
+    ];
+    for (let i = 0; i < flameData.length; i++) {
+      const fd = flameData[i];
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(fd.r, fd.h, 6, 1),
+        flameMats[i % flameMats.length]
+      );
+      flame.position.set(fd.x, fd.h / 2 + 0.1, fd.z);
+      flame.rotation.x = fd.tilt;
+      flame.rotation.z = fd.tilt * 0.5;
+      flame.name = 'caveFlame';
+      flame.userData.baseH = fd.h;
+      flame.userData.baseY = fd.h / 2 + 0.1;
+      flame.userData.phase = i * 1.3;
+      fireGroup.add(flame);
+    }
+    // Fire PointLight
+    const caveFireLight = new THREE.PointLight(0xff8f00, 1.5, 10);
+    caveFireLight.position.set(0, 0.5, 0);
+    caveFireLight.name = 'caveFireLight';
+    fireGroup.add(caveFireLight);
+    fireGroup.name = 'caveFireGroup';
+    rg.add(fireGroup);
 
   } else if (id === 'frog') {
     // Swamp/pond room: lily pads, reeds, mushrooms, puddles
@@ -3341,72 +3423,45 @@ function buildRoom(animalId) {
   lamp.position.set(2.5, 0, -2);
   roomGroup.add(lamp);
 
-  // Room light — bright overhead
-  const rLight = new THREE.PointLight(0xfff9c4, 1.5, 12);
-  rLight.position.set(0, 4, 0);
-  rLight.castShadow = true;
-  roomGroup.add(rLight);
-
-  // Warm ambient from lamp
-  const rAmb = new THREE.PointLight(0xffa726, 0.6, 10);
-  rAmb.position.set(2.5, 1, -2);
-  roomGroup.add(rAmb);
-
-  // Strong front fill light for animal visibility
-  const rFill = new THREE.PointLight(0xfff3e0, 1.4, 16);
-  rFill.position.set(-1, 2.5, 5);
-  roomGroup.add(rFill);
-
-  // Rim light from behind for depth
-  const rRim = new THREE.PointLight(0xbbdefb, 0.6, 12);
-  rRim.position.set(0, 3, -2.5);
-  roomGroup.add(rRim);
-
-  // Soft ambient hemisphere for room
-  const rHemi = new THREE.HemisphereLight(0xfff9c4, 0xd7ccc8, 0.7);
+  // Room lighting: PointLights are scene-level (roomLightOverhead etc.)
+  // and activated in enterHouse/exitRoom. Here we add only room-local ambient.
+  const rHemi = new THREE.HemisphereLight(0xfff9c4, 0xd7ccc8, 0.4);
   roomGroup.add(rHemi);
 
-  // Gentle front camera fill (brightens dark animals)
-  const rCamFill = new THREE.PointLight(0xffffff, 0.3, 12);
-  rCamFill.position.set(0, 1.5, 6);
-  roomGroup.add(rCamFill);
-
-  // Window (back wall) with moon and stars
-  const windowMesh = mkBox(1.5, 1.2, 0.05, 0x1a237e, -1.5, 2.8, -2.85);
-  windowMesh.material = new THREE.MeshStandardMaterial({
-    color: 0x1a237e, roughness: 0.1, metalness: 0.3,
-    emissive: 0x1a237e, emissiveIntensity: 0.15,
-  });
-  roomGroup.add(windowMesh);
-  // Little moon in the window
-  const winMoon = mkSph(0.12, 0xfff9c4, -1.1, 3.15, -2.82);
-  winMoon.material = new THREE.MeshBasicMaterial({ color: 0xfff9c4 });
-  winMoon.name = 'winMoon';
-  roomGroup.add(winMoon);
-  // Stars in the window
-  for (let i = 0; i < 5; i++) {
-    const ws = mkSph(0.025, 0xffffff, -2.1 + Math.random() * 1.3, 2.5 + Math.random() * 0.9, -2.83);
-    ws.material = new THREE.MeshBasicMaterial({ color: 0xffffcc, transparent: true, opacity: 0.7 });
-    ws.name = 'winStar';
-    roomGroup.add(ws);
+  // Window (back wall) with moon and stars — skip for cave (bear den)
+  if (!isCave) {
+    const windowMesh = mkBox(1.5, 1.2, 0.05, 0x1a237e, -1.5, 2.8, -2.85);
+    windowMesh.material = new THREE.MeshStandardMaterial({
+      color: 0x1a237e, roughness: 0.1, metalness: 0.3,
+      emissive: 0x1a237e, emissiveIntensity: 0.15,
+    });
+    roomGroup.add(windowMesh);
+    const winMoon = mkSph(0.12, 0xfff9c4, -1.1, 3.15, -2.82);
+    winMoon.material = new THREE.MeshBasicMaterial({ color: 0xfff9c4 });
+    winMoon.name = 'winMoon';
+    roomGroup.add(winMoon);
+    for (let i = 0; i < 5; i++) {
+      const ws = mkSph(0.025, 0xffffff, -2.1 + Math.random() * 1.3, 2.5 + Math.random() * 0.9, -2.83);
+      ws.material = new THREE.MeshBasicMaterial({ color: 0xffffcc, transparent: true, opacity: 0.7 });
+      ws.name = 'winStar';
+      roomGroup.add(ws);
+    }
+    roomGroup.add(mkBox(1.6, 0.08, 0.1, 0x8d6e63, -1.5, 3.4, -2.85));
+    roomGroup.add(mkBox(1.6, 0.08, 0.1, 0x8d6e63, -1.5, 2.2, -2.85));
+    roomGroup.add(mkBox(0.08, 1.2, 0.1, 0x8d6e63, -2.3, 2.8, -2.85));
+    roomGroup.add(mkBox(0.08, 1.2, 0.1, 0x8d6e63, -0.7, 2.8, -2.85));
+    const curtainMat = new THREE.MeshStandardMaterial({
+      color: data.roofColor, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.85
+    });
+    const curtainL = mkBox(0.35, 1.3, 0.03, 0, -2.15, 2.85, -2.8);
+    curtainL.material = curtainMat;
+    curtainL.name = 'curtainL';
+    roomGroup.add(curtainL);
+    const curtainR = mkBox(0.35, 1.3, 0.03, 0, -0.85, 2.85, -2.8);
+    curtainR.material = curtainMat.clone();
+    curtainR.name = 'curtainR';
+    roomGroup.add(curtainR);
   }
-  // Window frame
-  roomGroup.add(mkBox(1.6, 0.08, 0.1, 0x8d6e63, -1.5, 3.4, -2.85));
-  roomGroup.add(mkBox(1.6, 0.08, 0.1, 0x8d6e63, -1.5, 2.2, -2.85));
-  roomGroup.add(mkBox(0.08, 1.2, 0.1, 0x8d6e63, -2.3, 2.8, -2.85));
-  roomGroup.add(mkBox(0.08, 1.2, 0.1, 0x8d6e63, -0.7, 2.8, -2.85));
-  // Curtains
-  const curtainMat = new THREE.MeshStandardMaterial({
-    color: data.roofColor, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.85
-  });
-  const curtainL = mkBox(0.35, 1.3, 0.03, 0, -2.15, 2.85, -2.8);
-  curtainL.material = curtainMat;
-  curtainL.name = 'curtainL';
-  roomGroup.add(curtainL);
-  const curtainR = mkBox(0.35, 1.3, 0.03, 0, -0.85, 2.85, -2.8);
-  curtainR.material = curtainMat.clone();
-  curtainR.name = 'curtainR';
-  roomGroup.add(curtainR);
 
   // Rug — per-animal shape and color
   const rugColor = data.roofColor;
@@ -3511,6 +3566,15 @@ function buildRoom(animalId) {
   // Position room off-screen, we'll move camera there
   roomGroup.position.set(0, 100, 0);
   roomGroup.visible = true;
+
+  // Activate scene-level room lights
+  roomLightOverhead.intensity = 2.0;
+  roomLightOverhead.color.setHex(theme.lampShade || 0xfff9c4);
+  roomLightLamp.intensity = 1.5;
+  roomLightLamp.color.setHex(0xffa726);
+  roomLightFill.intensity = 1.8;
+  roomLightRim.intensity = 0.6;
+  roomLightCam.intensity = 0.5;
 }
 
 // ═══════════════════════════════════════
@@ -3548,12 +3612,13 @@ function createHero(heroId) {
     cheek.material = new THREE.MeshStandardMaterial({ color: 0xef9a9a, roughness: 0.5, transparent: true, opacity: 0.6, emissive: 0xef9a9a, emissiveIntensity: 0.1 });
     head.add(cheek);
   }
-  // Smile
+  // Smile — larger and brighter so it's visible
   const smile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.05, 0.015, 6, 12, Math.PI),
-    new THREE.MeshStandardMaterial({ color: 0xd32f2f, emissive: 0xd32f2f, emissiveIntensity: 0.2 })
+    new THREE.TorusGeometry(0.07, 0.018, 8, 14, Math.PI),
+    new THREE.MeshStandardMaterial({ color: 0xd32f2f, emissive: 0xd32f2f, emissiveIntensity: 0.5 })
   );
-  smile.position.set(0, -0.08, 0.24);
+  smile.position.set(0, -0.1, 0.23);
+  smile.rotation.x = 0.1;
   head.add(smile);
   head.position.set(0, 1.0, 0);
   g.add(head);
@@ -3584,12 +3649,17 @@ function createHero(heroId) {
 
   // Hero-specific features
   if (heroId === 'mat') {
-    // Nightcap
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 8), mkMat(0x42a5f5));
-    cap.position.set(0.1, 1.3, 0);
-    cap.rotation.z = 0.4;
-    g.add(cap);
-    g.add(mkSph(0.06, 0xfafafa, 0.25, 1.4, 0));
+    // Nightcap — cone tilted with pompom at the tip
+    const capGroup = new THREE.Group();
+    capGroup.position.set(0, 1.22, 0);
+    capGroup.rotation.z = 0.35;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 8), mkMat(0x42a5f5));
+    cap.position.y = 0.21;
+    capGroup.add(cap);
+    const pompom = mkSph(0.065, 0xfafafa, 0, 0.44, 0);
+    pompom.material = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.8, emissive: 0xeeeeee, emissiveIntensity: 0.1 });
+    capGroup.add(pompom);
+    g.add(capGroup);
   } else if (heroId === 'uly') {
     // Long red hair flowing down
     const hairBack = mkSph(0.22, hair, 0, 0.9, -0.12);
@@ -4850,6 +4920,13 @@ async function putToSleep(animalId) {
 
   roomGroup.visible = false;
 
+  // Deactivate scene-level room lights
+  roomLightOverhead.intensity = 0;
+  roomLightLamp.intensity = 0;
+  roomLightFill.intensity = 0;
+  roomLightRim.intensity = 0;
+  roomLightCam.intensity = 0;
+
   // Return animal to map (sleeping pose)
   const data = ANIMAL_DATA.find(a => a.id === animalId);
   animalMesh.position.set(data.x, getHeight(data.x, data.z) + 0.3, data.z);
@@ -5182,9 +5259,12 @@ function applyWinter() {
   }
   // Grass → icy white or hidden
   if (st.grass) {
-    st.grass.material.color.set(w ? 0xc0ccd8 : 0x8BC34A);
-    st.grass.material.emissive.set(w ? 0x445566 : 0x3a5a1a);
-    st.grass.material.emissiveIntensity = w ? 0.05 : 0.15;
+    st.grass.material.color.set(w ? 0xe8e8e8 : 0x8BC34A);
+    st.grass.material.emissive.set(w ? 0x888888 : 0x3a5a1a);
+    st.grass.material.emissiveIntensity = w ? 0.02 : 0.15;
+    st.grass.material.transparent = w;
+    st.grass.material.opacity = w ? 0.25 : 1.0;
+    st.grass.material.needsUpdate = true;
   }
   // River → icy blue
   if (river && river.mesh) {
@@ -5770,16 +5850,16 @@ function animate() {
     }
   }
 
-  // Room lighting: override outdoor lights to warm values so rooms stay cozy
+  // Room lighting: low global ambient to complement scene-level room PointLights
   if (st.phase === 'room' || st.phase === 'sleeping') {
     hemiLight.color.setHex(0xfff0d6);
     hemiLight.groundColor.setHex(0xd7ccc8);
-    hemiLight.intensity = 0.3;
+    hemiLight.intensity = 0.15;
     ambLight.color.setHex(0xfff3e0);
-    ambLight.intensity = 0.15;
+    ambLight.intensity = 0.08;
     sunLight.intensity = 0;
     moonLight.intensity = 0;
-    renderer.toneMappingExposure = 1.4;
+    renderer.toneMappingExposure = 1.6;
     scene.fog.density = 0.0;
   }
 
@@ -5804,6 +5884,26 @@ function animate() {
     // Nightlight gentle pulse
     const nl = roomGroup.getObjectByName('nightlight');
     if (nl) nl.material.emissiveIntensity = 0.6 + Math.sin(time * 1.5) * 0.2;
+    // Cave fire flame animation
+    const caveFireG = roomGroup.getObjectByName('caveFireGroup');
+    if (caveFireG) {
+      caveFireG.traverse(c => {
+        if (c.name === 'caveFlame') {
+          const p = c.userData.phase;
+          const scaleY = 0.8 + Math.sin(time * 5 + p) * 0.2 + Math.sin(time * 8.3 + p * 2) * 0.1;
+          c.scale.set(1, scaleY, 1);
+          c.position.y = c.userData.baseY * scaleY;
+          c.rotation.x = Math.sin(time * 3 + p) * 0.15;
+          c.rotation.z = Math.sin(time * 4 + p * 1.5) * 0.1;
+          if (c.material) c.material.opacity = 0.6 + Math.sin(time * 6 + p) * 0.2;
+        }
+        if (c.name === 'caveEmberBase' && c.material) {
+          c.material.emissiveIntensity = 0.7 + Math.sin(time * 3) * 0.2;
+        }
+      });
+      const cfl = caveFireG.getObjectByName('caveFireLight');
+      if (cfl) cfl.intensity = 1.2 + Math.sin(time * 4.5) * 0.3 + Math.sin(time * 7) * 0.15;
+    }
     // Room dust motes drift in lamplight
     const roomDust = roomGroup.getObjectByName('roomDust');
     if (roomDust) {
@@ -6281,6 +6381,8 @@ init();
 // Test bridge: expose module-scoped functions for Playwright tests
 window.__enterHouse = enterHouse;
 window.__putToSleep = putToSleep;
+window.__startGame = startGame;
+window.__buildRoom = buildRoom;
 window.__st = st;
 window.__ANIMAL_DATA = ANIMAL_DATA;
 window.__roomGroup = roomGroup;
@@ -6289,6 +6391,14 @@ window.__scene = scene;
 window.__renderer = renderer;
 window.__camera = camera;
 window.THREE = THREE;
+// Quick room jump for testing (no animations)
+window.__testRoom = function(animalId) {
+  buildRoom(animalId);
+  st.phase = 'room';
+  st.currentAnimal = animalId;
+  camera.position.set(0, 102.6, 5.2);
+  camera.lookAt(0, 101.1, 0.5);
+};
 
 </script>
 </body>
