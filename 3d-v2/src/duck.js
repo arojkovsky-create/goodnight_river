@@ -25,4 +25,4 @@ const flap=(t,on)=>[t,r=>{r.flapHz=3.2;r.flapAmp=on}],q=t=>[[t,{jaw:[.36],headR:
 export const act={height:1.22,rest:stand,greet:[...q(0),...q(.42),[1.0,openW],flap(1.1,.45),flap(2.3,0),[2.4,stand],...wag(2.8,6),...q(3.9)],
   laugh:[...q(0),...q(.34),...q(.68),...wag(.2,8),[1.6,stand]],
   sleepy:[[0,{lid:.5,headR:[.2,0,.08]}],[.8,{jaw:[.42],lid:1,headP:[0,.98,.20],headR:[-.45,0,0],chest:[-.12,0,0]}],[2.4,{...stand,lid:.6}],[3.2,{...sit,lid:.6}]],
-  night:[[0,{lid:.75}],[.7,{headP:[.12,.78,.20],headR:[.25,1.4,0],neckLen:[.9]}],[1.7,asleep]],helmet:.36,helmetAt:[0,.10,.08]};
+  night:[[0,{lid:.75}],[.7,{headP:[.12,.78,.20],headR:[.25,1.4,0],neckLen:[.9]}],[1.7,{...asleep,headP:[.06,.66,.36],headR:[.62,.42,.12],neckBend:[0,0,0],nape:[0,-1,-.2],neckLen:[.85]}]],helmet:.36,helmetAt:[0,.10,.08]};

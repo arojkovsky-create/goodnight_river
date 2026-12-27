@@ -29,6 +29,11 @@ export const chew={...up,...smile,jaw:[-.02,0,0],head:[.20,.04,.08],lid:.40,lidL
 export const reach={...up,head:[.02,.0,-.04],neck:[.06,0,0],jaw:[.50,0,0],lid:0,look:[0,.1],browLY:.02,browRY:.02,earL:[-.35,0,.1],earR:[-.35,0,-.1]};
 export const yawn={...up,head:[-.02,.05,.14],neck:[.05,0,0],jaw:[.62,0,0],lid:1,lidLow:.4,earL:[.35,0,-.2],earR:[.35,0,.2],browLY:.02,browRY:.02};
 export const asleep={...lie,root:[0,-.27,.04],neck:[.13,0,0],head:[.10,.06,.20],jaw:[-.07,0,0],lid:1,lidLow:.55,browL:[0,0,-.05],browR:[0,0,.05],browLY:-.006,browRY:-.006,earL:[.45,0,-.25],earR:[.40,0,.25]};
+// tricks: up on the hind trotters, curled up in the air, stretched in a leap, shaking off water
+export const upright={...stand,...smile,root:[0,.12,.06],hips:[-1.12,0,0],spine:[-.06,0,0],chest:[0,0,0],neck:[.45,0,0],head:[.52,0,0],handL:[.30,.92,.52],handR:[-.30,.92,.52],elbowL:[.7,-.6,.1],elbowR:[-.7,-.6,.1],handLRot:[-.9,0,0],handRRot:[-.9,0,0]};
+export const tuck={...stand,...smile,neck:[.18,0,0],head:[.10,0,0],handL:[.20,.26,.30],handR:[-.20,.26,.30],handLRot:[1.1,0,0],handRRot:[1.1,0,0],footL:[.21,.26,-.34],footR:[-.21,.26,-.34],footLRot:[.9,0,0],footRRot:[.9,0,0],jaw:[.40,0,0],earL:[.3,0,-.3],earR:[.3,0,.3]};
+export const leap={...stand,...smile,head:[-.10,0,0],handL:[.22,.34,.52],handR:[-.22,.30,.48],handLRot:[-.8,0,0],handRRot:[-.8,0,0],footL:[.22,.32,-.74],footR:[-.22,.28,-.70],footLRot:[1.3,0,0],footRRot:[1.3,0,0],jaw:[.44,0,0],earL:[.5,0,-.4],earR:[.5,0,.4]};
+export const splat={...stand,...smile,root:[0,-.16,0],handL:[.42,.09,.40],handR:[-.42,.09,.40],elbowL:[.8,.3,.4],elbowR:[-.8,.3,.4],footL:[.40,.09,-.50],footR:[-.40,.09,-.50],lid:.9,lidLow:.7,jaw:[.30,0,0]};
 // what the pig does as a guest in somebody else's home (see guest.js)
 const front={...stand,...calm},fs={...front,...smile},hop=(y,p={})=>({...fs,root:[0,y,0],handL:[.21,.09+y,.215],handR:[-.21,.09+y,.215],footL:[.22,.09+y,-.47],footR:[-.22,.09+y,-.47],...p});
 export const act={height:1.36,helmet:.50,helmetAt:[0,.14,.12],rest:front,

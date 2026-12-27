@@ -39,19 +39,23 @@ export async function loadFish(base,name,o={}){
   {const M=new T.MeshPhysicalNodeMaterial({roughness:.42,clearcoat:.5,clearcoatRoughness:.3,side:T.DoubleSide});M.colorNode=color(o.lid);M.emissiveNode=rimGlow().add(color(o.lid).mul(o.glow??.05));for(const e of ch.eyes)for(const g of[e.gu,e.gd])g.children[0].material=M;ch.lidMat=M}
   // side eyes: the gaze is clamped round each eye's own axis
   const q=new T.Vector3,Z=new T.Vector3(0,0,1),Y=new T.Vector3(0,1,0);ch.gaze=null;
-  ch.applyFace=function(){for(const e of this.eyes){const c=this.lid;e.gu.rotation.set(-1.02+1.34*c,0,e.s*this.lidTilt);e.gd.rotation.x=1.02-.72*Math.max(c,this.lidLow);
+  ch.applyFace=function(){for(const e of this.eyes){const c=Math.max(this.lid,(this.wink||0)*(e.s>0?1:0),(this.wink||0)*(e.s<0?-1:0));e.gu.rotation.set(-1.02+1.34*c,0,e.s*this.lidTilt);e.gd.rotation.x=1.02-.72*Math.max(c,this.lidLow);
     if(this.gaze)q.copy(this.gaze).sub(e.g.position).normalize();else q.set(this.look.x*.9+e.s*.55,this.look.y,1).normalize();q.applyAxisAngle(Y,-e.g.rotation.y);const a=q.angleTo(Z),m=.52;if(a>m)q.lerp(Z,1-Math.sin(m)/Math.max(.001,Math.sin(Math.min(a,1.57)))).normalize();const mm=q.angleTo(Z);if(mm>m)q.lerp(Z,.4).normalize();e.look.value.copy(q)}};
   return ch}
 
-export const swimBase={pos:[0,0,0],rot:[0,0,0],sw:.35,f:.85,bend:0,arch:0,head:[0,0,0],jaw:[-.11],finL:[.05,.1,0],finR:[.05,.1,0],flap:.35,ff:.9,browL:[0,0,0],browR:[0,0,0],lid:.12,lidLow:.05,lidTilt:-.12,look:[0,0],puff:0};
-export const swimSoft={pos:[1.7,1],rot:[2.4,.85],sw:[3,1],f:[2,1],bend:[4,.8],arch:[4,.8],head:[5,.75],jaw:[12,.8],fin:[6,.7],flap:[4,1],ff:[3,1],lid:[10,1],look:[12,1],puff:[7,.8]};
+export const swimBase={pos:[0,0,0],rot:[0,0,0],sw:.35,f:.85,bend:0,arch:0,head:[0,0,0],jaw:[-.11],finL:[.05,.1,0],finR:[.05,.1,0],flap:.35,ff:.9,browL:[0,0,0],browR:[0,0,0],lid:.12,lidLow:.05,lidTilt:-.12,look:[0,0],puff:0,wink:0};
+export const swimSoft={pos:[1.7,1],rot:[2.4,.85],sw:[3,1],f:[2,1],bend:[4,.8],arch:[4,.8],head:[5,.75],jaw:[12,.8],fin:[6,.7],flap:[4,1],ff:[3,1],lid:[10,1],look:[12,1],puff:[7,.8],wink:[16,1]};
 const LAG={head:-.55,mid:0,t1:.75,t2:1.5,tail:2.3},AMP={head:-.10,mid:.07,t1:.20,t2:.30,tail:.42};
 export class FishRig extends Rig{
-  constructor(ch,base={}){super(ch,{...swimBase,...base},swimSoft);this.follow=.0}
+  constructor(ch,base={}){super(ch,{...swimBase,...base},swimSoft);this.follow=.0;this.tw=[];this.sq=0;this.sqv=0}
+  // extra whole turns on top of the pose: axis 0 pitch, 1 yaw, 2 roll
+  twirl(axis,turns,dur=.9){this.tw.push({axis,turns,dur,t:0})}
+  boing(k=.3){this.sqv+=k*14}
   // world point -> swim there; yaw follows the way it goes unless given
   apply(dt=0){const ch=this.ch,B=ch.B,t=this.t,g=k=>this.g(k),N=this.noise;const P=g('pos'),R=g('rot'),vp=this.v.pos||[0,0,0],vr=this.v.rot||[0,0,0];const sp=Math.hypot(vp[0],vp[1],vp[2]);
     const f=g('f')[0]+sp*.9,A=g('sw')[0]+Math.min(.9,sp*.75);this.ph=(this.ph||0)+dt*f*6.283;this.fp=(this.fp||0)+dt*(g('ff')[0]+sp*.3)*6.283;const p=this.ph;
-    const bob=N*.022;ch.root.position.set(P[0]+Math.sin(t*.53)*.012*N,P[1]+Math.sin(t*1.1)*bob,P[2]);ch.root.rotation.set(R[0]+Math.sin(t*.7)*.025*N,R[1]+Math.sin(p-1)*.05*A,R[2]-Math.max(-.35,Math.min(.35,vr[1]*.16)),'YXZ');
+    const bob=N*.022;ch.root.position.set(P[0]+Math.sin(t*.53)*.012*N,P[1]+Math.sin(t*1.1)*bob,P[2]);const X=[0,0,0];for(const w of this.tw){w.t+=dt;const u=Math.min(1,w.t/w.dur),e=u*u*(3-2*u);if(u<1)X[w.axis]+=e*w.turns*6.28319}this.tw=this.tw.filter(w=>w.t<w.dur);for(let i=0;i<3;i++){this.sqv+=(-150*this.sq-9*this.sqv)*dt/3;this.sq+=this.sqv*dt/3}const S0=this.scale0??(this.scale0=ch.root.scale.x),sq=Math.max(-.4,Math.min(.45,this.sq));ch.root.scale.set(S0*(1+sq*.6),S0*(1-sq*.8),S0*(1+sq*.35));
+    ch.root.rotation.set(X[0]+R[0]+Math.sin(t*.7)*.025*N,X[1]+R[1]+Math.sin(p-1)*.05*A,X[2]+R[2]-Math.max(-.35,Math.min(.35,vr[1]*.16)),'YXZ');
     const bend=g('bend')[0]-Math.max(-.7,Math.min(.7,vr[1]*.30)),arch=g('arch')[0],h=g('head'),br=Math.sin(t*Math.PI*2*this.breath.rate);
     for(const k in LAG){const y=AMP[k]*A*Math.sin(p-LAG[k])+bend*(k=='head'?-.35:.33);B[k].rotation.set(arch*(k=='head'?-.4:.25)+(k=='head'?h[0]:0),y+(k=='head'?h[1]:0),k=='head'?h[2]:0,'YXZ')}
     for(const k of['U','D']){const s=k=='U'?1:-1;B['tail'+k].rotation.set(s*.05*Math.sin(t*.9+s),.34*A*Math.sin(p-3.0-s*.15)+bend*.2+.04*Math.sin(t*1.3+s)*N,0,'YXZ');B['tail'+k+'2'].rotation.set(s*.04*Math.sin(t*1.1),.44*A*Math.sin(p-3.8-s*.25)+bend*.25+.07*Math.sin(t*1.6+s)*N,0,'YXZ')}
@@ -59,7 +63,7 @@ export class FishRig extends Rig{
     const sc=1+.012*br*this.breath.amt+g('puff')[0];B.mid.scale.set(sc,1+(sc-1)*.5,1);B.head.scale.set(1/sc,1/(1+(sc-1)*.5),1);B.t1.scale.set(1/sc,1/(1+(sc-1)*.5),1);
     B.jaw.rotation.x=g('jaw')[0]+.035*Math.max(0,br)*N;for(const k of['browL','browR'])B[k].rotation.z=g(k)[2];ch.root.updateMatrixWorld(true);
     this.blinkT-=dt;if(this.blinkT<0){this.blinkT=2.2+Math.random()*3.8;this.bl=.001}if(this.bl){this.bl+=dt;const u=this.bl/.26;this.blink=u>1?0:Math.sin(Math.min(1,u)*Math.PI)**.7;if(u>1)this.bl=0}
-    ch.lid=Math.min(1,Math.max(g('lid')[0],this.blink));ch.lidLow=g('lidLow')[0];ch.lidTilt=g('lidTilt')[0];
+    ch.wink=g('wink')[0];ch.lid=Math.min(1,Math.max(g('lid')[0],this.blink));ch.lidLow=g('lidLow')[0];ch.lidTilt=g('lidTilt')[0];
     this.sacT-=dt;if(this.sacT<0){this.sacT=.6+Math.random()*2.2;this.sac=[(Math.random()-.5)*.12,(Math.random()-.5)*.07]}const l=g('look');ch.look.set(l[0]+this.sac[0]*N,l[1]+this.sac[1]*N,1);
     if(this.lookAt){this._g=this._g||new T.Vector3;const w=B.head.worldToLocal(this.lookAt.clone());const k=1-Math.exp(-dt*9);if(!ch.gaze)ch.gaze=w.clone();ch.gaze.lerp(w,dt?k:1)}else ch.gaze=null;
     ch.applyFace()}

@@ -1,6 +1,6 @@
 // The frog: wet skin, knitted turtleneck, a vocal sac that really swells. +Z forward, L = +X, metres.
 import * as T from 'three/webgpu';
-import {attribute,color,float,vec2,vec3,mix,smoothstep,normalView,positionView,pow,saturate,dot,normalize,length,atan,sin,cos,floor,fract,abs,mx_noise_float,normalWorld,cameraPosition,positionWorld,step,sign,max,min} from 'three/tsl';
+import {uniform,attribute,color,float,vec2,vec3,mix,smoothstep,normalView,positionView,pow,saturate,dot,normalize,length,atan,sin,cos,floor,fract,abs,mx_noise_float,normalWorld,cameraPosition,positionWorld,step,sign,max,min} from 'three/tsl';
 import {loadCharacter,buildFur} from './character.js';import {Rig} from './rig.js';import {rimGlow,envGloss,tilt} from './aquafish.js';
 export async function loadFrog(base){
   const meta=await fetch(base+'frog.json').then(r=>r.json());
@@ -9,7 +9,7 @@ export async function loadFrog(base){
   {const x=attribute('_extra','vec4'),m=smoothstep(.05,.6,x.x),nm=float(1).sub(m),M=new T.MeshPhysicalNodeMaterial({clearcoatRoughness:.20});M.clearcoatNode=nm.mul(.8);M.roughnessNode=mix(float(.40),float(.85),m);
     const b1=mx_noise_float(P.mul(62)),b2=mx_noise_float(P.mul(62).add(9.3)),b3=mx_noise_float(P.mul(150));M.normalNode=normalize(normalView.add(vec3(b1.add(b3.mul(.4)),b2.sub(b3.mul(.4)),0).mul(.085).mul(nm)));
     const c=vc.rgb.mul(vc.a.mul(.65).add(.35));M.colorNode=mix(c.mul(b3.mul(.14).add(1)),vec3(.20,.03,.05).mul(vc.a),m);
-    const thin=x.z.mul(.35);M.emissiveNode=rimGlow(2.2).add(envGloss(normalWorld,.35)).mul(nm).add(c.mul(float(.05).add(thin.mul(.35))));ch.parts.body.material=M;ch.skin=M}
+    const thin=x.z.mul(.35);const gp=P.sub(vec3(0,1.17,.13));ch.gulp=uniform(0);M.emissiveNode=vec3(1.5,1.5,.22).mul(dot(gp,gp).mul(-34).exp()).mul(ch.gulp).add(rimGlow(2.2).add(envGloss(normalWorld,.35)).mul(nm).add(c.mul(float(.05).add(thin.mul(.35)))));ch.parts.body.material=M;ch.skin=M}
   {const M=new T.MeshPhysicalNodeMaterial({roughness:.4,clearcoat:.6,color:0xc05060});ch.parts.tongue.material=M}
   {// stockinette: every stitch is a pair of slanted loops
     const u=attribute('uv','vec2'),x=attribute('_extra','vec4'),k=x.z,rib=smoothstep(.2,.8,u.y);const ta=atan(P.x,P.z.add(.012)),sa=atan(x.x.sub(4),x.y.sub(4));
@@ -26,16 +26,16 @@ export async function loadFrog(base){
       const edge=smoothstep(.010,0,d).mul(.35).oneMinus();c=mix(c.mul(mix(float(1),edge,step(k,.4))),pc,in_);over=max(over,in_)};
     patch(-.62,.93,.036,.034,.12,0x4a7fb0,0x8fc0e0,1);patch(.18,.865,.040,.036,-.14,0xc4483a,0xf0a070,1);patch(.86,.80,.034,.040,.10,0x5a6ab8,0xa8b4ea,0);
     M.colorNode=c.mul(mix(H.mul(.62).add(.42),float(.95),over)).mul(vc.a.mul(.6).add(.4));M.emissiveNode=rimGlow(1.8).mul(.8).add(c.mul(.04));ch.parts.sweater.material=M;
-    const w=buildFur(ch.parts.sweater,{count:15000,len:.030,width:.0016,lift:1.1,seed:3});ch.parts.sweater.parent.add(w);ch.wool=w}
+    const w=buildFur(ch.parts.sweater,{count:15000,len:.030,width:.0016,lift:1.1,seed:3});w.layers.set(1);w.castShadow=false;ch.parts.sweater.parent.add(w);ch.wool=w}
   {const M=new T.MeshPhysicalNodeMaterial({roughness:.42,clearcoat:.7,clearcoatRoughness:.25,side:T.DoubleSide,color:0x8fc040});M.emissiveNode=rimGlow();for(const e of ch.eyes)for(const g of[e.gu,e.gd])g.children[0].material=M}
-  ch.applyFace=function(){for(const e of this.eyes){const c=this.lid;e.gu.rotation.set(-1.0+1.34*c,0,e.s*this.lidTilt);e.gd.rotation.x=1.05-.75*Math.max(c,this.lidLow);const l=this.look.clone();l.applyAxisAngle(new T.Vector3(0,1,0),-e.g.rotation.y);e.look.value.copy(l).normalize()}};
+  ch.applyFace=function(){for(const e of this.eyes){const c=Math.max(this.lid,(this.wink||0)*(e.s>0?1:0),(this.wink||0)*(e.s<0?-1:0));e.gu.rotation.set(-1.0+1.34*c,0,e.s*this.lidTilt);e.gd.rotation.x=1.05-.75*Math.max(c,this.lidLow);const l=this.look.clone();l.applyAxisAngle(new T.Vector3(0,1,0),-e.g.rotation.y);e.look.value.copy(l).normalize()}};
   return ch}
-export class FrogRig extends Rig{apply(dt=0){const s=this.g('sac')[0]+.05*Math.max(0,Math.sin(this.t*2.1))*this.noise;const B=this.ch.B;if(B.sac)B.sac.scale.set(1+s*.42,1+s*1.55,1+s*.62);super.apply(dt)}}
-export const soft={root:[7,.8],hips:[5,.8],spine:[5,.75],chest:[5.5,.75],neck:[6,.75],head:[6.5,.7],hand:[7,.78],handLRot:[7,.85],handRRot:[7,.85],foot:[9,.85],elbow:[5,1],knee:[5,1],jaw:[14,.75],sac:[13,.5],lid:[10,1],look:[14,1],browL:[9,.8],browR:[9,.8],rootRot:[5,.85]};
+export class FrogRig extends Rig{apply(dt=0){this.ch.wink=this.g('wink')[0];const s=this.g('sac')[0]+.05*Math.max(0,Math.sin(this.t*2.1))*this.noise;const B=this.ch.B;if(B.sac)B.sac.scale.set(1+s*.42,1+s*1.55,1+s*.62);super.apply(dt)}}
+export const soft={root:[7,.8],hips:[5,.8],spine:[5,.75],chest:[5.5,.75],neck:[6,.75],head:[6.5,.7],hand:[7,.78],handLRot:[7,.85],handRRot:[7,.85],foot:[9,.85],elbow:[5,1],knee:[5,1],jaw:[14,.75],sac:[13,.5],lid:[10,1],wink:[16,1],look:[14,1],browL:[9,.8],browR:[9,.8],rootRot:[5,.85]};
 // ---- poses, sitting on a chair whose seat is .5 high ----
 export const sit={root:[0,0,0],rootRot:[0,0,0],hips:[-.03,0,0],spine:[.03,0,0],chest:[.04,0,0],neck:[.02,0,0],head:[-.02,0,0],jaw:[-.05],sac:0,
   handL:[.255,.715,.38],handR:[-.255,.715,.38],handLRot:[.30,-.55,0],handRRot:[.30,.55,0],elbowL:[1,.0,-.5],elbowR:[-1,.0,-.5],
-  footL:[.29,.085,.52],footR:[-.29,.085,.52],footLRot:[0,0,0],footRRot:[0,0,0],kneeL:[.25,1,.8],kneeR:[-.25,1,.8],lid:.10,lidLow:.10,lidTilt:0,look:[0,0],browL:[0,0,0],browR:[0,0,0],browLY:0,browRY:0};
+  footL:[.29,.085,.52],footR:[-.29,.085,.52],footLRot:[0,0,0],footRRot:[0,0,0],kneeL:[.25,1,.8],kneeR:[-.25,1,.8],wink:0,lid:.10,lidLow:.10,lidTilt:0,look:[0,0],browL:[0,0,0],browR:[0,0,0],browLY:0,browRY:0};
 export const calm={jaw:[-.05],lid:.10,lidLow:.10,sac:0,head:[-.02,0,0],neck:[.02,0,0],chest:[.04,0,0],spine:[.03,0,0]};
 export const smile={jaw:[.10],lid:.08,lidLow:.42};
 export const wave1={...sit,...smile,handR:[-.56,1.18,.24],handRRot:[-1.5,0,.25],elbowR:[-1,-.7,-.1],head:[-.05,.04,-.13],chest:[.02,0,.05]};

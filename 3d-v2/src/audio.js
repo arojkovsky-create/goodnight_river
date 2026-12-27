@@ -15,7 +15,7 @@ export class Sound{
   hush(){const q=this.cur;if(q){const t=this.c.currentTime;q.g.gain.setTargetAtTime(0,t,.05);q.s.stop(t+.3);this.cur=null}}
   voice(id,sleepy){const v=this.m.voices[this.hero]?.[id];if(!v)return;const f=sleepy?v.sleepy:this.pick(v.awake,'v'+id);return this.shot(f,{bus:'vox',rate:v.awake.length<2?.96+Math.random()*.08:1})}
   // names used by the scenes; <animal>_hello/_laugh/_yawn/_snore fall back to that animal's voice for the chosen child
-  snd(n){if(!this.c||!this.m)return;const e=this.m.events[n],al={cow_moo:'cow',pig_oink:'pig',duck_quack:'duck'}[n],x=al?[n,al,'hello']:/^([a-z]+)_(hello|laugh|hungry|yum|yawn|sleepy|snore)$/.exec(n),who=e?.voiceOf||(x&&x[1]),v=who&&this.m.voices[this.hero]?.[who],own=v&&v.sound==who,calm=/yawn|sleep|snore|soft/.test(n);
+  snd(n){if(!this.c||!this.m)return;const real=/^voice_(\w+)$/.exec(n);if(real){const v=this.m.voices.eva?.[real[1]];return v&&this.shot(this.pick(v.awake,n),{bus:'vox'})}const e=this.m.events[n],al={cow_moo:'cow',pig_oink:'pig',duck_quack:'duck'}[n],x=al?[n,al,'hello']:/^([a-z]+)_(hello|laugh|hungry|yum|yawn|sleepy|snore)$/.exec(n),who=e?.voiceOf||(x&&x[1]),v=who&&this.m.voices[this.hero]?.[who],own=v&&v.sound==who,calm=/yawn|sleep|snore|soft/.test(n);
     if(e&&!(v&&!own&&(e.voiceOf||(x&&/hello|laugh|hungry|yum/.test(x[2]))))){if(e.loop)return this.sceneLoop(e.files[0],e.gain??1);const f=this.pick(e.files,n);return this.greet(x,this.shot(f,{bus:x||e.voiceOf||e.bus=='vox'?'vox':'fx'}))}
     if(v)return this.greet(x,this.voice(who,calm))}
   // the first hello in a home: the animal's own voice, then its few words

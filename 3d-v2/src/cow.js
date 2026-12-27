@@ -30,6 +30,12 @@ export const kneel={...stand,root:[0,-.24,.0],hips:[.16,0,0],chest:[.05,0,0],nec
 export const lie={...stand,root:[0,-.44,0],rootRot:[0,0,.05],hips:[0,0,0],handL:[.27,.085,.22],handR:[-.25,.085,.24],handLRot:[1.62,.1,0],handRRot:[1.62,-.1,0],elbowL:[.35,.15,1],elbowR:[-.35,.15,1],
   footL:[.46,.09,-.24],footR:[-.42,.09,-.24],footLRot:[1.35,.35,0],footRRot:[1.35,-.35,0],kneeL:[.6,.4,-1],kneeR:[-.6,.4,-1],neck:[.10,.12,0],head:[.02,.22,.05],lid:.55,lidLow:.2,earL:[0,0,-.25],earR:[0,0,.25],tail:[.2,0,.5],tail2:[.5,0,.4]};
 export const asleep={...lie,chest:[.10,.10,0],neck:[.78,.42,.10],head:[-.36,.34,.16],jaw:[-.06,0,0],lid:1,lidLow:.6,earL:[.1,0,-.55],earR:[.1,0,.55]};
+// tricks: up on the hind legs, curled up in the air, before and after a sneeze
+export const dance={...stand,...smile,root:[0,.10,.16],hips:[-1.02,0,0],spine:[-.06,0,0],chest:[-.06,0,0],neck:[.55,0,0],head:[.50,0,0],handL:[.42,1.42,.62],handR:[-.42,1.42,.62],elbowL:[.6,-.6,.2],elbowR:[-.6,-.6,.2],handLRot:[.5,0,-.3],handRRot:[.5,0,.3],jaw:[.16,0,0]};
+export const tuck={...stand,...smile,neck:[.22,0,0],head:[.10,0,0],handL:[.22,.42,.36],handR:[-.22,.42,.36],handLRot:[1.2,0,0],handRRot:[1.2,0,0],footL:[.24,.42,-.44],footR:[-.24,.42,-.44],footLRot:[.9,0,0],footRRot:[.9,0,0],jaw:[.30,0,0]};
+export const leap={...stand,...smile,neck:[-.10,0,0],head:[-.06,0,0],handL:[.22,.52,.66],handR:[-.22,.44,.60],handLRot:[-.7,0,0],handRRot:[-.7,0,0],footL:[.24,.46,-.98],footR:[-.24,.40,-.92],footLRot:[1.4,0,0],footRRot:[1.4,0,0],jaw:[.30,0,0],earL:[0,0,.4],earR:[0,0,-.4]};
+export const ah={...stand,root:[0,.01,-.05],neck:[-.20,0,0],head:[-.30,0,0],jaw:[.34,0,0],lid:.72,lidLow:.5,browLY:.02,browRY:.02,earL:[.2,0,-.3],earR:[.2,0,.3]};
+export const choo={...stand,root:[0,-.06,-.10],neck:[.34,0,0],head:[.26,0,0],jaw:[.62,0,0],lid:1,lidLow:.7,earL:[-.4,0,.5],earR:[-.4,0,-.5],handL:[.27,.13,.36],handR:[-.27,.13,.36]};
 // what the cow does as a guest in somebody else's home (see guest.js)
 const front={...stand,...calm},fs={...front,...smile},gm={...moo,chest:[-.05,0,0],neck:[-.12,0,0],head:[-.16,0,.03]};
 export const act={height:1.88,helmet:.58,helmetAt:[0,.06,.16],rest:front,

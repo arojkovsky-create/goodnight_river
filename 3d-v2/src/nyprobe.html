@@ -1,0 +1,10 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><div id="v" style="position:fixed;inset:0"></div><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three/webgpu';import {App} from './app.js';import {HOME,ANIMAL,SWAP} from './homes.js';import {S} from './sky.js';import {winterize} from './winter.js';
+const q=new URLSearchParams(location.search),id=q.get('id'),app=new App;await app.init(document.getElementById('v'),{manual:true});app.auto=false;app.dim.v=1;S.winter.value=1;S.night.value=.6;
+const fn=await HOME[id].scene();let o={};if(q.has('guest')){const u=SWAP[id],g=await ANIMAL[u]();o={guest:{id:u,make:g.make,act:g.act}}}
+const cur=window.cur=await fn(app,'/out/',()=>{},o);if(HOME[id].winter)winterize(app.scene,HOME[id].winter);
+Object.assign(window,{app,T,adv(s,dt=.05){for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)},grab(){app.render();return app.r.domElement.toDataURL('image/jpeg',.93)}});
+import {dressHome} from './nyhomes.js';window.ny=dressHome(app,id,q.has('guest')?SWAP[id]:null);
+window.info=()=>{const L=[];app.scene.traverse(m=>{if(m.isSkinnedMesh)L.push(m.name+':'+m.geometry.attributes.position.count)});const V=app.view;console.log(id,JSON.stringify({v:[V.p.toArray(),V.l.toArray(),V.w,V.hh],L:L.slice(0,16),keys:Object.keys(cur)}))};window.ready=1;
+</script></body>

@@ -28,4 +28,4 @@ const flap=(t,on)=>[t,r=>{r.flapHz=1.4;r.flapAmp=on}],cl=(t,on)=>[t,r=>{r.clat=o
 export const act={height:1.95,rest:stand,greet:[[0,{...openW,headP:[0,1.80,.22]}],flap(.3,.40),flap(1.9,0),[2,{...stand,...throwBack}],cl(2.6,1),[3.2,{headP:[0,1.70,.36],headR:[-.1,0,0],neckBend:[0,0,0],nape:stand.nape,lid:.1}],cl(4.0,0),[4.1,stand]],
   laugh:[[0,{headP:[0,1.72,.12],headR:[-.55,0,.12],wingL:[.35,.2,-.3,0],wingR:[.35,.2,-.3,0],lid:.6}],cl(.15,.8),cl(1.1,0),[1.1,stand]],
   sleepy:[[0,{lid:.5,headR:[.25,0,.08]}],[.8,{jaw:[.30],lid:1,headP:[0,1.80,.16],headR:[-.6,0,0],chest:[-.1,0,0],wingL:[.3,.25,-.4,0],wingR:[.3,.25,-.4,0]}],[2.5,{...stand,lid:.55}],[3.3,{...stand,...oneLeg,lid:.6,headR:[.3,0,.05]}]],
-  night:[[0,{lid:.75}],[.7,{headP:[.06,1.62,.24],headR:[.45,1.35,0],neckLen:[.86],wingL:[0,0,0,.16]}],[1.8,asleep]],helmet:.42,helmetAt:[0,.05,.14]};
+  night:[[0,{lid:.75}],[.7,{headP:[.06,1.62,.24],headR:[.45,.5,0],neckLen:[.86],wingL:[0,0,0,.16]}],[1.8,{...asleep,headP:[.04,1.46,.30],headR:[1.05,.55,.10],neckBend:[0,.1,.4],nape:[0,-1,.1]}]],helmet:.42,helmetAt:[0,.05,.14]};

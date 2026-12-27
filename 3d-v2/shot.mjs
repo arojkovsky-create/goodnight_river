@@ -1,6 +1,6 @@
 // node shot.mjs page.html out.jpg WxH cols 'js expr'... -> contact sheet of rendered frames
 import {chromium} from 'playwright-core';import http from 'http';import fs from 'fs';import {execFileSync} from 'child_process';
-const [page,out,wh,cols,...ex]=process.argv.slice(2);const [w,h]=wh.split('x').map(Number);const port=8200+Math.floor(Math.random()*700);
+const [page,out,wh,cols,...ex]=process.argv.slice(2);const [w,h]=wh.split('x').map(Number);const port=8200+Math.floor(Math.random()*20000);
 const mt={js:'text/javascript',mjs:'text/javascript',html:'text/html',json:'application/json',glb:'model/gltf-binary',jpg:'image/jpeg',png:'image/png',webp:'image/webp',ktx2:'image/ktx2'};
 const srv=http.createServer((q,s)=>{try{const p='/home/claude/w'+decodeURI(q.url.split('?')[0]);s.setHeader('content-type',mt[p.split('.').pop()]||'application/octet-stream');s.end(fs.readFileSync(p))}catch(e){s.statusCode=404;s.end()}}).listen(port);
 const gl=process.env.GL,fa=process.env.FL?process.env.FL.split(' '):null,b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:fa?fa:gl?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:'--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader --enable-unsafe-swiftshader'.split(' ')});
