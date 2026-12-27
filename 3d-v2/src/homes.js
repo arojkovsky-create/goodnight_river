@@ -15,3 +15,4 @@ export const HOME={
 export const ANIMAL={beaver:()=>import('./beaver.js'),hedgehog:()=>import('./hedgehog.js'),dog:()=>import('./dog.js'),bear:()=>import('./bear.js'),cat:()=>import('./cat.js'),carp:()=>import('./carp.js'),frog:()=>import('./frog.js'),cow:()=>import('./cow.js'),duck:()=>import('./duck.js'),pig:()=>import('./pig.js'),stork:()=>import('./stork.js')};
 // Matyusha: who sits in whose home
 export const SWAP={bear:'carp',dog:'frog',stork:'cow',beaver:'cat',cow:'hedgehog',pig:'stork',cat:'bear',hedgehog:'duck',duck:'dog',frog:'fish',fish:'pig',carp:'beaver'};
+export const TENT=()=>import('./tentscene.js').then(m=>m.openTent); // the child goes to bed

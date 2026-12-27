@@ -49,6 +49,7 @@ export async function loadHero(base,name,o={}){// o.hair: share of strands to ke
   const rest={};for(const k in B)rest[k]=B[k].position.clone();const mm=['skin','lash'].map(n=>parts[n]).filter(Boolean);
   const ch={name,gl,root,B,rest,parts,hair:hs,eyes,glint,meta,lid:0,lidLow:0,lidTilt:0,wink:[0,0],face:{smile:0,open:0,laugh:0,ooh:0,squint:0},look:new T.Vector3(0,0,1),
     applyFace(){const f=this.face,I={};for(const k in f)I[k]=f[k];const mx=1-.30*Math.min(1,f.squint*.6+f.laugh*.5);['L','R'].forEach((S,i)=>{const c=Math.min(1,Math.max(this.lid,this.wink[i]))*mx;I['blink'+S+'1']=c<.5?c*2:2-2*c;I['blink'+S+'2']=c<.5?0:2*c-1});for(const m of mm)for(const k in I){const j=m.morphTargetDictionary[k];if(j!=null)m.morphTargetInfluences[j]=I[k]}
+      if(parts.tongue)parts.tongue.visible=Math.max(f.open,f.laugh,f.ooh)>.05;
       B.jaw.position.copy(rest.jaw);const op=Math.max(0,f.open)*.0235+Math.max(0,f.laugh)*.0185+Math.max(0,f.ooh)*.004;B.jaw.position.y-=op*.72*meta.hs;for(const e of eyes)e.look.value.copy(this.look).normalize()}};
   ch.applyFace();return ch}
 // ---- rig: adds fingers, wrists, mouth, winks and everything that dangles

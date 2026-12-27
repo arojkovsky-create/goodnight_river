@@ -10,6 +10,6 @@ try{const app=new App;await app.init($('v'),{manual:man});const game=new Game(ap
  game.load=on=>{clearTimeout(lt);if(on)lt=setTimeout(()=>{$('m').textContent='';l.classList.add('on')},500);else l.classList.remove('on')};game.onRoom=on=>b.classList.toggle('on',on);b.onclick=e=>{e.stopPropagation();app.on.back?.()};
  await game.init();if(man){app.auto=false;app.dim.v=1;l.remove();game.load=null;window.adv=(s,dt=1/20)=>{for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)};window.grab=()=>{app.render();return app.r.domElement.toDataURL('image/jpeg',.93)}}
  else{app.frame(.016);await app.r.compileAsync(app.scene,app.cam);app.render();app.run()}
- await openMenu(game,q);l.classList.remove('on');window.ready=1;
+ game.menu_=()=>openMenu(game,q);await game.menu_();l.classList.remove('on');window.ready=1;
 }catch(e){console.error(e);l.classList.add('on');$('m').textContent='Не получилось запустить 3D на этом устройстве. '+e.message}
 </script></body></html>

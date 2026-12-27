@@ -1,8 +1,8 @@
 // The whole evening: valley -> a home -> lights out -> one more star over the river -> the last good night.
 import {rim} from './character.js';
-import * as T from 'three/webgpu';import {vec3,float,normalView,positionView,normalize,dot,pow,saturate,uniform,sin} from 'three/tsl';import {App,hint} from './app.js';import {S} from './sky.js';import {loadValley,HOMES} from './valley.js';import {mapLife} from './maplife.js';import {Walker} from './walk.js';import {winterize} from './winter.js';import {Sound} from './audio.js';import {HOME,ANIMAL,SWAP} from './homes.js';
+import * as T from 'three/webgpu';import {vec3,float,normalView,positionView,normalize,dot,pow,saturate,uniform,sin} from 'three/tsl';import {App,hint} from './app.js';import {S} from './sky.js';import {loadValley,HOMES} from './valley.js';import {mapLife} from './maplife.js';import {Walker} from './walk.js';import {winterize} from './winter.js';import {Sound} from './audio.js';import {HOME,ANIMAL,SWAP,TENT} from './homes.js';
 const V=(...a)=>new T.Vector3(...a),wait=s=>new Promise(r=>setTimeout(r,s*1000));
-const WIDE=[[0,6.0,18],[.4,3.25,-4],11.3,7.0];
+const WIDE=[[0,6.0,18],[.4,3.25,-4],11.3,7.0],STARS=[[0,5.4,18],[.2,7.5,-30],11.3,6.6];
 // each place keeps its own scene, camera, touches and clockwork, and only one of them is alive
 const stage=()=>({scene:new T.Scene,upd:[],taps:[],view:null,cur:null,vel:null,minFov:20});
 function starGeo(){const s=new T.Shape;for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.46:1;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}s.closePath();const g=new T.ExtrudeGeometry(s,{depth:.10,bevelEnabled:true,bevelSize:.16,bevelThickness:.22,bevelSegments:6});g.center();return g}
@@ -41,6 +41,11 @@ export class Game{
   track(){const f=this.app.r.info;if(!f._c){f._c=f.createTexture;const g=this;f.createTexture=function(x,...r){if(g.tex&&!x.isRenderTargetTexture&&!x.isDepthTexture&&!x.isFramebufferTexture&&x.image?.width>8)g.tex.add(x);return f._c.call(this,x,...r)}}return this.tex=new Set}
   // the little light from the window becomes a star
   star(id,now){this.sg||=starGeo();const n=this.stars.length,M=new T.MeshBasicNodeMaterial({fog:false}),e=uniform(1),ph=n*1.7;const f=saturate(dot(normalView,normalize(vec3(-.3,.5,.8))));M.colorNode=vec3(1.75,1.18,.42).mul(f.mul(.75).add(.42)).mul(sin(S.t.mul(.8).add(ph)).mul(.18).add(1)).mul(e);const m=new T.Mesh(this.sg,M);this.map.scene.add(m);const q=HOME[id],from=V(...q.at),a=(n+.5)/12*2-1,to=V(a*21-3.5+.4*Math.sin(n*5.1)*4,12.6+4.2*Math.cos(a*1.35)+Math.sin(n*2.4)*1.5,-52),c=from.clone().lerp(to,.35).add(V(0,9,6));this.stars.push(m);let u=now?1:0;
-    this.map.upd.push((t,dt)=>{u=Math.min(1,u+dt/5.5);const k=u*u*(3-2*u),A=from.clone().lerp(c,k),B=c.clone().lerp(to,k);m.position.lerpVectors(A,B,k);m.scale.setScalar(.13+k*.50);m.rotation.set(0,(1-k)*9+Math.sin(t*.5+ph)*.35,Math.sin(t*.4+ph)*.12)})}
-  async finale(){this.busy=true;const a=this.app;this.weather();await this.sound.say('all_asleep_'+this.hero.slice(0,3));a.stiff=.35;a.look([0,5.4,18],[.2,7.5,-30],11.3,6.6);if(!a.manual)await wait(9);this.on_finale?.()}
+    this.map.upd.push(m.tick=(t,dt)=>{u=Math.min(1,u+dt/5.5);const k=u*u*(3-2*u),A=from.clone().lerp(c,k),B=c.clone().lerp(to,k);m.position.lerpVectors(A,B,k);m.scale.setScalar(.13+k*.50);m.rotation.set(0,(1-k)*9+Math.sin(t*.5+ph)*.35,Math.sin(t*.4+ph)*.12)})}
+  // all twelve asleep: the stars over the river, then the child goes to bed in the tent
+  async finale(){this.busy=true;const a=this.app,hero=this.hero,k=hero.slice(0,3);this.weather();await this.sound.say('all_asleep_'+k);a.stiff=.35;a.look(...STARS);if(!a.manual)await wait(9);
+    try{const open=await TENT();await open(this)}catch(e){console.error(e);await this.fade(1)}return this.sleep()}
+  // the last picture of the evening stays up, dim and quiet. A touch begins a new evening
+  async sleep(){const a=this.app;this.weather();a.on={};a.dim.k=.35;a.dim.g=.5;if(a.manual)a.dim.v=.5;else await wait(4);this.dozing=true;const go=()=>{removeEventListener('pointerdown',go);return this.again()};addEventListener('pointerdown',go);this.wake=go}
+  async again(){if(!this.dozing)return;this.dozing=false;const a=this.app;await this.fade(0,1.6);this.sound.leave();this.tent?.dispose?.();this.tent=null;for(const m of this.stars){this.map.upd.splice(this.map.upd.indexOf(m.tick),1);m.removeFromParent();m.material.dispose()}this.stars.length=0;this.asleep.clear();for(const h of HOMES)this.valley.setLit(h,true);if(this.heroG){this.map.scene.remove(this.heroG);this.drop({scene:this.heroG,upd:[],taps:[]});this.heroG=this.child=null}this.on=false;this.nightG=.10;S.night.value=.10;this.hinted=false;this.busy=false;this.idle=0;await this.menu_?.();await this.fade(1,1.6)}
 }
