@@ -1,0 +1,7 @@
+<body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><div id="v" style="position:fixed;inset:0"></div>
+<script type="module">
+// homeview.html?s=hedgehog : run one animal scene by hand (adv, sc.D, app) or ?s=..&play to play it live
+import {App} from './app.js';const q=new URLSearchParams(location.search),n=q.get('s'),man=!q.has('play');const app=window.app=new App;await app.init(document.getElementById('v'),{manual:man});
+const M=await import(`./${n}scene.js`);const log=window.snds=[];const sc=window.sc=await M[n+'Scene'](app,'/out/',s=>log.push(s));
+if(man){app.auto=false;app.dim.v=1;let seed=3;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};window.adv=(s,dt=1/30)=>{for(let i=0,k=Math.round(s/dt);i<k;i++)app.frame(dt)};window.grab=()=>{app.render();return app.r.domElement.toDataURL('image/jpeg',.93)}}else app.run();window.ready=1;
+</script>
