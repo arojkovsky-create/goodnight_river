@@ -53,17 +53,18 @@ def tube(path,r,seg=12,closed=False,col='#fff',mat='cloth',uvs=1,fur=None):
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
     if (fn*n[f[:,0]]).sum()<0:f=f[:,::-1]
     put(mat,v,f,np.c_[np.tile(L*uvs,seg+1),np.repeat(aa/(2*math.pi),K)],lin(col) if isinstance(col,str) else col,n=n); return v
+LOD=1.
 def log(p,q,r,seed):
-    p=np.array(p,float);q=np.array(q,float);K=26;t=np.linspace(0,1,K);path=p+(q-p)*t[:,None];path[:,1]+=.012*np.sin(t*7+seed)
+    p=np.array(p,float);q=np.array(q,float);K=max(7,int(26*LOD));t=np.linspace(0,1,K);path=p+(q-p)*t[:,None];path[:,1]+=.012*np.sin(t*7+seed)
     dirn=(q-p)/np.linalg.norm(q-p)
-    v=tube(path,r*(1+.10*np.sin(t*11+seed)),18,False,np.array([1,.8,.62])*.55,'wood',.9)
+    v=tube(path,r*(1+.10*np.sin(t*11+seed)),max(8,int(18*LOD)),False,np.array([1,.8,.62])*.55,'wood',.9)
     P_=M['wood'][-1];d=fbm(np.c_[P_['uv'][:,1]*14,P_['uv'][:,0]*5,P_['uv'][:,0]*0+seed],3,seed,ridge=True);P_['v']=P_['v']+P_['n']*(d*r*.14)[:,None];P_['c']*=(.7+.4*d)[:,None]
     for e_,s in ((p,-1),(q,1)):
-        U_=np.cross(dirn,[0,1,.1]);U_/=np.linalg.norm(U_);W_=np.cross(dirn,U_);kk=24;R_=np.linspace(0,1,8);aa=np.linspace(0,2*math.pi,kk+1);vv=np.concatenate([e_+(U_*math.cos(x_)+W_*math.sin(x_))*(R_*r*1.02)[:,None]+dirn*s*.006 for x_ in aa]);ff=gridf(kk,7);nn=np.tile(dirn*s,(len(vv),1))
-        if (np.cross(vv[ff[8,1]]-vv[ff[8,0]],vv[ff[8,2]]-vv[ff[8,0]])@(dirn*s))<0:ff=ff[:,::-1]
+        U_=np.cross(dirn,[0,1,.1]);U_/=np.linalg.norm(U_);W_=np.cross(dirn,U_);kk=max(8,int(24*LOD));nr=8 if LOD>=1 else 3;R_=np.linspace(0,1,nr);aa=np.linspace(0,2*math.pi,kk+1);vv=np.concatenate([e_+(U_*math.cos(x_)+W_*math.sin(x_))*(R_*r*1.02)[:,None]+dirn*s*.006 for x_ in aa]);ff=gridf(kk,nr-1);nn=np.tile(dirn*s,(len(vv),1))
+        if (np.cross(vv[ff[-1,1]]-vv[ff[-1,0]],vv[ff[-1,2]]-vv[ff[-1,0]])@(dirn*s))<0:ff=ff[:,::-1]
         rr=np.tile(R_,kk+1);put('wood',vv,ff,np.c_[rr*.1,rr*.1],(lin('#e0b27a')*(.75+.25*np.sin(rr*26))[:,None]),n=nn)
 def plank(p,L,W,H,seed,R=np.eye(3),c=1.,F=(np.eye(3),np.zeros(3)),mat='wood'):
-    nx,ny_=60,24  # rounded box swept along X
+    nx,ny_=(60,24) if LOD>=1 else (14,12)  # rounded box swept along X
     aa=np.linspace(0,2*math.pi,ny_+1);t=np.linspace(-1,1,nx+1);tt,A_=np.meshgrid(t,aa,indexing='ij');tt=tt.ravel();A_=A_.ravel();q=.22
     cy=np.sign(np.sin(A_))*np.abs(np.sin(A_))**q*H/2;cz=np.sign(np.cos(A_))*np.abs(np.cos(A_))**q*W/2
     en=np.clip((1-np.abs(tt))*L/2/.02,0,1)**.5;v=np.c_[tt*L/2,cy*(.72+.28*en),cz*(.92+.08*en)*(1+.045*fbm(np.c_[tt*3.5,np.sign(cz)*3,tt*0+seed],3,seed))]

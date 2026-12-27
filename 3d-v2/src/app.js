@@ -1,7 +1,7 @@
 // Shared shell: renderer, adaptive resolution, smooth camera, taps, hints. Scenes plug into it.
 import * as T from 'three/webgpu';import {makePost,G} from './post.js';import {uniform,vec3,positionLocal,instanceIndex,hash,float,sin,cos} from 'three/tsl';
 export class App{
-  constructor(){this.scene=new T.Scene;this.cam=new T.PerspectiveCamera(36,1,.1,700);this.t=0;this.upd=[];this.taps=[];this.ptr=new T.Vector2;this.view={p:new T.Vector3,l:new T.Vector3,w:2.9};this.cur=null;this.stiff=1.5;this.on={};this.G=G;this.dim={v:0,g:1,k:1.2}}
+  constructor(){this.scene=new T.Scene;this.cam=new T.PerspectiveCamera(36,1,.1,700);this.cam.layers.enable(1);this.q=0;this.t=0;this.upd=[];this.taps=[];this.ptr=new T.Vector2;this.view={p:new T.Vector3,l:new T.Vector3,w:2.9};this.cur=null;this.stiff=1.5;this.on={};this.G=G;this.dim={v:0,g:1,k:1.2}}
   async init(el,{manual}={}){const q=new URLSearchParams(location.search);const r=this.r=new T.WebGPURenderer({antialias:false,forceWebGL:q.has('gl')});await r.init();r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;this.manual=manual;this.dpr=manual?1:Math.min(devicePixelRatio||1,1.6);el.append(r.domElement);r.domElement.style.cssText='display:block;width:100%;height:100%;touch-action:none';
     this.post=makePost(r,this.scene,this.cam);const rs=()=>{const w=el.clientWidth||innerWidth,h=el.clientHeight||innerHeight;r.setPixelRatio(this.dpr);r.setSize(w,h,false);this.cam.aspect=w/h;this.fit()};this.rs=rs;addEventListener('resize',rs);rs();
     const c=r.domElement;c.addEventListener('pointermove',e=>this.ptr.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2));c.addEventListener('pointerdown',e=>{this.ptr.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);this.tap()})}
@@ -14,7 +14,7 @@ export class App{
     this.dim.v+=(this.dim.g-this.dim.v)*(1-Math.exp(-dt*this.dim.k));G.dim.value=this.dim.v;for(const u of this.upd)u(this.t,dt)}
   render(){this.post.render()}
   run(){let last=performance.now(),acc=0,n=0,slow=0;this.r.setAnimationLoop(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;this.frame(Math.min(dt,.1));this.render();
-      acc+=dt;if(++n==45){const f=n/acc;n=acc=0;if(document.hidden)return;if(f<34&&this.dpr>.8){if(++slow>1){this.dpr=Math.max(.8,this.dpr*.86);this.rs();slow=0}}else slow=0;this.fps=f}})}
+      acc+=dt;if(++n==45){const f=n/acc;n=acc=0;if(document.hidden)return;if(f<34&&(this.dpr>.8||this.q<2)){if(++slow>1){slow=0;if(this.q<2&&this.dpr<1.3){this.q++;this.quality?.(this.q)}else{this.dpr=Math.max(.8,this.dpr*.86);this.rs()}}}else slow=0;this.fps=f}})}
 }
 // a ring of warm fireflies that quietly shows the child where to tap
 export function hint(scene){const on=uniform(0),c=uniform(new T.Vector3),r=uniform(.4),t=uniform(0);const n=14,m=new T.InstancedMesh(new T.SphereGeometry(.013,8,6),new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),n);const i=float(instanceIndex),a=i.div(n).mul(6.283).add(t.mul(.9)),h=hash(i);

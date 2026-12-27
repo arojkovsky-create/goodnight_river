@@ -1,7 +1,8 @@
+import forms
 from forms import *
 from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
-lin=srgb; Y0=np.eye(3)
+forms.LOD=.45;lin=srgb; Y0=np.eye(3)
 # ---------------- river line: x, z, half width -------------------------------
 K=np.array([(3,-62,1.3),(4,-44,1.3),(1.0,-31,1.4),(-1.3,-21.5,1.45),(1.0,-13.5,1.5),(2.3,-7,1.7),(.3,-1.2,2.0),(-1.6,4,2.7),(-2.2,9,4.1),(-2.5,15,6.2),(-2.5,24,8.5)],float)
 rs=CubicSpline(K[:,1],K[:,[0,2]]);rz=np.linspace(-62,24,900);rp=np.c_[rs(rz)[:,0],rz];rw=rs(rz)[:,1];tr=cKDTree(rp)
@@ -22,7 +23,7 @@ H1=lambda x,z:float(height(x,z)[0])
 def ground(nx,nz,X,Z):
     xx,zz=np.meshgrid(X,Z,indexing='ij');x=xx.ravel();z=zz.ravel();return x,z
 # denser near the camera
-gx=np.r_[np.linspace(-46,-13,40,endpoint=False),np.linspace(-13,13,250,endpoint=False),np.linspace(13,46,40)];gz=np.r_[np.linspace(-62,-20,70,endpoint=False),np.linspace(-20,14,300,endpoint=False),np.linspace(14,20,14)]
+gx=np.r_[np.linspace(-46,-13,30,endpoint=False),np.linspace(-13,13,170,endpoint=False),np.linspace(13,46,30)];gz=np.r_[np.linspace(-62,-20,50,endpoint=False),np.linspace(-20,14,200,endpoint=False),np.linspace(14,20,8)]
 x,z=ground(0,0,gx,gz);s,_=river(x,z);h=height(x,z)
 # hollow for the den mouth: push the front of the mound in
 dm=np.array([DEN[0]+1.35,DEN[1]+2.0]);dd=np.array([.50,.866])

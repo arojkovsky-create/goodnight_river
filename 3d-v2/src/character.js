@@ -39,7 +39,7 @@ export function buildFur(body,{count=60000,len=.075,width=.0105,lift=.42,seed=7}
         for(let y=0;y<4;y++){si[v*4+y]=jj[y];sw[v*4+y]=wj[y]}v++}}
     for(let j=0;j<SEG-1;j++){const A=v0+j*2;idx[k++]=A;idx[k++]=A+1;idx[k++]=A+2;idx[k++]=A+1;idx[k++]=A+3;idx[k++]=A+2}
     const A=v0+(SEG-1)*2;idx[k++]=A;idx[k++]=A+1;idx[k++]=A+2}
-  const G=new T.BufferGeometry;G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));G.setAttribute('furCol',new T.BufferAttribute(col,4,true));G.setAttribute('skinIndex',new T.BufferAttribute(si,4));G.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));G.setIndex(new T.BufferAttribute(idx,1));
+  const G=new T.BufferGeometry;G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));G.setAttribute('furCol',new T.BufferAttribute(col,4,true));G.setAttribute('skinIndex',new T.BufferAttribute(si,4));G.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));G.setIndex(new T.BufferAttribute(idx,1));G.userData.blades=(SEG-1)*6+3;
   const M=new T.MeshStandardNodeMaterial({roughness:.78,metalness:0,side:T.DoubleSide});const fc=attribute('furCol','vec4');
   M.colorNode=fc.rgb.mul(fc.rgb);M.emissiveNode=rimNode().mul(fc.a.mul(.8).add(.2));
   // keep the body's own normal on both faces of a blade: no black undersides

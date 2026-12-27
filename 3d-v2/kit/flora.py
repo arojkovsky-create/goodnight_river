@@ -25,7 +25,7 @@ def oak(i,H_,sd):
     bark(f'oak{i}_bark',c,(-1.9,-.4,-1.9),(1.9,H_*1.0,1.9),.045,5200,'#7d6a58')
     B=[(t[0]*1.1,t[1]+.25,t[2]*1.1,r.uniform(.62,.95)) for t in tips]+[(0,H_*.98,0,1.0),(.4,H_*.86,.3,.9),(-.5,H_*.88,-.2,.95)];leaves(f'oak{i}_leaf',B,4600,.175,GR if i<2 else OL,sd)
 oak(0,3.9,1);oak(1,4.7,2);oak(2,3.3,3)
-leaves('bush_leaf',[(0,.28,0,.42),(.36,.22,.1,.34),(-.34,.24,-.05,.36),(.05,.24,.33,.30),(0,.5,-.1,.30)],1200,.115,GR,7)
+leaves('bush_leaf',[(0,.28,0,.42),(.36,.22,.1,.34),(-.34,.24,-.05,.36),(.05,.24,.33,.30),(0,.5,-.1,.30)],760,.142,GR,7)
 # spruces: tiers of drooping, needled boughs
 def spruce(i,H_,sd,n=36):
     r=rgn(sd);tube(np.c_[np.zeros(9),np.linspace(-.2,H_*.98,9),np.zeros(9)],np.linspace(.13,.015,9)*H_/4,10,False,'#5d4634',f'spruce{i}_bark');V=[];Nn=[];C=[];F=[];o=0;cs=[lin(x) for x in('#2f5a3a','#3c6b42','#28503a','#4a7a48')]
@@ -53,8 +53,8 @@ for (x,z,R_,ya) in((0,0,.30,0),(.52,.20,.23,2),(-.30,.46,.25,4)):
     na,nr=36,6;a=np.linspace(.16,6.283-.16,na+1)+ya;rr=np.linspace(0,1,nr+1);A_,B_=np.meshgrid(a,rr,indexing='ij');A_=A_.ravel();B_=B_.ravel();v=np.c_[x+np.cos(A_)*B_*R_,.018+.045*B_**6+.008*np.sin(A_*3)*B_,z+np.sin(A_)*B_*R_];f=gridf(na,nr);n=vn(v,f)
     if n[:,1].sum()<0:f=f[:,::-1];n=-n
     vein=np.abs(np.sin(A_*7));put('lily',v,f,None,lin('#4e8a45')*(.75+.25*vein+.2*B_)[:,None],n=n)
-def petal(c,yaw,tilt,L_,W,col,name,curl=.4):
-    k,m_=8,5;t,u=np.meshgrid(np.linspace(0,1,k+1),np.linspace(-1,1,m_+1),indexing='ij');t=t.ravel();u=u.ravel();v=np.c_[u*W*np.sin(np.clip(t*.92+.06,0,1)*math.pi)**.7,L_*curl*t*t+W*.5*u*u*np.sin(t*3),t*L_]@rot(-tilt,0,0).T@rot(0,yaw,0).T+np.array(c);f=gridf(k,m_);n=vn(v,f)
+def petal(c,yaw,tilt,L_,W,col,name,curl=.4,k=8,m_=5):
+    t,u=np.meshgrid(np.linspace(0,1,k+1),np.linspace(-1,1,m_+1),indexing='ij');t=t.ravel();u=u.ravel();v=np.c_[u*W*np.sin(np.clip(t*.92+.06,0,1)*math.pi)**.7,L_*curl*t*t+W*.5*u*u*np.sin(t*3),t*L_]@rot(-tilt,0,0).T@rot(0,yaw,0).T+np.array(c);f=gridf(k,m_);n=vn(v,f)
     if n[:,1].sum()<0:f=f[:,::-1];n=-n
     put(name,v,f,np.c_[t*0+1,t*0],np.array(lin(col))*(.72+.4*t)[:,None],n=n)
 for ring,(cnt,ti,L_,co) in enumerate(((9,12,.17,'#f3a9c4'),(8,38,.145,'#f8c6d8'),(6,62,.11,'#ffe3ea'))):
@@ -62,11 +62,11 @@ for ring,(cnt,ti,L_,co) in enumerate(((9,12,.17,'#f3a9c4'),(8,38,.145,'#f8c6d8')
 v,f,n,uv=sphere((.05,.085,.05),(.028,.03,.028),12,8);put('lily',v,f,None,lin('#f2b632'),n=n)
 # meadow flowers: daisy, bell, poppy
 def stem(name,h,b=.04):
-    P_=np.array([(b*t*t,h*t,0) for t in np.linspace(0,1,6)]);tube(P_,.0065,5,False,'#5f8a3a',name);M[name][-1]['uv'][:,0]=np.tile(np.linspace(0,1,6),6);return P_[-1]
+    P_=np.array([(b*t*t,h*t,0) for t in np.linspace(0,1,6)]);tube(P_,.0065,3,False,'#5f8a3a',name);M[name][-1]['uv'][:,0]=P_[:,1].repeat(1)[np.abs(M[name][-1]['v'][:,1][:,None]-P_[:,1][None]).argmin(1)]/h;return P_[-1]
 def fl(name,h,cnt,L_,W,tilt,col,ce,cr,curl=.2):
     e=stem(name,h)
-    for j in range(cnt): petal(e,j*360/cnt,tilt,L_,W,col,name,curl)
-    v,f,n,uv=sphere(e+[0,.006,0],(cr,cr*.7,cr),10,7);put(name,v,f,np.c_[np.ones(len(v)),v[:,0]*0],lin(ce),n=n)
+    for j in range(cnt): petal(e,j*360/cnt,tilt,L_,W,col,name,curl,3,2)
+    v,f,n,uv=sphere(e+[0,.006,0],(cr,cr*.7,cr),7,4);put(name,v,f,np.c_[np.ones(len(v)),v[:,0]*0],lin(ce),n=n)
 fl('fl0',.30,9,.062,.016,14,'#fff6ea','#f0b030',.020);fl('fl1',.25,5,.058,.026,38,'#a98af0','#ffe08a',.012);fl('fl2',.28,5,.062,.034,30,'#ff8f8a','#5a2a3a',.014)
 # hedgehog tree: a giant with roots and a burrow
 c=Clay();c.cone((0,-.4,0),(.25,2.6,-.1),.95,.62,k=.3);c.cone((.25,2.4,-.1),(-.35,5.2,.1),.66,.42,k=.3)
