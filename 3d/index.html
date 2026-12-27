@@ -4372,24 +4372,38 @@ function initAudio() {
 
 async function preloadAudio() {
   if (!audioCtx) return;
-  const files = [
-    ...ANIMAL_DATA.map(a => a.id),
-    ...Object.values(MATYU_VOICE_FILE),
-    ...ANIMAL_DATA.map(a => 'greet_' + a.id),
-    ...ANIMAL_DATA.map(a => 'sleep_' + a.id),
-    'intro', 'hint', 'all_asleep', 'goodnight_river',
-    'goodnight_mat', 'goodnight_uly', 'goodnight_eva', 'lullaby',
+  // Load animal voice WAV files from sounds/ directory
+  const voiceFiles = ANIMAL_DATA.map(a => ({ name: a.id + '_voice', path: 'sounds/' + a.id + '_voice.wav' }));
+  // Load narrator WAV files
+  const narratorFiles = [
+    ...ANIMAL_DATA.map(a => ({ name: 'narrator_' + a.id, path: 'sounds/narrator_' + a.id + '.wav' })),
+    { name: 'narrator_intro', path: 'sounds/narrator_intro.wav' },
+    { name: 'narrator_finale', path: 'sounds/narrator_finale.wav' },
   ];
-  const unique = [...new Set(files)];
-  await Promise.allSettled(unique.map(async name => {
+  const allFiles = [...voiceFiles, ...narratorFiles];
+  await Promise.allSettled(allFiles.map(async ({ name, path }) => {
     try {
-      const resp = await fetch('snd/' + name + '.wav');
+      const resp = await fetch(path);
       if (!resp.ok) return;
       const buf = await resp.arrayBuffer();
       audioCache[name] = await audioCtx.decodeAudioData(buf);
     } catch(e) {}
   }));
-  // Try loading Lyria-generated MP3 lullaby (higher quality music)
+  // Also try legacy snd/ directory
+  const legacyFiles = [
+    ...ANIMAL_DATA.map(a => a.id),
+    ...Object.values(MATYU_VOICE_FILE),
+    'intro', 'hint', 'all_asleep', 'goodnight_river',
+    'goodnight_mat', 'goodnight_uly', 'goodnight_eva', 'lullaby',
+  ];
+  await Promise.allSettled([...new Set(legacyFiles)].map(async name => {
+    try {
+      const resp = await fetch('snd/' + name + '.wav');
+      if (!resp.ok) return;
+      const buf = await resp.arrayBuffer();
+      if (!audioCache[name]) audioCache[name] = await audioCtx.decodeAudioData(buf);
+    } catch(e) {}
+  }));
   try {
     const resp = await fetch('snd/lullaby.mp3');
     if (resp.ok) {
@@ -4787,12 +4801,17 @@ function synthAnimalSound(name) {
 }
 
 function playAnimalSound(id) {
-  // Always use realistic synthesized animal sounds (not TTS narrator clips)
   let voiceId = id;
   if (st.hero === 'mat' && MATYU_VOICE_MAP[id]) {
     voiceId = MATYU_VOICE_MAP[id] || id;
   }
-  synthAnimalSound(voiceId);
+  // Prefer loaded WAV files over synthesized sounds
+  const wavKey = voiceId + '_voice';
+  if (audioCache[wavKey]) {
+    playCached(wavKey, 0.6);
+  } else {
+    synthAnimalSound(voiceId);
+  }
 }
 
 // ─── Ambient Nature Sounds ───
@@ -5121,8 +5140,7 @@ async function enterHouse(animalId) {
   if (audioCache['greet_' + animalId]) {
     playCached('greet_' + animalId, 0.8);
   } else {
-    playTone(523, 0.15, 'sine', 0.08);
-    setTimeout(() => playTone(659, 0.2, 'sine', 0.06), 150);
+    playAnimalSound(animalId);
   }
 
   // Hide silhouette in window when entering
@@ -5343,6 +5361,8 @@ async function putToSleep(animalId) {
   showSub(sleepMessages[animalId] || 'Зевает...', 2500);
   if (audioCache['sleep_' + animalId]) {
     playCached('sleep_' + animalId, 0.8);
+  } else if (audioCache['narrator_' + animalId]) {
+    playCached('narrator_' + animalId, 0.8);
   } else {
     playAnimalSound(animalId);
   }
@@ -5573,7 +5593,11 @@ async function startFinale() {
   }
 
   showSub('Все зверушки уснули...', 4000);
-  playCached('all_asleep', 0.8);
+  if (audioCache['all_asleep']) {
+    playCached('all_asleep', 0.8);
+  } else if (audioCache['narrator_finale']) {
+    playCached('narrator_finale', 0.8);
+  }
   playLullaby();
 
   // Slow, gentle panoramic camera sweep
@@ -7082,6 +7106,8 @@ async function startGame() {
   showSub('Добрый вечер!', 2500);
   if (audioCache['intro']) {
     playCached('intro', 0.8);
+  } else if (audioCache['narrator_intro']) {
+    playCached('narrator_intro', 0.8);
   } else if (audioCtx && st.soundOn) {
     const chimes = [392, 523, 659, 784, 659, 523, 392];
     chimes.forEach((f, i) => setTimeout(() => playTone(f, 0.6, 'sine', 0.08), i * 350));
