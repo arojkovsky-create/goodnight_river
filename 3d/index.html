@@ -23,9 +23,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #startScreen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3vh;
   background:linear-gradient(180deg,rgba(26,35,126,.55) 0%,rgba(74,20,140,.3) 15%,transparent 40%,transparent 70%,rgba(0,0,0,.25) 100%);pointer-events:auto;transition:opacity 1.5s}
 #startScreen.hidden{opacity:0;pointer-events:none}
-#startScreen h1{font-size:clamp(28px,5vw,56px);color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.5),0 0 40px rgba(0,0,0,.3);margin-bottom:8px;
-  font-weight:300;letter-spacing:2px;margin-top:clamp(30px,6vh,60px)}
-#startScreen h2{font-size:clamp(14px,2.5vw,24px);color:#ffcc80;margin-bottom:auto;font-weight:300;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+#startScreen h1{font-size:clamp(22px,4vw,42px);color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.5),0 0 40px rgba(0,0,0,.3);margin-bottom:4px;
+  font-weight:300;letter-spacing:2px;margin-top:0}
+#startScreen h2{font-size:clamp(12px,2vw,20px);color:#ffcc80;margin-bottom:auto;font-weight:300;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 .heroBtn{padding:8px 22px;border-radius:20px;border:2px solid rgba(255,255,255,.45);
   background:rgba(0,0,0,.25);backdrop-filter:blur(6px);cursor:pointer;margin:0 clamp(20px,4vw,50px);
   display:flex;align-items:center;justify-content:center;transition:all .3s;pointer-events:auto;
@@ -36,10 +36,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .heroBtn:hover,.heroBtn:active{border-color:#fff;transform:scale(1.1);
   box-shadow:0 4px 20px rgba(255,255,255,.25);background:rgba(255,255,255,.15)}
 .heroBtn span{color:#fff;font-size:clamp(13px,2vw,18px);text-shadow:0 1px 6px rgba(0,0,0,.5)}
-#heroRow{display:flex;align-items:center;justify-content:center;margin-top:auto;margin-bottom:clamp(30px,5vh,60px)}
-#subtitle{position:absolute;bottom:env(safe-area-inset-bottom,20px);left:50%;transform:translateX(-50%);
-  background:rgba(0,0,0,.82);backdrop-filter:blur(8px);color:#fff;padding:12px 32px;border-radius:24px;
-  font-size:clamp(16px,2.5vw,22px);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;max-width:80%}
+#heroRow{display:flex;align-items:center;justify-content:center;margin-top:auto;margin-bottom:clamp(10px,2vh,25px)}
+#subtitle{position:absolute;bottom:calc(env(safe-area-inset-bottom,20px) + 15px);left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.92);backdrop-filter:blur(8px);color:#fff;padding:14px 36px;border-radius:24px;
+  font-size:clamp(18px,3vw,26px);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;max-width:80%;
+  text-shadow:0 1px 4px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12)}
 #subtitle.show{opacity:1}
 #topBar{position:absolute;top:env(safe-area-inset-top,12px);right:16px;display:flex;gap:10px;z-index:5}
 .uiBtn{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.2);backdrop-filter:blur(6px);
@@ -1249,8 +1250,8 @@ function addEyes(head, spacing, yOff, zOff, size, irisColor = 0x5d4037) {
     pupil.name = s < 0 ? 'eyeL' : 'eyeR';
     eyeGroup.add(pupil);
     const lidMat = new THREE.MeshStandardMaterial({ color: head.children[0]?.material?.color || 0xccbbaa, roughness: 0.8 });
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(S * 1.12, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.15), lidMat);
-    lid.position.y = S * 0.3;
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(S * 1.12, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.08), lidMat);
+    lid.position.y = S * 0.45;
     lid.name = s < 0 ? 'lidL' : 'lidR';
     eyeGroup.add(lid);
     const sparkle1 = new THREE.Mesh(new THREE.SphereGeometry(S * 0.28, 10, 8), sparkleMat);
@@ -1813,25 +1814,32 @@ function createStork() {
     g.add(tip);
   }
   const head = new THREE.Group(); head.name = 'head';
-  head.add(mkSph(0.24, c, 0, 0, 0));
-  // Long pointed beak — stork's defining feature
-  const beakUpper = mkCyl(0.065, 0.015, 0.7, 0xff5722, 0, 0.02, 0.45);
+  head.add(mkSph(0.22, c, 0, 0, 0));
+  // Long pointed beak angled down so it's visible from front
+  const beakGroup = new THREE.Group();
+  beakGroup.position.set(0, -0.02, 0.18);
+  beakGroup.rotation.x = -0.35;
+  const beakUpper = mkCyl(0.06, 0.012, 0.65, 0xff5722, 0, 0, 0.32);
   beakUpper.rotation.x = Math.PI/2;
-  head.add(beakUpper);
-  const beakLower = mkCyl(0.055, 0.012, 0.6, 0xe64a19, 0, -0.02, 0.4);
+  beakGroup.add(beakUpper);
+  const beakLower = mkCyl(0.05, 0.01, 0.55, 0xe64a19, 0, -0.03, 0.27);
   beakLower.rotation.x = Math.PI/2;
-  head.add(beakLower);
-  const beakBase = mkSph(0.07, 0xff5722, 0, 0.0, 0.18);
-  beakBase.scale.set(1.0, 0.7, 1.3);
-  head.add(beakBase);
-  addEyes(head, 0.12, 0.06, 0.18, 0.05, 0xff8f00);
-  addCheeks(head, 0.14, -0.02, 0.12, 0.04);
-  head.position.set(0, 1.72, 0.12);
-  // S-curve neck connecting body to head
-  const neckLower = mkCyl(0.06, 0.05, 0.25, c, 0, 1.4, 0.04);
-  g.add(neckLower);
-  const neckUpper = mkCyl(0.055, 0.045, 0.2, c, 0, 1.58, 0.1);
-  g.add(neckUpper);
+  beakGroup.add(beakLower);
+  head.add(beakGroup);
+  addEyes(head, 0.12, 0.04, 0.16, 0.05, 0xff8f00);
+  addCheeks(head, 0.14, -0.04, 0.12, 0.04);
+  head.position.set(0, 2.05, 0.15);
+  // Tall S-curve neck — stork's defining feature
+  const neckSegs = 6;
+  for (let i = 0; i < neckSegs; i++) {
+    const t2 = i / (neckSegs - 1);
+    const ny = 1.42 + t2 * 0.55;
+    const nz = Math.sin(t2 * Math.PI * 0.4) * 0.08;
+    const r1 = 0.075 - t2 * 0.02;
+    const r2 = 0.07 - t2 * 0.02;
+    const seg = mkCyl(r1, r2, 0.12, c, 0, ny, nz);
+    g.add(seg);
+  }
   g.add(head);
   // Long legs
   for (const s of [-1,1]) {
@@ -3477,7 +3485,7 @@ function createHero(heroId) {
   const hairMesh = mkSph(0.27, hair, 0, 0.08, -0.02);
   hairMesh.scale.set(1.05, 0.9, 1);
   head.add(hairMesh);
-  addEyes(head, 0.1, 0.0, 0.24, 0.038, 0x1565c0);
+  addEyes(head, 0.09, -0.03, 0.22, 0.04, 0x1565c0);
   // Cheeks
   for (const s of [-1, 1]) {
     const cheek = mkSph(0.05, 0xef9a9a, s * 0.14, -0.06, 0.16);
@@ -3502,18 +3510,20 @@ function createHero(heroId) {
     g.add(leg);
   }
 
-  // Arms — attached to body, tapering
+  // Arms — connected smoothly to body
   for (const s of [-1, 1]) {
     const armGroup = new THREE.Group();
     armGroup.name = s < 0 ? 'armL' : 'armR';
-    const shoulder = mkSph(0.065, shirt, 0, 0.14, 0);
+    const shoulder = mkSph(0.08, shirt, 0, 0.1, 0);
     armGroup.add(shoulder);
-    const arm = mkCyl(0.055, 0.04, 0.28, skinColor, 0, -0.04, 0);
-    armGroup.add(arm);
-    const hand = mkSph(0.045, skinColor, 0, -0.18, 0);
+    const upperArm = mkCyl(0.055, 0.045, 0.18, shirt, 0, -0.02, 0);
+    armGroup.add(upperArm);
+    const forearm = mkCyl(0.045, 0.035, 0.16, skinColor, 0, -0.14, 0);
+    armGroup.add(forearm);
+    const hand = mkSph(0.04, skinColor, 0, -0.22, 0);
     armGroup.add(hand);
-    armGroup.position.set(s * 0.28, 0.65, 0.02);
-    armGroup.rotation.z = s * 0.25;
+    armGroup.position.set(s * 0.22, 0.7, 0.04);
+    armGroup.rotation.z = s * 0.2;
     g.add(armGroup);
   }
 
@@ -6006,30 +6016,31 @@ async function init() {
 
   // 3D menu heroes — positioned on the meadow away from the river
   st.menuHeroes = {};
-  const menuPositions = { mat: -4.5, uly: 0, eva: 4.5 };
-  const menuZ = 15;
+  const menuPositions = { mat: -1.2, uly: 1.0, eva: 3.2 };
+  const menuZ = 17;
   const menuLights = [];
   for (const hid of ['mat', 'uly', 'eva']) {
     const m = createHero(hid);
-    m.position.set(menuPositions[hid], getHeight(menuPositions[hid], menuZ) + 0.15, menuZ);
-    m.scale.setScalar(1.4);
+    m.position.set(menuPositions[hid], 0.3, menuZ);
+    m.scale.setScalar(1.3);
     m.rotation.y = 0;
     m.userData.menuBaseY = m.position.y;
     scene.add(m);
     st.menuHeroes[hid] = m;
-    const light = new THREE.PointLight(
+    const light = new THREE.SpotLight(
       hid === 'mat' ? 0x42a5f5 : hid === 'uly' ? 0xf48fb1 : 0xce93d8,
-      0.8, 8
+      2.5, 10, Math.PI/6
     );
-    light.position.set(menuPositions[hid], m.position.y + 3, menuZ);
+    light.position.set(menuPositions[hid], m.position.y + 4, menuZ + 2);
+    light.target = m;
     scene.add(light);
     menuLights.push(light);
   }
   st.menuLights = menuLights;
 
-  // Position camera for the menu view
-  camera.position.set(0, 5, 24);
-  st.camTarget.set(0, 3, 12);
+  // Position camera for the menu view — slightly lower to frame heroes between title and buttons
+  camera.position.set(1, 2.0, 22);
+  st.camTarget.set(1, 1.2, 17);
   camera.lookAt(st.camTarget);
 
   // Preload voice clips (non-blocking)
