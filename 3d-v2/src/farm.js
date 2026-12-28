@@ -1,9 +1,9 @@
 // Shared kit for the farm homes (cowshed, pigpen): baked moonlight + live swinging lantern,
 // real straw and grass blades, sky with a solid moon and stars.
-import * as T from 'three/webgpu';
+import * as T from 'three/webgpu';import {tuft} from './tuft.js';
 import * as N from 'three/tsl';
 import {attribute,color,float,vec2,vec3,vec4,mix,smoothstep,uv,texture,uniform,pow,saturate,dot,normalize,normalWorld,positionWorld,positionLocal,cameraPosition,sin,cos,mx_noise_float,bumpMap,lights,max,abs,instanceIndex,hash,fract,varying,transformNormalToView,normalLocal,step,exp} from 'three/tsl';
-import {loadPak} from './pak.js';import {rng} from './character.js';
+import {loadPak} from './pak.js';import {shadowProxy} from './homekit.js';import {rng} from './character.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const tex=(l,u)=>l.loadAsync(u).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t});
 let G_fill;
@@ -37,6 +37,8 @@ export async function loadFarm(base,name,o){
   const moonL=new T.DirectionalLight(0x7da2ff,1.6);moonL.position.set(...o.moonDir).multiplyScalar(8);const key=new T.DirectionalLight(0xffd6a8,1.5);key.position.set(...(o.keyDir||[1.2,2,5]));const hemi=new T.HemisphereLight(0x7486d8,0x7a4a22,.8);G.add(fill,fill.target,lampL,moonL,key,hemi,moonL.target,key.target);
   const charLights=lights([lampL,moonL,key,hemi]);
   const sk=sky(U,o);G.add(sk.g);const lan=lantern(U);lan.g.position.set(...o.lamp);lan.g.position.y+=lan.drop;G.add(lan.g);const ff=fireflies(U,o.flies||[[-5,.3,-1],[5,2,3]]);G.add(ff);
+  // the lantern casts six ways, so the boards and the straw roof throw their shadows through a light copy
+  {const C=['wood','thatch'].filter(k=>m[k]?.castShadow);if(C.length){G.add(shadowProxy(C.map(k=>m[k]),.07,.016));for(const k of C)m[k].castShadow=false}}
   let gu=0,mo=0;const sw={a:0,v:0,b:0,w:0},q=V();
   return {U,m,group:G,lampL,moonL,key,hemi,charLights,only,lantern:lan,lampPos:lampL.position,moonPos:sk.m.position,push(k=1.6){sw.v+=k;sw.w+=k*.5},gust(){gu=1},shine(){mo=1},
     update(t,dt){U.t.value=t;gu*=Math.exp(-dt*.9);mo*=Math.exp(-dt*1.1);U.gust.value=gu*(.6+.4*Math.sin(t*5));U.moon.value=mo;const n=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<n;i++){const h=dt/n;sw.v+=(-13*sw.a-.55*sw.v+Math.sin(t*.8)*.08)*h;sw.a+=sw.v*h;sw.w+=(-12*sw.b-.6*sw.w+Math.sin(t*.63+1)*.06)*h;sw.b+=sw.w*h}
@@ -62,9 +64,9 @@ function blades(src,U,only,{count,len,width,seed,kind,ck,wk}){const g=src.geomet
       const sf=v=>{v=v*v*4;return v/(1+v*.8)*ck};bk[y*4]=sf(q[0])+.055*q[3];bk[y*4+1]=sf(q[1])+.06*q[3];bk[y*4+2]=sf(q[2])+.105*q[3];bk[y*4+3]=(v=>v/(1+v*.55))(q[4]*q[4]*4*wk*(kind=='hay'?.55:1));hh[y]=kind=='grass'?t:kind=='bush'?t*.5:0}}
     for(let j=0;j<S-1;j++){const A=v0+j*2,k=(i*TR+j*2)*3;idx[k]=A;idx[k+1]=A+1;idx[k+2]=A+2;idx[k+3]=A+1;idx[k+4]=A+3;idx[k+5]=A+2}const A=v0+(S-1)*2,k=(i*TR+(S-1)*2)*3;idx[k]=A;idx[k+1]=A+1;idx[k+2]=A+2}
   const B=new T.BufferGeometry;for(const[k,x,z]of[['position',pos,3],['normal',nor,3],['mc',col,3],['mb',bk,4],['mh',hh,1]])B.setAttribute(k,new T.BufferAttribute(x,z));B.setIndex(new T.BufferAttribute(idx,1));
-  const M=new T.MeshStandardNodeMaterial({roughness:kind=='hay'||kind=='thatch'?.62:.75,side:T.DoubleSide});M.lightsNode=only;const c0=attribute('mc','vec3').mul(kind=='grass'||kind=='bush'?1.5:.95),mb=attribute('mb','vec4'),am=kind=='thatch'?vec3(.34,.20,.07):kind=='hay'?vec3(.03,.02,.01):kind=='bush'?vec3(.11,.17,.25):vec3(.07,.10,.13);M.colorNode=c0;M.emissiveNode=c0.mul(mb.rgb.mul(U.cool).add(am.mul(U.lamp.mul(.6).add(.4))).add(vec3(1,.52,.18).mul(mb.a).mul(U.lamp).mul(U.flick)));M.normalNode=normalize(varying(transformNormalToView(normalLocal)));
-  if(kind=='grass'||kind=='bush'){const h=attribute('mh','float');M.positionNode=positionLocal.add(vec3(sin(U.t.mul(1.5).add(positionLocal.x.mul(1.9)).add(positionLocal.z.mul(1.1))).mul(.022).add(U.gust.mul(.05)),0,cos(U.t.mul(1.2).add(positionLocal.x.mul(2.3))).mul(.012)).mul(h.mul(h)))}
-  const r=new T.Mesh(B,M);r.receiveShadow=kind!='bush';r.frustumCulled=false;r.name='blades_'+kind;return r}
+  const M=new T.MeshStandardNodeMaterial({roughness:kind=='hay'||kind=='thatch'?.62:.75,side:T.DoubleSide});M.lightsNode=only;const K=tuft(S==3?[0,0,1/3,1/3,2/3,2/3,1]:[0,0,.5,.5,1]),c0=K.a('mc','vec3').mul(kind=='grass'||kind=='bush'?1.5:.95),mb=K.a('mb','vec4',1),am=kind=='thatch'?vec3(.34,.20,.07):kind=='hay'?vec3(.03,.02,.01):kind=='bush'?vec3(.11,.17,.25):vec3(.07,.10,.13);M.colorNode=c0;M.emissiveNode=c0.mul(mb.rgb.mul(U.cool).add(am.mul(U.lamp.mul(.6).add(.4))).add(vec3(1,.52,.18).mul(mb.a).mul(U.lamp).mul(U.flick)));M.normalNode=normalize(varying(transformNormalToView(normalLocal)));
+  if(kind=='grass'||kind=='bush'){const h=K.t.mul(kind=='bush'?.5:1);M.positionNode=positionLocal.add(vec3(sin(U.t.mul(1.5).add(positionLocal.x.mul(1.9)).add(positionLocal.z.mul(1.1))).mul(.022).add(U.gust.mul(.05)),0,cos(U.t.mul(1.2).add(positionLocal.x.mul(2.3))).mul(.012)).mul(h.mul(h)))}
+  const r=K.mesh(B,M);r.receiveShadow=kind!='bush';r.frustumCulled=false;r.name='blades_'+kind;return r}
 
 function sky(U,o){const g=new T.Group,mp=V(...o.moonAt),md=uniform(mp.clone().sub(V(0,1.7,6.4)).normalize());const M=new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false,fog:false});const d=normalize(positionWorld.sub(vec3(0,1.7,6.4))),h=saturate(d.y.mul(1.7).add(.10));
   const cl=mx_noise_float(d.mul(vec3(2.6,6,2.6)).add(vec3(U.t.mul(.006),0,0))).mul(.6).add(mx_noise_float(d.mul(vec3(6,13,6)).add(3)).mul(.3)).mul(.5).add(.5);

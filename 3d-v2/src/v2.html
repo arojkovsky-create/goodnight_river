@@ -1,0 +1,12 @@
+<body style="margin:0;background:#777"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three/webgpu';import {loadCharacter,rim} from './character.js';
+const W=innerWidth,H=innerHeight,r=new T.WebGPURenderer({antialias:false});r.setSize(W,H);r.shadowMap.enabled=true;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.0;document.body.append(r.domElement);await r.init();
+const s=new T.Scene;s.background=new T.Color(0x8a8a8c);s.add(new T.HemisphereLight(0xdfe6ff,0x8a7a70,1.9));
+const k=new T.DirectionalLight(0xfff0dc,2.6);k.position.set(2.5,4,4);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-2,right:2,top:3,bottom:-1});k.shadow.bias=-.0006;k.shadow.normalBias=.02;s.add(k);
+const c=new T.PerspectiveCamera(28,W/H,.1,50);
+const name=new URLSearchParams(location.search).get('c')||'bear';const meta=await(await fetch(`/out/${name}.json`)).json();
+const b=await loadCharacter(`/out/${name}.glb`,{meta});s.add(b.root);window.b=b;window.r=r;window.S=s;window.T=T;window.rim=rim;
+window.shot=(px,py,pz,tx,ty,tz,fov,pose,face)=>{c.fov=fov||28;c.position.set(px,py,pz);c.lookAt(tx,ty,tz);c.updateProjectionMatrix();if(pose)b.pose(pose);if(face){Object.assign(b,face);if(face.l)b.look.set(...face.l);b.applyFace()}r.render(s,c);return r.domElement.toDataURL('image/jpeg',.95)};
+window.ready=1;
+</script>

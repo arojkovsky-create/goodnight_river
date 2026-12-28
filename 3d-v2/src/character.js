@@ -16,9 +16,9 @@ export function buildFur(body,{count=60000,len=.075,width=.0105,lift=.42,seed=7}
   const nt=I.count/3,cdf=new Float32Array(nt);let acc=0;const a=new T.Vector3,b=new T.Vector3,c=new T.Vector3,e=new T.Vector3,d=new T.Vector3;
   for(let i=0;i<nt;i++){const i0=I.getX(i*3),i1=I.getX(i*3+1),i2=I.getX(i*3+2);a.fromBufferAttribute(P,i0);b.fromBufferAttribute(P,i1);c.fromBufferAttribute(P,i2);
     const ar=e.subVectors(b,a).cross(d.subVectors(c,a)).length();const f=(F.getW(i0)+F.getW(i1)+F.getW(i2))/3;acc+=f<.04?0:ar/Math.max(.12,Math.pow(f,1.15));cdf[i]=acc}
-  const SEG=3,VP=SEG*2+1,nv=count*VP,pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Uint8Array(nv*4),si=new Uint8Array(nv*4),sw=new Uint8Array(nv*4),idx=new Uint32Array(count*(SEG*2-1)*3);
-  let v=0,k=0;const n=new T.Vector3,fl=new T.Vector3,s=new T.Vector3,p=new T.Vector3,q=new T.Vector3,o=new T.Vector3,nn=new T.Vector3;
-  const wb=new Float32Array(256);
+  // one blade of seven points is drawn `count` times; what differs from blade to blade is 60 bytes: root, two directions, size, colour and bones
+  const SEG=3,VP=SEG*2+1,pos=new Float32Array(count*3),nor=new Int8Array(count*4),dir=new Int8Array(count*4),par=new Float32Array(count*4),col=new Uint8Array(count*4),si=new Uint8Array(count*4),sw=new Uint8Array(count*4);
+  const n=new T.Vector3,fl=new T.Vector3,s=new T.Vector3,p=new T.Vector3;
   for(let i=0;i<count;i++){const x=R()*acc;let lo=0,hi=nt-1;while(lo<hi){const m=lo+hi>>1;cdf[m]<x?lo=m+1:hi=m}
     let u=R(),w=R();if(u+w>1){u=1-u;w=1-w}const t=1-u-w,id=[I.getX(lo*3),I.getX(lo*3+1),I.getX(lo*3+2)],bw=[t,u,w];
     p.set(0,0,0);n.set(0,0,0);fl.set(0,0,0);let L=0,cr=0,cg=0,cb=0,ca=0;const acc2={};
@@ -30,22 +30,24 @@ export function buildFur(body,{count=60000,len=.075,width=.0105,lift=.42,seed=7}
     const cl=Math.sin(p.x*23+Math.sin(p.y*17)*2)+Math.sin(p.y*29+p.z*19),cl2=Math.sin(p.z*31+p.x*13)+Math.sin(p.y*37);
     s.crossVectors(fl,n).normalize();fl.addScaledVector(s,cl*.16+(R()-.5)*.5).normalize();s.crossVectors(fl,n).normalize();
     const len_=len*L*(.7+R()*.55)*(1+cl2*.09),wd=width*(.55+.45*Math.min(1,L))*(.7+R()*.6),lf=lift*(.7+R()*.6)*(L<.3?.6:1),vr=(R()-.5)*.26+cl*.035,warm=(R()-.5)*.10;
-    const v0=v;
-    for(let j=0;j<=SEG;j++){const h=j/SEG,z=len_*h;q.copy(p).addScaledVector(fl,z*(1-.10*h)).addScaledVector(n,len_*lf*Math.sin(h*1.9)*.62-Math.min(.004,len_*.05));
-      const ww=wd*(1-Math.pow(h,1.6))*(j==0?.8:1);
-      for(let m=0;m<(j==SEG?1:2);m++){const sd=j==SEG?0:m?1:-1;o.copy(q).addScaledVector(s,sd*ww*.5);pos[v*3]=o.x;pos[v*3+1]=o.y;pos[v*3+2]=o.z;
-        nn.copy(n).addScaledVector(s,sd*.28).addScaledVector(fl,.18*h+vr*.6).normalize();nor[v*3]=nn.x;nor[v*3+1]=nn.y;nor[v*3+2]=nn.z;
-        const sh=(.50+.62*h)*(1+vr)*(.55+.45*ca);col[v*4]=Math.min(255,Math.sqrt(Math.max(0,cr*sh*(1+warm)))*255);col[v*4+1]=Math.min(255,Math.sqrt(Math.max(0,cg*sh))*255);col[v*4+2]=Math.min(255,Math.sqrt(Math.max(0,cb*sh*(1-warm)))*255);col[v*4+3]=h*255;
-        for(let y=0;y<4;y++){si[v*4+y]=jj[y];sw[v*4+y]=wj[y]}v++}}
-    for(let j=0;j<SEG-1;j++){const A=v0+j*2;idx[k++]=A;idx[k++]=A+1;idx[k++]=A+2;idx[k++]=A+1;idx[k++]=A+3;idx[k++]=A+2}
-    const A=v0+(SEG-1)*2;idx[k++]=A;idx[k++]=A+1;idx[k++]=A+2}
-  const G=new T.BufferGeometry;G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));G.setAttribute('furCol',new T.BufferAttribute(col,4,true));G.setAttribute('skinIndex',new T.BufferAttribute(si,4));G.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));G.setIndex(new T.BufferAttribute(idx,1));G.userData.blades=(SEG-1)*6+3;
-  const M=new T.MeshStandardNodeMaterial({roughness:.78,metalness:0,side:T.DoubleSide});const fc=attribute('furCol','vec4');
+    pos.set([p.x,p.y,p.z],i*3);nor.set([n.x*127,n.y*127,n.z*127,0],i*4);dir.set([fl.x*127,fl.y*127,fl.z*127,0],i*4);par.set([len_,wd,lf,vr],i*4);
+    const sh=(1+vr)*(.55+.45*ca),c8=x=>Math.min(255,Math.sqrt(Math.max(0,x*sh))*225);col.set([c8(cr*(1+warm)),c8(cg),c8(cb*(1-warm)),0],i*4);si.set(jj,i*4);sw.set(wj,i*4)}
+  const bv=new Float32Array(VP*2),idx=[];for(let j=0;j<=SEG;j++)for(let m=0;m<(j==SEG?1:2);m++)bv.set([j/SEG,j==SEG?0:m?1:-1],(j*2+m)*2);for(let j=0;j<SEG-1;j++){const A=j*2;idx.push(A,A+1,A+2,A+1,A+3,A+2)}{const A=(SEG-1)*2;idx.push(A,A+1,A+2)}
+  const G=new T.InstancedBufferGeometry,I_=(k,a,z,nn)=>G.setAttribute(k,new T.InstancedBufferAttribute(a,z,nn));I_('position',pos,3);I_('normal',nor,4,true);I_('fd',dir,4,true);I_('fp',par,4);I_('fc',col,4,true);I_('skinIndex',si,4);I_('skinWeight',sw,4,true);G.setAttribute('bv',new T.BufferAttribute(bv,2));G.setIndex(idx);G.instanceCount=count;G.userData.many=count;
+  const M=new T.MeshStandardNodeMaterial({roughness:.78,metalness:0,side:T.DoubleSide});const fc=furCol();
+  const hat=uniform(0);M.setupPosition=function(b){blade(hat);return T.MeshStandardNodeMaterial.prototype.setupPosition.call(this,b)};
   M.colorNode=fc.rgb.mul(fc.rgb);M.emissiveNode=rimNode().mul(fc.a.mul(.8).add(.2));
   // keep the body's own normal on both faces of a blade: no black undersides
   M.normalNode=normalLocalView();
-  const m=new T.SkinnedMesh(G,M);m.bind(body.skeleton,body.bindMatrix);m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;m.name='fur';return m}
-import {transformNormalToView} from 'three/tsl';
+  const m=new T.SkinnedMesh(G,M);m.bind(body.skeleton,body.bindMatrix);m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;m.name='fur';m.userData.hat=hat;return m}
+// grows the blade out of its root before the bones take it along
+function blade(hat){const p=attribute('position','vec3').toVar(),n=normalize(attribute('normal','vec4').xyz).toVar(),fd=attribute('fd','vec4'),f=normalize(fd.xyz).toVar(),q=attribute('fp','vec4'),b=attribute('bv','vec2'),h=b.x,s=normalize(cross(f,n)).toVar(),L=q.x.mul(float(1).sub(fd.w.mul(hat)));// under a hat the coat lies flat
+  const w=q.y.mul(float(1).sub(pow(h,1.6))).mul(mix(.8,1,step(.01,h)));
+  positionLocal.assign(p.add(f.mul(L.mul(h).mul(float(1).sub(h.mul(.10))))).add(n.mul(L.mul(q.z).mul(sin(h.mul(1.9))).mul(.62).sub(min(.004,L.mul(.05))))).add(s.mul(b.y.mul(w).mul(.5))));
+  normalLocal.assign(normalize(n.add(s.mul(b.y.mul(.28))).add(f.mul(h.mul(.18).add(q.w.mul(.6))))))}
+// colour of a blade as a square root, darker at the root; .a = height along the blade
+export const furCol=()=>{const c=attribute('fc','vec4').rgb.mul(255/225),h=attribute('bv','vec2').x;return vec4(c.mul(h.mul(.62).add(.50).sqrt()),h)};
+import {transformNormalToView,cross,step,min} from 'three/tsl';
 function normalLocalView(){return normalize(varying(transformNormalToView(normalLocal)))}
 
 const eyeMat=(look,o)=>{const m=new T.MeshPhysicalNodeMaterial({roughness:.18,clearcoat:1,clearcoatRoughness:.05});const d=normalize(attribute('position','vec3')),L=normalize(look),c=dot(d,L),ang=float(1).sub(c).mul(2).max(0).sqrt();// ~angle

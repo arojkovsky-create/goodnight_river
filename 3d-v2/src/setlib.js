@@ -1,5 +1,5 @@
 // Shared pieces for outdoor night homes: baked-light materials, grass, sky dome, moon, stars, fireflies, leaves in the wind.
-import * as T from 'three/webgpu';
+import * as T from 'three/webgpu';import {tuft} from './tuft.js';
 import {attribute,color,float,vec2,vec3,vec4,mix,smoothstep,uv,texture,uniform,pow,saturate,dot,normalize,normalWorld,positionWorld,positionLocal,cameraPosition,sin,cos,mx_noise_float,bumpMap,lights,max,min,abs,length,exp,instanceIndex,hash,fract,varying,transformNormalToView,normalLocal,step,faceDirection,normalView} from 'three/tsl';
 import {rng} from './character.js';
 export const mkU=()=>({cool:uniform(1),warm:uniform(1),flick:uniform(1),t:uniform(0),wind:uniform(1)});
@@ -23,9 +23,9 @@ export function grass(src,U,only,{count=60000,len=.16,width=.016,seed=1,pal=[[.0
       bk[e]=(sf(q[0])*2.2+.03*q[3])*cool;bk[e+1]=(sf(q[1])*2.2+.04*q[3])*cool;bk[e+2]=(sf(q[2])*2.2+.085*q[3])*cool;bk[e+3]=q[4]*q[4]*4*4*warm+hh*1000*0;}
     idx.set([v0,v0+1,v0+2,v0+1,v0+3,v0+2,v0+2,v0+3,v0+4,v0+3,v0+5,v0+4,v0+4,v0+5,v0+6],i*15);for(let j=0;j<7;j++)nor[(v0+j)*3]+=0}
   const B=new T.BufferGeometry;B.setAttribute('position',new T.BufferAttribute(pos,3));B.setAttribute('normal',new T.BufferAttribute(nor,3));B.setAttribute('gc',new T.BufferAttribute(col,3));B.setAttribute('gb',new T.BufferAttribute(bk,4));const ht=new Float32Array(count*7);for(let i=0;i<count;i++)for(let j=0;j<7;j++)ht[i*7+j]=[0,0,.38,.38,.74,.74,1][j];B.setAttribute('gh',new T.BufferAttribute(ht,1));B.setIndex(new T.BufferAttribute(idx,1));
-  const M=new T.MeshStandardNodeMaterial({roughness:.75,side:T.DoubleSide});M.lightsNode=only;const c0=attribute('gc','vec3').mul(1.6),mb=attribute('gb','vec4'),h=attribute('gh','float');M.colorNode=c0;M.emissiveNode=c0.mul(mb.rgb.mul(U.cool).add(vec3(1,.55,.20).mul(mb.a).mul(U.warm).mul(U.flick)));M.normalNode=normalize(varying(transformNormalToView(normalLocal)));
+  const M=new T.MeshStandardNodeMaterial({roughness:.75,side:T.DoubleSide});M.lightsNode=only;const K=tuft([0,0,.38,.38,.74,.74,1]),c0=K.a('gc','vec3').mul(1.6),mb=K.a('gb','vec4',1),h=K.t;M.colorNode=c0;M.emissiveNode=c0.mul(mb.rgb.mul(U.cool).add(vec3(1,.55,.20).mul(mb.a).mul(U.warm).mul(U.flick)));M.normalNode=normalize(varying(transformNormalToView(normalLocal)));
   const gst=sin(U.t.mul(1.1).add(positionLocal.x.mul(1.2)).add(positionLocal.z.mul(.7))).add(sin(U.t.mul(2.3).add(positionLocal.x.mul(4)).add(positionLocal.z.mul(3))).mul(.4));M.positionNode=positionLocal.add(vec3(gst,0,gst.mul(.5)).mul(h.mul(h)).mul(len*.16).mul(U.wind));
-  const r=new T.Mesh(B,M);r.receiveShadow=true;r.frustumCulled=false;return r}
+  const r=K.mesh(B,M);r.receiveShadow=true;return r}
 // a real dome: gradient, thin clouds, halo of the moon
 export function sky(U,moonPos,{top=[.004,.010,.060],mid=[.010,.040,.175],low=[.040,.120,.30]}={}){const g=new T.Group,md=new T.Vector3(...moonPos).normalize();
   const M=new T.MeshBasicNodeMaterial({side:T.BackSide,fog:false,depthWrite:false}),d=normalize(positionLocal),y=saturate(d.y.mul(1.35).add(.06));const c1=mix(vec3(...low),vec3(...mid),smoothstep(0,.34,y)),c2=mix(c1,vec3(...top),smoothstep(.30,1,y));const a=saturate(dot(d,vec3(md.x,md.y,md.z)));

@@ -46,7 +46,7 @@ class G2(Glb):
 # ---------- meshing of an arbitrary field ----------------------------------
 def fgrad(fn,P,e=.0012):
     n=len(P); D=np.eye(3)*e; q=fn(np.concatenate([P+D[0],P-D[0],P+D[1],P-D[1],P+D[2],P-D[2]])).reshape(6,n); return nrm(np.c_[q[0]-q[1],q[2]-q[3],q[4]-q[5]])
-def fmesh(fn,lo,hi,h,relax=4,tris=None,proj=3):
+def fmesh(fn,lo,hi,h,relax=4,tris=None,proj=3,frac=None):
     lo=np.array(lo,float); n=np.ceil((np.array(hi)-lo)/h).astype(int)+1
     ax=[lo[i]+h*np.arange(n[i]) for i in range(3)]; g=np.empty(n,np.float32)
     Y,Z=np.meshgrid(ax[1],ax[2],indexing='ij'); yz=np.c_[Y.ravel(),Z.ravel()]
@@ -57,6 +57,7 @@ def fmesh(fn,lo,hi,h,relax=4,tris=None,proj=3):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     _,lb=connected_components(coo_matrix((np.ones(len(f)*2),(np.r_[f[:,0],f[:,1]],np.r_[f[:,1],f[:,2]])),shape=(len(v),)*2),directed=False)
     big=np.bincount(lb)[lb]>150; keep=big[f[:,0]]; f=f[keep]; u,ix=np.unique(f,return_inverse=True); v=v[u]; f=ix.reshape(-1,3)
+    if frac: tris=int(len(f)*frac)
     if tris and len(f)>tris: v,f=fs.simplify(v.astype(np.float32),f.astype(np.int32),1-tris/len(f),agg=3); v=v.astype(float)
     for r in range(max(relax,proj)):
         if r<relax:
@@ -102,17 +103,19 @@ class Head:
     def __init__(s,c):
         s.c=c; b=s.cl=Clay(); fw=c.get('fw',1.); ch=c.get('cheek',1.)
         b.ell((0,.036,-.016),(.130*fw,.131,.139),k=.05,bone='head')
-        jw=c.get('jaw',1.); b.ell((0,-.032,.020),(.105*fw*jw,.094,.098),k=.05,bone='head')
-        b.ell((.049*fw,-.046,.062),(.047*ch,.042*ch,.044),k=.045,bone='head',m=True)
-        b.ell((0,-.110,.068+c.get('chin',0)),(.025,.021,.026),k=.045,bone='head')
+        # a child's lower face: one soft ball, low full cheeks, hardly any chin
+        jw=c.get('jaw',1.); b.ell((0,-.040,.016),(.1060*fw*jw,.085,.102),k=.05,bone='head')
+        b.ell((.055*fw,-.046,.057),(.046*ch,.040*ch,.042),k=.055,bone='head',m=True)
+        b.ell((0,-.108,.074+c.get('chin',0)),(.020,.014,.019),k=.045,bone='head')
         b.cone((0,-.085,-.030),(0,-.26,-.034),.046*c.get('nk',1),.052*c.get('nk',1),k=.035,bone='neck')
         # soft sockets, brow ridge
         ex,ey,ez=s.E=np.array(c['eye'],float); s.er=c['er']
         pass
         ny=c.get('nose_y',-.026); ns=c.get('nose',1.)
-        b.cone((0,ny+.044,.095),(0,ny+.006,.117),.013,.0100*ns,k=.030,bone='head')
-        b.ell((0,ny,.1255),(.0150*ns,.0132*ns,.0150*ns),k=.014,bone='head')
-        b.ell((.0105*ns,ny-.0030,.1185),(.0080*ns,.0072*ns,.0090*ns),k=.012,bone='head',m=True)
+        nz=c.get('nose_z',.1225)
+        b.cone((0,ny+.026,nz-.020),(0,ny+.005,nz-.007),.008*ns,.0085*ns,k=.030,bone='head')
+        b.ell((0,ny,nz),(.0128*ns,.0112*ns,.0128*ns),k=.016,bone='head')
+        b.ell((.0088*ns,ny-.0026,nz-.0055),(.0066*ns,.0060*ns,.0075*ns),k=.012,bone='head',m=True)
         # ears
         er=c.get('ear',1.); 
         b.ell((.127*fw,-.004,-.018),(.010,.030*er,.021*er),k=.016,bone='head',m=True,rx=-12,ry=26,rz=-8)
@@ -120,11 +123,11 @@ class Head:
         b.ell((.132*fw,-.007,-.004),(.0045,.008,.0055),k=.006,bone='head',m=True)
         s.A=b.arrays()
         # mouth
-        s.yc=c['mouth_y']; s.w0=.0265; s.ou0,s.od0=.0045,.0125
+        s.yc=c['mouth_y']; s.w0=c.get('mw',.0215); s.ms=s.w0/.0265; s.ou0,s.od0=.0045,.0115
         z=np.linspace(.2,.05,1200); P=np.c_[np.zeros(1200),np.full(1200,s.yc),z]; s.zm=z[np.argmax(evalp(s.A,P)<0)]
         l=Clay(); lp=c.get('lip',1.)
         for i,x in enumerate(np.linspace(-1,1,25)):
-            u=x*.92; zz=s.surfz(u*s.w0,s.yc)-.0035; t=(1-.62*x*x)
+            u=x*.92; zz=s.surfz(u*s.w0,s.yc)-.0046; t=(1-.62*x*x)
             l.ell((u*s.w0,s.edge(u,1)+.0022,zz),(.0062,.0040*t*lp,.0062*t),k=.008,bone='head')
             l.ell((u*s.w0,s.edge(u,-1)-.0030,zz-.0005),(.0066,.0050*t*lp,.0066*t),k=.008,bone='head')
         s.L=l.arrays()
@@ -145,7 +148,7 @@ class Head:
             q,r,a,e=s.eyel(P,sd); m=r<s.er*2.6
             if not m.any(): continue
             dd=d[m]; r=r[m];a=a[m];e=e[m]
-            dd=smin(dd,r-s.er*1.085,.022)
+            dd=smin(dd,r-s.er*1.085,.030)
             hole=np.maximum(np.maximum(e-s.lid(a,1),s.lid(a,0)-e)*s.er*.95,(np.abs(a)-1.35)*s.er)
             hole=np.maximum(hole,s.er*.80-r)
             dd=smax(dd,-hole,.0035); d[m]=dd
@@ -153,14 +156,14 @@ class Head:
         if m.any():
             p=P[m]; u=p[:,0]/s.w0; g=1-u*u; yu=s.yc+.0035*u*u+s.ou0*g; yl=s.yc+.0035*u*u-s.od0*g
             slot=np.maximum(np.maximum(p[:,1]-yu,yl-p[:,1]),s.zm-.028-p[:,2])
-            c=(p-[0,s.yc-.005,s.zm-.040])/[.029,.0205,.0245]; k=np.linalg.norm(c,axis=1); cav=(k-1)*.0235
+            c=(p-[0,s.yc-.005,s.zm-.040])/[.029*s.ms,.0190,.0245]; k=np.linalg.norm(c,axis=1); cav=(k-1)*.0235
             d[m]=smax(smax(d[m],-cav,.004),-slot,.0045)
         return d
     # ---- expression: rest sculpt -> pose. side: +1 above the mouth line, -1 below
     def deform(s,P,side,smile=0,open=0,ooh=0,squint=0,bl=(0,0),laugh=0):
         V=P.copy(); c=s.c; yc=s.yc
-        W=s.w0*(1.0+.25*smile-.36*ooh+.20*laugh); cu=.0030+.0082*smile+.0035*laugh; dip=-.0030*smile-.001*laugh
-        ou=.00045+.0008*open+.0072*ooh+.0055*laugh; od=.00045+.0235*open+.0115*ooh+.0145*laugh; pz=.0085*ooh-.0025*smile
+        W=s.w0*(1.0+.25*smile-.36*ooh+.10*laugh); cu=(.0030+.0082*smile+.0035*laugh)*s.ms; dip=(-.0030*smile-.001*laugh)*s.ms
+        ou=.00045+.0008*open+.0072*ooh+.0055*laugh; od=.00045+.0205*open+.0100*ooh+.0135*laugh; pz=.0085*ooh-.0025*smile
         x,y,z=P.T; u=x/s.w0; au=np.abs(u); g=np.maximum(1-u*u,0); cl=np.minimum(au,1)
         def ed(sd,o,cu,dp,pw): return yc+cu*cl**1.7+dp*(1-cl*cl)+(o*g**pw)*sd
         fr=ss(-.02,.05,z)
@@ -180,15 +183,15 @@ class Head:
         # cheeks
         a=smile*.75+laugh*.55+squint*.35
         ck=np.array([.060*c.get('fw',1),yc+.030,.082]); q=(P*[1,1,1]-ck*np.c_[np.sign(x),np.ones(len(x)),np.ones(len(x))])
-        w=np.exp(-((q/[.034,.030,.05])**2).sum(1))*fr
-        V+=w[:,None]*a*np.c_[np.sign(x)*.0036,np.full(len(x),.0042),np.full(len(x),.0040)]
+        w=np.exp(-((q/[.040,.034,.055])**2).sum(1))*fr
+        V+=w[:,None]*a*np.c_[np.sign(x)*.0028,np.full(len(x),.0040),np.full(len(x),.0030)]
         # lids travel over the ball
         sq=min(1.,squint*.62+laugh*.45+smile*.10)
         for i,sd in enumerate((1,-1)):
             qe,r,az,e=s.eyel(P,sd); m=(r<s.er*1.9)&(qe[:,2]>-.2*s.er)
             if not m.any(): continue
             r=r[m];az=az[m];e=e[m]; Uo,Lo=s.lid(az,1),s.lid(az,0); b=bl[i]
-            R_=Uo-Lo; U0=Uo-R_*(.12-.04*sq); Lt=Lo+R_*(.05+.13*b+.46*sq*(1-.4*b)); Ut=np.maximum(U0+(Lt+.012-U0)*b,Lt)
+            R_=Uo-Lo; U0=Uo-R_*(.12-.04*sq); Lt=Lo+R_*(.05+.13*b+.53*sq*(1-.4*b)); Ut=np.maximum(U0+(Lt+.012-U0)*b,Lt)
             mid=(Uo+Lo)/2; hi=e>mid
             wu=np.clip(1-(e-Uo)/.62,0,1); wu=np.where(e<=Uo,1,wu*wu*(3-2*wu)*.55+wu*.45); wl=np.clip(1-(Lo-e)/.42,0,1); wl=np.where(e>=Lo,1,wl*wl*(3-2*wl)*.55+wl*.45)
             de=np.where(hi,(Ut-Uo)*wu,(Lt-Lo)*wl)
@@ -207,24 +210,24 @@ class Head:
             for j in range(3):
                 i1,i2,j1,j2=(i+1)%3,(i+2)%3,(j+1)%3,(j+2)%3; C[:,i,j]=J[:,i1,j1]*J[:,i2,j2]-J[:,i1,j2]*J[:,i2,j1]
         n=nrm(np.einsum('nij,nj->ni',C,N)); return V,n
-NEU=dict(smile=.42)
-MORPH=dict(smile=dict(smile=1.15),open=dict(smile=.42,open=1.),laugh=dict(smile=1.,laugh=1.,open=.25),ooh=dict(ooh=1.),squint=dict(smile=.42,squint=1.),
- blinkL1=dict(smile=.42,bl=(.5,0)),blinkL2=dict(smile=.42,bl=(1,0)),blinkR1=dict(smile=.42,bl=(0,.5)),blinkR2=dict(smile=.42,bl=(0,1)))
+NEU=dict(smile=.62)
+MORPH=dict(smile=dict(smile=1.15),open=dict(smile=.62,open=1.),laugh=dict(smile=1.,laugh=1.,open=.25),ooh=dict(ooh=1.),squint=dict(smile=.62,squint=1.),
+ blinkL1=dict(smile=.62,bl=(.5,0)),blinkL2=dict(smile=.62,bl=(1,0)),blinkR1=dict(smile=.62,bl=(0,.5)),blinkR2=dict(smile=.62,bl=(0,1)))
 
-def build_head(c,g,bones,H,h=.0036):
+def build_head(c,g,bones,H,h=.0042):
     hd=Head(c); hs=c['hs']; W3=lambda v:v*hs+H
-    v,f,n=fmesh(hd.skin,(-.165,-.235,-.165),(.165,.185,.165),h,relax=5)
+    v,f,n=fmesh(hd.skin,(-.165,-.235,-.165),(.165,.185,.165),h,relax=5,frac=.72)
     x,y,z=v.T; u=x/hd.w0; side=np.where(y>hd.yc+.0035*np.minimum(u*u,4)-.004*np.maximum(1-u*u,0),1,-1)
-    inmouth=(np.abs(x)<.032)&(np.abs(y-hd.yc+.004)<.0225)&(z<hd.zm-.0135-.35*np.abs(x))&(z>hd.zm-.075)
+    inmouth=(np.abs(x)<.032*hd.ms)&(np.abs(y-hd.yc+.004)<.0225)&(z<hd.zm-.0135-.35*np.abs(x))&(z>hd.zm-.075)
     # colours
     sk=srgb(c['skin']); C=np.tile(sk,(len(v),1)); mix=lambda C,col,a:C+(srgb(col)-C)*np.asarray(a)[:,None]
     red=c.get('blush','#e2685a'); ax=np.abs(x)
-    C=mix(C,red,.50*np.exp(-(((ax-.066*c.get('fw',1))/.026)**2+((y-(hd.yc+.027))/.021)**2))*ss(.02,.07,z))
+    C=mix(C,red,c.get('blusha',.50)*np.exp(-(((ax-.071*c.get('fw',1))/.024)**2+((y-(hd.yc+.022))/.020)**2)**1.3)*ss(.02,.06,z))
     ny=c.get('nose_y',-.026); C=mix(C,red,.34*np.exp(-((x/.016)**2+((y-ny)/.013)**2))*ss(.10,.125,z)); C=mix(C,red,.30*ss(.118,.135,ax)*ss(.04,.0,z)); C=mix(C,red,.15*np.exp(-((y+.125)/.02)**2)*ss(.04,.09,z))
     # nostrils, lids
     C=mix(C,'#9a4a3c',.60*np.exp(-(((ax-.0062)/.0032)**2+((y-ny+.0118)/.0024)**2))*ss(.105,.12,z))
     for sd in(1,-1):
-        q,r,a,e=hd.eyel(v,sd); m=(r<hd.er*1.35)&(z>hd.E[2]); up=hd.lid(a,1);lo=hd.lid(a,0); C=mix(C,'#b8604e',m*.16*np.exp(-((np.maximum(e-up,0))/.08)**2)*(e>0)); C=mix(C,'#cf7a68',m*.5*np.exp(-((np.maximum(lo-e,0))/.09)**2)*(e<0))
+        q,r,a,e=hd.eyel(v,sd); m=(r<hd.er*1.35)&(z>hd.E[2]); up=hd.lid(a,1);lo=hd.lid(a,0); C=mix(C,'#c8705e',m*.12*np.exp(-((np.maximum(e-up,0))/.08)**2)*(e>0)); C=mix(C,'#d98a78',m*.22*np.exp(-((np.maximum(lo-e,0))/.09)**2)*(e<0))
         C=mix(C,'#b5695a',m*.13*np.exp(-((e-up-.30)/.07)**2)*ss(1.2,.7,np.abs(a))) # crease
     # lips
     eU=hd.edge(np.clip(u,-1,1),1); eL=hd.edge(np.clip(u,-1,1),-1); th=np.maximum(1-(np.abs(u)/1.04)**2.4,0); du=(y-eU)/(.0072*c.get('lip',1)*th+1e-4); dl=(eL-y)/(.0088*c.get('lip',1)*th+1e-4)
@@ -285,7 +288,7 @@ def build_head(c,g,bones,H,h=.0036):
         for x0,x1 in zip(X_[:-1],X_[1:]): tc.cone((x0,hd.yc+y+x0*x0*1.5,arc(x0)),(x1,hd.yc+y+x1*x1*1.5,arc(x1)),r_,r_,k=.002,bone='head')
     for i in range(1,nt): x_=(i-nt/2)*tw; tc.ell((x_,hd.yc+.004,arc(x_)+.0042),(.00055,.0085,.0020),k=.0014,op=1)
     tf=lambda P:evalp(tc.arrays(),P); v2,f2,n2=fmesh(tf,(-.04,hd.yc-.01,hd.zm-.04),(.04,hd.yc+.02,hd.zm),.0014,relax=1); g.add('teeth',W3(v2),f2,n2,bone='head',C=np.tile(srgb('#f3ead9'),(len(v2),1)))
-    tg=Clay(); tg.ell((0,hd.yc-.0125,hd.zm-.037),(.0215,.0062,.021),k=.01,bone='jaw').cone((0,hd.yc-.004,hd.zm-.055),(0,hd.yc-.0045,hd.zm-.018),.002,.0008,k=.006,op=1); tf=lambda P:evalp(tg.arrays(),P); v2,f2,n2=fmesh(tf,(-.03,hd.yc-.03,hd.zm-.07),(.03,hd.yc+.01,hd.zm),.002,relax=1); g.add('tongue',W3(v2),f2,n2,bone='jaw',C=np.tile(srgb('#d9626b'),(len(v2),1)))
+    tg=Clay(); tg.ell((0,hd.yc-.0125,hd.zm-.037),(.0215,.0062,.021),k=.01,bone='jaw').cone((0,hd.yc-.004,hd.zm-.055),(0,hd.yc-.0045,hd.zm-.018),.002,.0008,k=.006,op=1); tf=lambda P:evalp(tg.arrays(),P); v2,f2,n2=fmesh(tf,(-.03,hd.yc-.03,hd.zm-.07),(.03,hd.yc+.01,hd.zm),.002,relax=1,frac=.35); g.add('tongue',W3(v2),f2,n2,bone='jaw',C=np.tile(srgb('#d9626b'),(len(v2),1)))
     print('head',len(v),len(f)); return hd
 
 # ---------- skeleton -------------------------------------------------------
@@ -318,7 +321,7 @@ def build_hands(c,g,B):
         b.cone(P(.058,.002,z),P(.058+L*.52,.001,z2),r*k,r*.95*k,k=.0042*k,bone=n+'1L'); b.cone(P(.058+L*.52,.001,z2),P(.058+L,-.002,z2*1.03),r*.95*k,r*.84*k,k=.0036*k,bone=n+'2L')
     b.cone(P(.016,-.004,.015),P(.041,-.006,.038),.0135*k,.0100*k,k=.013*k,bone='thb1L'); b.cone(P(.041,-.006,.038),P(.062,-.006,.047),.0100*k,.0086*k,k=.006*k,bone='thb2L')
     A=b.arrays(); fn=lambda p:evalp(A,p); lo=np.min([P(x,y,z) for x in(-.05,.13) for y in(-.03,.03) for z in(-.04,.07)],0)-.004; hi=np.max([P(x,y,z) for x in(-.05,.13) for y in(-.03,.03) for z in(-.04,.07)],0)+.004
-    v,f,n=fmesh(fn,lo,hi,.0026*max(k,.8),relax=3); W=bweights(b,v,f,B,.0022*k,2); ao=occl(fn,v,n,f,.22,(.005,.012,.025))
+    v,f,n=fmesh(fn,lo,hi,.0026*max(k,.8),relax=3,frac=.5); W=bweights(b,v,f,B,.0022*k,2); ao=occl(fn,v,n,f,.22,(.005,.012,.025))
     l=(v-wr)@fr/k; C=np.tile(sk,(len(v),1)); tip=ss(.088,.108,l[:,0]); C+=(srgb(c.get('blush','#e2685a'))-C)*(.28*tip+.16*np.exp(-((l[:,0]-.058)/.010)**2)*(l[:,1]>0))[:,None]
     # nails
     for i,(z,L) in enumerate(((.0185,.040),(.0062,.045),(-.0062,.042),(-.0180,.033))):
@@ -341,7 +344,7 @@ def folds(v,n,c,J,amt=1.,seed=3):
     cu=cu*ss(.012,.04,np.hypot(np.hypot(p[:,0],p[:,2]+.012)-c['neckr'],p[:,1]-c['sh_y']-.035))
     return d*amt*cu
 def garment(c,g,name,cl,B,lo,hi,h,col,J,amt=1.,spot=None,sig=.018,tris=None,smooth=6,post=None,seed=3,extra=None):
-    A=cl.arrays(); fn=(lambda P:evalp(A,P)) if extra is None else (lambda P:extra(P,evalp(A,P))); v,f,n=fmesh(fn,lo,hi,h,relax=3,tris=tris); W=bweights(cl,v,f,B,sig,smooth)
+    A=cl.arrays(); fn=(lambda P:evalp(A,P)) if extra is None else (lambda P:extra(P,evalp(A,P))); v,f,n=fmesh(fn,lo,hi,h,relax=3,tris=tris,frac=.75); W=bweights(cl,v,f,B,sig,smooth)
     if amt: v=v+n*lap(f,len(v),folds(v,n,c,J,amt,seed),1)[:,None]; n=lap(f,len(v),vnormals(v,f),1); n=nrm(n)
     ao=occl(fn,v,n,f,.24,(.015,.04,.08,.14)); C=np.tile(srgb(col),(len(v),1))
     D=primd(A,v); D[:,[p['op']==1 for p in cl.p]]=1e3; w=np.exp(-(D-D.min(1,keepdims=True))/.0022); C=np.zeros((len(v),3))
@@ -354,8 +357,8 @@ def garment(c,g,name,cl,B,lo,hi,h,col,J,amt=1.,spot=None,sig=.018,tris=None,smoo
     g.add(name,v,f,n,W=W,C=C,AO=ao,uv=uv); print(name,len(v),len(f)); return v,f,n
 
 # ---------- strands --------------------------------------------------------
-class Strands:
-    K=20
+class Strands: # K points per strand; may be set per child
+    K=16
     def __init__(s,B): s.P=[];s.N=[];s.w=[];s.t=[];s.b=[];s.B=B
     def add(s,P,N,w,tint,bones):
         """P (K,3) world rest; N (K,3); bones (K,3): a,b,weight of b"""
@@ -376,16 +379,23 @@ def clump(S,guide,out,count,rad,width,rg,group,weights,taper=.8,tint=(.5,.18),wa
         g=np.c_[[np.interp(e,t,G[:,i]) for i in range(3)]].T; wv=wave[0]*np.sin(e*wave[1]+rg.normal(0,.35)+a*.3)[:,None]*X*(t[:,None]**.7)
         P=g+X*(x*k)[:,None]+O*(o*k*flat)[:,None]+wv; N=nrm(O*(.75+.45*o)+X*x*.75)
         S.add(P,N,width*rg.uniform(.7,1.3),(group/8+.001,np.clip(ct+rg.normal(0,.10),0,1),.5+.5*o,rg.random()),weights(P))
+def shell(g,G,weights,col,r=.0135,h=.0075,tris=9000,cut=None,n=26):
+    """A soft solid mass under the strands, so that nothing shows through. G: guides in head-local units; weights as in clump"""
+    P=np.concatenate([resample(p,60) for p in G]); T=cKDTree(P)
+    def fn(q):
+        d,_=T.query(q,k=6,distance_upper_bound=.07); d=np.where(np.isfinite(d),d,.07); d=-np.log(np.exp(-d/.004).sum(1)/6)*.004-r
+        return d if cut is None else np.maximum(d,cut(q))
+    lo=P.min(0)-.03; hi=P.max(0)+.03; v,f,n_=fmesh(fn,lo,hi,h,relax=8,tris=tris,proj=1); n_=lap(f,len(v),vnormals(v,f),6); return v,f,nrm(n_)
 def brows(S,hd,c,H,rg,n=170):
     hs=c['hs']; bx,by,bz=c['brow']; L=c.get('browl',.036); th=c.get('browt',.0042)
     for sd,nm in((1,'browL'),(-1,'browR')):
         bi=bidx(S.B,nm)
         for i in range(n):
-            t=rg.random(); a=(t-.5)*L; y=by+c.get('browa',.006)*(1-(2*t-1.05)**2)+rg.uniform(-1,1)*th*(1-.72*t)*(.5+.5*min(1,t*6)); x=bx+a
+            t=rg.random(); a=(t-.5)*L; y=by+c.get('browa',.006)*(1-(2*t-1.05)**2)-.004*t+rg.uniform(-1,1)*th*(1-.72*t)*(.5+.5*min(1,t*6)); x=bx+a
             def sp(x,y): 
                 z=hd.surfz(x,y); return np.array([x,y,z+.0012])
             l=.0105*(1-.3*t); d=np.array([1,.40*(1-1.55*t)]); d/=np.linalg.norm(d); p0,p1,p2=sp(x,y),sp(x+d[0]*l*.5,y+d[1]*l*.5),sp(x+d[0]*l,y+d[1]*l-.0006)
-            P=resample([p0,p1+[0,0,.0010],p2],S.K); N=np.tile(nrm(np.array([x*3,.12,.6])),(S.K,1)); m=np.array([sd,1,1]); S.add((P*m)*hs+H,N*m,.00125*hs*rg.uniform(.7,1.2),(1/8+.001,rg.uniform(.2,.7),.5,rg.random()),np.tile([bi,bi,0],(S.K,1)))
+            P=resample([p0,p1+[0,0,.0010],p2],S.K); N=np.tile(nrm(np.array([x*3,.12,.6])),(S.K,1)); m=np.array([sd,1,1]); S.add((P*m)*hs+H,N*m,.0019*hs*rg.uniform(.7,1.2),(1/8+.001,rg.uniform(.2,.7),.5,rg.random()),np.tile([bi,bi,0],(S.K,1)))
 def finish(c,g,B,hd,name,strands,extra=None):
-    J=c['_j']; hs=c['hs']; m=dict(eye=dict(c=(J['H']+hd.E*hs).tolist(),r=hd.er*hs,col=c['iris']),axes=c['_axes'],height=float(J['H'][1]+.167*hs),head=J['H'].tolist(),hs=hs,hair=c['hairc'],joints={k:np.asarray(v).tolist() for k,v in J.items()},**(extra or {}))
+    J=c['_j']; hs=c['hs']; m=dict(eye=dict(c=(J['H']+hd.E*hs).tolist(),r=hd.er*hs,col=c['iris']),axes=c['_axes'],height=float(J['H'][1]+.167*hs),head=J['H'].tolist(),hs=hs,hand=c['hand'],mouth=hd.yc,hair=c['hairc'],joints={k:np.asarray(v).tolist() for k,v in J.items()},**(extra or {}))
     json.dump(m,open(f'{OUT}/{name}.json','w')); g.save(f'{OUT}/{name}.glb'); strands.save(f'{OUT}/{name}.hair.bin'); print(name,'glb',len(g.b)//1024,'->',os.path.getsize(f'{OUT}/{name}.glb')//1024,'KB')

@@ -6,7 +6,7 @@ def top(c,J,col,cuff,hem,seam=True):
     yh=hy+hem
     b.ell((0,yh+T*.10,.002),(rb*1.02,T*.30,rb*.86),k=.03,bone='hips'); b.ell((0,hy+T*.38,.004+c.get('tummy',0)),(rb,T*.36,rb*.86),k=.06,bone='spine'); b.ell((0,hy+T*.74,-.004),(rc,T*.33,rc*.76),k=.06,bone='chest')
     b.cone((0,sy-T*.03,-.010),(0,sy+.030,-.012),rc*.62,c['neckr'],k=.05,bone='chest')
-    b.ell((sx*.92,sy-.004,-.012),(ra*1.12,ra*1.05,ra*1.10),k=.045,bone='chest',m=True)
+    b.ell((sx*.92,sy-.004,-.012),(ra*1.05,ra*.98,ra*1.05),k=.045,bone='chest',m=True)
     b.cone(J['sh'],J['el'],ra*1.02,ra*.93,k=.022,bone='armL',m=True); w=J['wr']-J['fd']*.018
     b.cone(J['el'],w,ra*.93,ra*.90,k=.012,bone='foreL',m=True)
     b.ell(w+J['fd']*(.006+ra*.95),(ra*.72,)*3,k=.006,op=1,m=True)
@@ -24,7 +24,7 @@ def trims(c,g,B,J,items,name='trim'):
     """items: list of (Clay, lo, hi, h)"""
     V=[];F=[];N=[];C=[];W=[];O=[];o=0
     for cl,lo,hi,h in items:
-        A=cl.arrays(); fn=lambda P:evalp(A,P); v,f,n=fmesh(fn,lo,hi,h,relax=2); D=primd(A,v); D[:,[p['op']==1 for p in cl.p]]=1e3; w=np.exp(-(D-D.min(1,keepdims=True))/.002); cc=sum(w[:,i:i+1]*srgb(p['col'] or '#ffffff') for i,p in enumerate(cl.p) if not p['op'])/w.sum(1,keepdims=True)
+        A=cl.arrays(); fn=lambda P:evalp(A,P); v,f,n=fmesh(fn,lo,hi,h,relax=2,frac=.42); D=primd(A,v); D[:,[p['op']==1 for p in cl.p]]=1e3; w=np.exp(-(D-D.min(1,keepdims=True))/.002); cc=sum(w[:,i:i+1]*srgb(p['col'] or '#ffffff') for i,p in enumerate(cl.p) if not p['op'])/w.sum(1,keepdims=True)
         V.append(v);F.append(f+o);N.append(n);C.append(cc);W.append(bweights(cl,v,f,B,.006,2));O.append(occl(fn,v,n,f,.2,(.006,.015,.03)));o+=len(v)
     v=np.concatenate(V); g.add(name,v,np.concatenate(F),np.concatenate(N),W=np.concatenate(W),C=np.concatenate(C),AO=np.concatenate(O),uv=np.full((len(v),2),9.)); print(name,len(v))
 def front(A,x,y):
@@ -60,11 +60,11 @@ def slippers(c,J,col,sole,kind='slipper'):
     else:
         b.ell((x+tilt,.030*k,.044*k),(.034*k,.028*k,.046*k),k=.02,bone='footL',m=True,col=col); b.ell((x,.032*k,-.012),(.030*k,.030*k,.034*k),k=.03,bone='footL',m=True,col=col); b.cone((x,.04*k,-.010),(x,a[1]+.035,-.010),.027*k,.028*k,k=.02,bone='footL',m=True,col=col)
     b.ell((x+tilt*.8,.006*k,.022*k),(.037*k,.0072*k,.076*k),k=.003,bone='footL',m=True,col=sole)
-    return b,(-.2,-.01,-.09*k),(.2,.16,.13*k),.0034
+    return b,(-.2,-.01,-.09*k),(.2,.16,.13*k),.0046
 def feet(c,g,B,J):
     """Bare ankle and instep inside a slipper"""
     b=Clay(); a=J['an']; k=c['foot']; b.cone((a[0],a[1]+.05,a[2]),(a[0],.045*k,a[2]+.002),.0215*k,.0235*k,k=.01,bone='shinL',m=True).ell((a[0],.032*k,.020*k),(.024*k,.020*k,.046*k),k=.02,bone='footL',m=True)
-    A=b.arrays(); fn=lambda P:evalp(A,P); v,f,n=fmesh(fn,(-.2,0,-.08),(.2,a[1]+.1,.1),.0045,relax=2); C=np.tile(srgb(c['skin']),(len(v),1)); g.add('feet',v,f,n,W=bweights(b,v,f,B,.012,3),C=C,AO=occl(fn,v,n,f,.2,(.01,.02)),uv=np.full((len(v),2),9.))
+    A=b.arrays(); fn=lambda P:evalp(A,P); v,f,n=fmesh(fn,(-.2,0,-.08),(.2,a[1]+.1,.1),.0045,relax=2,frac=.4); C=np.tile(srgb(c['skin']),(len(v),1)); g.add('feet',v,f,n,W=bweights(b,v,f,B,.012,3),C=C,AO=occl(fn,v,n,f,.2,(.01,.02)),uv=np.full((len(v),2),9.))
 
 def cuffs(c,J,arm=None,leg=None,la=.022,ll=.026):
     """Turned-up bands, separate pieces so their edge stays crisp"""

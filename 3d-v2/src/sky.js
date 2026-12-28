@@ -1,6 +1,8 @@
 // Dusk to deep night, shared by the dome, the water and the fog. night: 0 sunset .. 1 deep night. winter: 0/1.
 import * as T from 'three/webgpu';import {uniform,vec2,vec3,vec4,float,mix,smoothstep,saturate,dot,normalize,pow,exp,sin,cos,abs,max,positionWorld,positionLocal,cameraPosition,texture,Fn,instanceIndex,hash,atan,fract,time,reflect} from 'three/tsl';
-export const S={night:uniform(.35),winter:uniform(0),t:uniform(0),moon:uniform(new T.Vector3(.17,.180,-.96).normalize()),sun:uniform(new T.Vector3(.045,.02,-1).normalize()),sunp:uniform(new T.Vector3(.045,.07,-1).normalize()),aur:uniform(0),rain:uniform(0),gust:uniform(0)};
+export const S={night:uniform(.35),winter:uniform(0),t:uniform(0),moon:uniform(new T.Vector3(.17,.180,-.96).normalize()),sun:uniform(new T.Vector3(.045,.02,-1).normalize()),sunp:uniform(new T.Vector3(.045,.07,-1).normalize()),aur:uniform(0),rain:uniform(0),gust:uniform(0),wind:uniform(0)};
+// slow shadows of the clouds that wander over the meadow: brightness at a place of the ground
+export const shade=(p,k=1)=>{const f=texture(noiseTex(),p.xz.mul(.024).add(vec2(S.wind.mul(-.0085),S.wind.mul(.0028)))).a;return mix(float(1),mix(float(.56),float(1.20),smoothstep(.41,.60,f)),mix(float(k),float(k*.62),smoothstep(.2,.8,S.night)))};
 // one tiling noise texture: rgb = normal-ish gradients, a = height. Cheap enough for tablets.
 let NT;export function noiseTex(){if(NT)return NT;const n=256,h=new Float32Array(n*n);let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   for(const [f,a] of [[4,.5],[8,.3],[16,.16],[32,.08],[64,.04]]){const g=new Float32Array(f*f).map(()=>R()*2-1);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n*f,v=y/n*f,X=u|0,Y=v|0,s=u-X,t=v-Y,q=s*s*(3-2*s),w=t*t*(3-2*t),G=(i,j)=>g[(j%f)*f+i%f];h[y*n+x]+=a*((G(X,Y)*(1-q)+G(X+1,Y)*q)*(1-w)+(G(X,Y+1)*(1-q)+G(X+1,Y+1)*q)*w)}}

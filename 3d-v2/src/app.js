@@ -1,5 +1,5 @@
 // Shared shell: renderer, adaptive resolution, smooth camera, taps, hints. Scenes plug into it.
-import * as T from 'three/webgpu';import {makePost,G} from './post.js';import {uniform,vec3,positionLocal,instanceIndex,hash,float,sin,cos} from 'three/tsl';
+import * as T from 'three/webgpu';import './pack.js';import {makePost,G} from './post.js';import {uniform,vec3,positionLocal,instanceIndex,hash,float,sin,cos} from 'three/tsl';
 export class App{
   constructor(){this.scene=new T.Scene;this.cam=new T.PerspectiveCamera(36,1,.1,700);this.cam.layers.enable(1);this.q=0;this.t=0;this.upd=[];this.taps=[];this.ptr=new T.Vector2;this.view={p:new T.Vector3,l:new T.Vector3,w:2.9};this.cur=null;this.stiff=1.5;this.on={};this.G=G;this.dim={v:0,g:1,k:1.2}}
   async init(el,{manual}={}){const q=new URLSearchParams(location.search);const r=this.r=new T.WebGPURenderer({antialias:false,forceWebGL:q.has('gl')});await r.init();r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;this.manual=manual;this.dpr=manual?1:Math.min(devicePixelRatio||1,1.6);el.append(r.domElement);r.domElement.style.cssText='display:block;width:100%;height:100%;touch-action:none';

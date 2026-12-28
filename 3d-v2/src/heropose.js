@@ -1,6 +1,6 @@
 // Poses shared by the three children, measured in each child's own arm and leg lengths.
 export function poses(ch){const j=ch.meta.joints,V=(a,b)=>a.map((x,i)=>x-b[i]),L=v=>Math.hypot(...v),arm=(L(V(j.el,j.sh))+L(V(j.wr,j.el)))*.99,hip=j.hp[1],P={};
-  const h=(s,x,y,z)=>[s*(j.sh[0]+x*arm),j.sh[1]+y*arm,j.sh[2]+z*arm],foot=(s,x=0,y=0,z=0)=>[s*(j.an[0]+x),j.an[1]+y,j.an[2]+z];P.arm=arm;P.h=h;P.foot=foot;P.hip=hip;const hs=ch.meta.hs,hk=hs*.09,mo=(s,x,y,z)=>[s*x,j.H[1]-.072*hs+y,j.H[2]+.125*hs+z];
+  const h=(s,x,y,z)=>[s*(j.sh[0]+x*arm),j.sh[1]+y*arm,j.sh[2]+z*arm],foot=(s,x=0,y=0,z=0)=>[s*(j.an[0]+x),j.an[1]+y,j.an[2]+z];P.arm=arm;P.h=h;P.foot=foot;P.hip=hip;const hs=ch.meta.hs,hk=ch.meta.hand?ch.meta.hand*.085:hs*.09,mo=(s,x,y,z)=>[s*x,j.H[1]+(ch.meta.mouth??-.072)*hs+y,j.H[2]+.125*hs+z];
   const cl=(s,x)=>[s*x*(.4+.6*arm/.33),j.sh[1]-.10*arm,j.sh[2]+.60*arm];
   const calm={smile:[.25],open:[0],laugh:[0],ooh:[0],squint:[.05],lid:[.02],winkL:[0],winkR:[0],browL:[0,0,-.04],browR:[0,0,.04],browLY:[0],browRY:[0]};
   const happy={smile:[1],open:[.0],laugh:[0],ooh:[0],squint:[.55],lid:[0],browL:[0,0,-.10],browR:[0,0,.10],browLY:[.004],browRY:[.004]};

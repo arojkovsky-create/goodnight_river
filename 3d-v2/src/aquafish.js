@@ -47,7 +47,7 @@ export const swimBase={pos:[0,0,0],rot:[0,0,0],sw:.35,f:.85,bend:0,arch:0,head:[
 export const swimSoft={pos:[1.7,1],rot:[2.4,.85],sw:[3,1],f:[2,1],bend:[4,.8],arch:[4,.8],head:[5,.75],jaw:[12,.8],fin:[6,.7],flap:[4,1],ff:[3,1],lid:[10,1],look:[12,1],puff:[7,.8],wink:[16,1]};
 const LAG={head:-.55,mid:0,t1:.75,t2:1.5,tail:2.3},AMP={head:-.10,mid:.07,t1:.20,t2:.30,tail:.42};
 export class FishRig extends Rig{
-  constructor(ch,base={}){super(ch,{...swimBase,...base},swimSoft);this.follow=.0;this.tw=[];this.sq=0;this.sqv=0}
+  constructor(ch,base={}){super(ch,Object.fromEntries(Object.entries({...swimBase,...base}).map(([k,v])=>[k,Array.isArray(v)?v:[v]])),swimSoft);this.follow=.0;this.tw=[];this.sq=0;this.sqv=0}
   // extra whole turns on top of the pose: axis 0 pitch, 1 yaw, 2 roll
   twirl(axis,turns,dur=.9){this.tw.push({axis,turns,dur,t:0})}
   boing(k=.3){this.sqv+=k*14}

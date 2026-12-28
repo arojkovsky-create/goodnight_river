@@ -1,6 +1,6 @@
 // Paths between the homes. The child walks them calmly; the bridge is the only way across.
 import * as T from 'three/webgpu';
-const N={bear:[-6.5,2.0],dog:[-3.7,2.75],a:[-5.25,2.55],b:[-4.5,-.6],stork:[-4.75,-5.9],c:[-4.6,-9],beaver:[-2.7,-11.0],b0:[-2.75,-1.42],b1:[3.4,-1.56],r:[4.75,-1.0],cat:[5.35,.75],s:[4.85,3.0],hedgehog:[4.35,6.5],p:[5.05,-4.2],pig:[5.35,-5.55],q:[4.75,-8.8],cow:[4.2,-10.5],frog:[-5.55,4.9],duck:[2.6,3.55],fish:[.55,-1.5],carp:[2.35,7.4]};
+export const N={bear:[-6.5,2.0],dog:[-4.62,3.02],a:[-5.25,2.55],b:[-4.5,-.6],stork:[-4.75,-5.9],c:[-4.6,-9],beaver:[-2.7,-11.0],b0:[-2.75,-1.42],b1:[3.4,-1.56],r:[4.75,-1.0],cat:[5.35,.75],s:[4.85,3.0],hedgehog:[4.35,6.5],p:[5.05,-4.2],pig:[5.35,-5.55],q:[4.75,-8.8],cow:[4.2,-10.5],frog:[-5.55,4.9],duck:[2.6,3.55],fish:[.55,-1.5],carp:[2.35,7.4]};
 const E='bear-a dog-a a-b b-stork stork-c c-beaver b-b0 b0-fish fish-b1 b1-r r-cat cat-s s-hedgehog r-p p-pig p-q q-cow a-frog s-duck hedgehog-carp'.split(' ').map(e=>e.split('-'));
 const FACE={bear:[-7.6,.2],dog:[-4.3,1.6],stork:[-5.2,-7.2],beaver:[-1.4,-12.2],cat:[6.6,.2],hedgehog:[5.8,6.8],pig:[6.1,-6.6],cow:[4.7,-12],frog:[-3.8,6.2],duck:[1.3,3.3],fish:[-.4,2],carp:[-.2,7.4]};
 export class Walker{

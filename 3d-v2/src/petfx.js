@@ -7,12 +7,14 @@ const GLYPH={'Г':[.6,[[0,0],[0,1],[.6,1]]],'А':[.8,[[0,0],[.4,1],[.8,0]],[[.17
   'П':[.62,[[0,0],[0,1],[.62,1],[.62,0]]],'Ч':[.6,[[0,1],[.02,.62],[.2,.45],[.6,.48],1],[[.6,1],[.6,0]]],'Х':[.66,[[0,0],[.66,1]],[[0,1],[.66,0]]],'И':[.68,[[0,1],[0,0],[.68,1],[.68,0]]],'!':[.12,[[.06,1],[.06,.36]],[[.06,.02],[.06,.03]]]};
 const glyph=c=>{const [w,...S]=GLYPH[c],L=S.flatMap(s=>s.at(-1)===1?cap(s.slice(0,-1),.12,true):cap(s,.12)),g=mergeGeometries(L);g.translate(-w/2,-.5,0);g.userData.w=w;return g};
 const PAW=[];for(let i=0;i<26;i++){const a=i/26*6.283;PAW.push([Math.cos(a)*.50,Math.sin(a)*.40-.32])}for(const [x,y] of[[-.78,.18],[-.30,.62],[.30,.62],[.78,.18]])for(let i=0;i<10;i++){const a=i/10*6.283;PAW.push([x+Math.cos(a)*.19,y+Math.sin(a)*.24])}
-export function petFx(app,{lights,snd,words=[]}={}){const fx=makeFx(app,{snd}),W=[],glyphs={},up=fx.update;
+export function petFx(app,{lights,snd,words=[],def}={}){const fx=makeFx(app,{snd,def}),W=[],glyphs={},up=fx.update;
   // letters are made ahead of time, so the first word does not stutter
   for(const text of words)W.push({text,on:false,L:[...text].map((c,i)=>{const col=new T.Color([0xffc53d,0xff6f7d,0x57c7ff,0x86de7a][i%4]),m=new T.MeshPhysicalNodeMaterial({roughness:.32,clearcoat:.8,clearcoatRoughness:.2,color:col});m.emissiveNode=vec3(col.r,col.g,col.b).mul(.35);if(lights)m.lightsNode=lights;const o=new T.Mesh(glyphs[c]||=glyph(c),m);o.castShadow=true;o.scale.setScalar(1e-4);o.frustumCulled=false;app.scene.add(o);return o})});
   // compile every kind of particle while the scene is still loading
-  for(const k of['paper','ribbon','spark','heart','star','note','puff','bubble','drop'])fx.add(k,{p:V(0,-50,0),s:.001,life:.3});
+  for(const k of['paper','ribbon','spark','heart','star','note','puff','bubble','drop',...Object.keys(def||{})])fx.add(k,{p:V(0,-50,0),s:.001,life:.3});
   return Object.assign(fx,{
+    // everything that is still in the air is gone (call with the sound off)
+    clear(){for(let i=0;i<100;i++)fx.update(.1)},
     // the word hops out of a mouth letter by letter and floats up
     say(text,from,{size=.30,rise=.75,hold=1.5,side=0}={}){const w=W.find(w=>w.text==text);if(!w)return;const f=V().subVectors(app.cam.position,from).setY(0).normalize(),right=V(f.z,0,-f.x);let x=0;const off=w.L.map(o=>{const d=o.geometry.userData.w,q=x+d/2;x+=d+.36;return q});Object.assign(w,{on:true,t:0,from:from.clone(),size,hold,right,yaw:Math.atan2(f.x,f.z),mid:from.clone().addScaledVector(f,.35).addScaledVector(right,side).add(V(0,rise,0)),off:off.map(q=>(q-(x-.36)/2)*size)})},
     petals(p,{n=26,spread=1,up=1.3,floor=0,col=['#f28aa8','#f7a9bf','#e86d92']}={}){for(let i=0;i<n;i++)fx.add('heart',{p:p.clone().add(V(R(-.4,.4),R(-.3,.3),R(-.1,.3))),v:V(R(-1,1)*spread,R(.2,1)*up,R(.2,1)*spread),c:pick(col),s:R(.032,.055),g:1.3,d:1.7,fl:1.1,w:R(2,6),life:R(4,6),floor:floor+.015})},
