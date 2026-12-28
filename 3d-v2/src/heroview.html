@@ -1,0 +1,16 @@
+<body style="margin:0;background:#777"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three/webgpu';import {rim} from './character.js';import {make,LIT} from './hero.js';
+const W=innerWidth,H=innerHeight,r=new T.WebGPURenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);await r.init();
+const s=new T.Scene;s.background=new T.Color(0x3a4468);s.add(new T.HemisphereLight(0xb8c4ff,0x7a5a50,1.5));const k=new T.DirectionalLight(0xffdcb4,2.6);k.position.set(1.6,2.9,3);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-1.3,right:1.3,top:1.8,bottom:-.6});k.shadow.bias=-.0004;k.shadow.normalBias=.008;s.add(k);
+LIT.dir.value.copy(k.position).normalize();rim.coolAmt.value=.5;rim.warmAmt.value=.25;const f=new T.Mesh(new T.CircleGeometry(3,40).rotateX(-Math.PI/2),new T.MeshStandardNodeMaterial({color:0x4a5a50}));f.receiveShadow=true;s.add(f);
+const c=new T.PerspectiveCamera(24,W/H,.05,50),q=new URLSearchParams(location.search),C={};const L=(q.get('c')||'uly').split(',');for(const n of L){const g=await make('/out/',n),h=g.ch;h.root.position.x=(L.indexOf(n)-(L.length-1)/2)*.62;s.add(h.root);C[n]={h,P:g.P,g}}window.C=C;
+// view(name, 'pose+pose', yaw, [cx,cy,dist], extra)
+window.view=(n,ps,yaw,cam,ex={})=>{const {h,P,g}=C[n||L[0]];const D=n?{[n]:C[n]}:C;for(const m in C)C[m].h.root.visible=!!D[m];for(const m in D){const o=D[m];o.g.set(o.P.stand);for(const p of ps.split('+'))if(p)o.g.set(p.startsWith('walk')?o.P.walk(+p.slice(4)):o.P[p]);o.g.set(ex);o.g.snap();o.g.noise=0;o.g.blinkT=99;o.g.sacT=99;o.g.sac=[0,0];o.g.lx=o.g.ly=null;o.g.torch.show(ps.includes('torch'));o.g.torch.g=ps.includes('torch')?1:0;for(let i=0;i<70;i++)o.g.apply(.03);o.h.root.rotation.y=yaw}
+ const y=cam[1]??h.meta.head[1];c.position.set(cam[0]||0,y+(cam[3]||0),cam[2]);c.lookAt(cam[0]||0,y,0);c.updateProjectionMatrix();r.render(s,c);r.render(s,c);return r.domElement.toDataURL('image/jpeg',.95)};window.see=(cam)=>{c.position.set(0,cam[1],cam[2]);c.lookAt(0,cam[1],0);c.updateProjectionMatrix();r.render(s,c);r.render(s,c);return r.domElement.toDataURL('image/jpeg',.95)};window.ready=1;
+</script>
+<script type="module">
+// strip(name,n): a walk seen from the side, the ground moves by the walked distance; prints foot slide
+window.strip=(n,sp=.7)=>{const {h,g}=C[n];for(const m in C)C[m].h.root.visible=m==n;g.set(g.P.stand,true);g.snap();g.q=[];g.torch.show(true);g.act.torch(true);h.root.rotation.y=Math.PI/2;g.walk(sp);let x=0,last=null,sl=0,c=0;for(let i=0;i<120;i++){g.update(1/60);x+=sp/60;h.root.updateMatrixWorld(true);const p=h.B.footL.getWorldPosition(h.root.position.clone());if(i>70&&p.y<h.meta.joints.an[1]+.004&&last!=null){sl+=Math.abs(p.x+x-last);c++}last=p.x+x}console.log(n,'slide per frame mm',(sl/c*1000).toFixed(2),'of',(sp/60*1000).toFixed(1))}
+window.step=(n,t)=>{const {g}=C[n];for(let i=0;i<t*60;i++)g.update(1/60);return ''};
+</script>

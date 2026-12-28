@@ -1,0 +1,4 @@
+import * as T from 'three/webgpu';import {pass,uniform,vec3,vec4,mix,smoothstep,length,screenUV,dot,pow,renderOutput,float,mrt,output,emissive,mx_noise_float,time} from 'three/tsl';import {bloom} from 'three/addons/tsl/display/BloomNode.js';
+export const G={sat:uniform(1.0),vig:uniform(.42),expo:uniform(1.15),bloom:uniform(.42),dim:uniform(1)};
+export function makePost(r,s,c,o={}){const P=new (T.RenderPipeline||T.PostProcessing)(r);r.toneMapping=T.ACESFilmicToneMapping;const p=pass(s,c,{samples:o.samples??4});const col=p.getTextureNode('output');const safe=vec4(col.rgb.max(0).min(5),1);const b=bloom(safe,.30,.6,.80);
+  let x=safe.rgb.add(b.rgb).mul(G.expo);const d=length(screenUV.sub(.5).mul(vec3(1.05,.95,0).xy));x=x.mul(mix(float(1),smoothstep(.86,.25,d),G.vig)).mul(G.dim);const l=dot(x,vec3(.3,.55,.15));x=mix(vec3(l),x,G.sat);P.outputColorTransform=false;P.outputNode=renderOutput(vec4(x,1));return {render:()=>P.render(),setScene:q=>{p.scene=q},P,b}}

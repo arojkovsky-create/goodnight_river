@@ -1,0 +1,9 @@
+// node site.mjs <folder> : puts the build from dist/ into a web site folder: page with Home Screen tags, offline worker with a hash for every file
+import fs from 'fs';import path from 'path';import {createHash} from 'crypto';process.chdir(import.meta.dirname);const S=process.argv[2];if(!S)throw 'folder?';
+for(const f of['data','game.js','index.html'])fs.rmSync(path.join(S,f),{recursive:true,force:true});fs.cpSync('dist',S,{recursive:true});
+const head=`<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Спокойной ночи, река"><meta name="theme-color" content="#0b0a1c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">`;
+const reg=`<script>if('serviceWorker' in navigator&&window.top===window)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(r=>{const t=setInterval(()=>{if(window.ready){clearInterval(t);setTimeout(()=>r.active.postMessage('fill3d'),15000)}},1000)}).catch(()=>{})</script>`;
+const I=path.join(S,'index.html');let h=fs.readFileSync(I,'utf8');h=h.replace('<style>',head+'<style>').replace('</body>',reg+'</body>');fs.writeFileSync(I,h);
+const F={},walk=d=>{for(const f of fs.readdirSync(path.join(S,d)).sort()){const p=d?d+'/'+f:f;if(fs.statSync(path.join(S,p)).isDirectory())walk(p);else F[p]=createHash('sha256').update(fs.readFileSync(path.join(S,p))).digest('hex').slice(0,8)}};walk('data');
+for(const f of['game.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'])F[f]=createHash('sha256').update(fs.readFileSync(path.join(S,f))).digest('hex').slice(0,8);
+fs.writeFileSync(path.join(S,'sw.js'),fs.readFileSync('sw.src.js','utf8').replace('/*FILES*/{}',JSON.stringify(F)));console.log(Object.keys(F).length,'files in the worker');

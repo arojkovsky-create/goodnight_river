@@ -1,0 +1,10 @@
+<body style="margin:0;background:#777"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three/webgpu';
+const W=innerWidth,H=innerHeight,r=new T.WebGPURenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);await r.init();
+const s=new T.Scene;s.background=new T.Color(0x8a8a8c);s.add(new T.HemisphereLight(0xdfe6ff,0x8a7a70,1.7));
+const k=new T.DirectionalLight(0xfff0dc,2.6);k.position.set(2.5,4,4);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-2,right:2,top:3,bottom:-1});k.shadow.bias=-.0006;k.shadow.normalBias=.02;s.add(k);
+const c=new T.PerspectiveCamera(28,W/H,.1,50),name=new URLSearchParams(location.search).get('c')||'cow';
+const M=await import(`./${name}.js`),b=await M.load('/out/');s.add(b.root);const g=M.rig(b);window.b=b;window.P=M;window.g=g;
+window.ps=(p,v,f={})=>{g.set({...M.stand,...p,...f});g.snap();g.t=0;g.blinkT=9;g.sac=[0,0];g.sacT=9;g.lx=g.ly=null;g.noise=0;g.apply(0);M.tick&&M.tick(b,g,0);c.fov=v[6]||28;c.position.set(v[0],v[1],v[2]);c.lookAt(v[3],v[4],v[5]);c.updateProjectionMatrix();r.render(s,c);return r.domElement.toDataURL('image/jpeg',.95)};window.ready=1;
+</script>

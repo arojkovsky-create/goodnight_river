@@ -1,0 +1,7 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><div id="v" style="position:fixed;inset:0"></div><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import {App} from './app.js';import {Game} from './game.js';import {S} from './sky.js';import {openNewYear} from './newyear.js';import {make,forMap} from './hero.js';
+const q=new URLSearchParams(location.search),app=new App;await app.init(document.getElementById('v'),{manual:!q.get('live')});if(!q.get('live'))app.auto=false;app.dim.v=1;const game=await new Game(app,'/out/').init({grass:+(q.get('grass')||60000)});
+const ny=await openNewYear(game);const g=await make('/out/',q.get('hero')||'eva',{hair:.4});g.act.torch(true);game.setHero(forMap(g));game.start({hero:q.get('hero')||'eva'});
+Object.assign(window,{app,game,ny,S,adv(s,dt=.05){for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)},grab(){app.render();return app.r.domElement.toDataURL('image/jpeg',.93)},night(n){game.nightG=S.night.value=n}});window.ready=1;
+</script></body>

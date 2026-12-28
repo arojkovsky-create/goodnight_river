@@ -1,0 +1,12 @@
+// node shot.mjs page.html out.jpg WxH cols 'js expr'... -> contact sheet of rendered frames
+import {chromium} from 'playwright-core';import http from 'http';import fs from 'fs';import {execFileSync} from 'child_process';
+const [page,out,wh,cols,...ex]=process.argv.slice(2);const [w,h]=wh.split('x').map(Number);const port=8200+Math.floor(Math.random()*20000);
+const mt={js:'text/javascript',mjs:'text/javascript',html:'text/html',json:'application/json',glb:'model/gltf-binary',jpg:'image/jpeg',png:'image/png',webp:'image/webp',ktx2:'image/ktx2'};
+const srv=http.createServer((q,s)=>{try{const p='/home/claude/w'+decodeURI(q.url.split('?')[0]);s.setHeader('content-type',mt[p.split('.').pop()]||'application/octet-stream');s.end(fs.readFileSync(p))}catch(e){s.statusCode=404;s.end()}}).listen(port);
+const gl=process.env.GL,fa=process.env.FL?process.env.FL.split(' '):null,b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:fa?fa:gl?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:'--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader --enable-unsafe-swiftshader'.split(' ')});
+const p=await b.newPage({viewport:{width:w,height:h}});p.on('console',m=>{if(!/404|GL Driver/.test(m.text()))console.log('>',m.text().slice(0,900))});let bad;p.on('pageerror',e=>{bad=1;console.log('ERR',e.message,(e.stack||'').split('\n')[1])});
+const t=Date.now();await p.goto(`http://localhost:${port}/${page}`);for(;;){if(bad||Date.now()-t>+(process.env.TO||70000)){console.log('NOT READY');process.exit(1)}if(await p.evaluate('!!window.ready'))break;await new Promise(q=>setTimeout(q,150))}console.log('load',Date.now()-t);
+const fl=[];let i=0;for(const e of ex){const t1=Date.now();const u=await p.evaluate(`(async()=>{let z=await (${e});return z||(window.grab&&await window.grab())})()`).catch(x=>console.log('EV',x.message));const f=`/tmp/f${port}_${i++}.${u?'jpg':'png'}`;if(u&&u.startsWith)fs.writeFileSync(f,Buffer.from(u.split(',')[1],'base64'));else await p.screenshot({path:f});fl.push(f);console.log(i,Date.now()-t1,'ms')}
+await b.close();srv.close();
+const n=fl.length,c=Math.min(+cols,n);if(n==1)execFileSync('ffmpeg',['-v','error','-y','-i',fl[0],'-q:v','2',out]);else{const lay=fl.map((_,k)=>`${(k%c)*w}_${Math.floor(k/c)*h}`).join('|');execFileSync('ffmpeg',['-v','error','-y',...fl.flatMap(f=>['-i',f]),'-filter_complex',`xstack=inputs=${n}:layout=${lay}:fill=black`,'-q:v','2',out])}
+fl.forEach(f=>fs.unlinkSync(f));

@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden"><div id="v" style="position:fixed;inset:0"></div><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import {App} from './app.js';const q=new URLSearchParams(location.search),n=q.get('s')||'stork',man=q.has('manual');const app=new App;await app.init(document.getElementById('v'),{manual:man});const log=[];window.log=log;
+const sc=await(await import(`./${n}scene.js`))[n+'Scene'](app,window.BASE||'/out/',x=>log.push(x));window.app=app;window.sc=sc;app.dim.v=1;
+if(man){app.auto=false;let seed=3;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};window.adv=(s,dt=1/30)=>{for(let i=0,m=Math.round(s/dt);i<m;i++)app.frame(dt)};window.grab=()=>{app.render();return app.r.domElement.toDataURL('image/jpeg',.93)}}else app.run();window.ready=1;
+</script></body></html>

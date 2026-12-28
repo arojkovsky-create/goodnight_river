@@ -1,0 +1,16 @@
+// Paths between the homes. The child walks them calmly; the bridge is the only way across.
+import * as T from 'three/webgpu';
+const N={bear:[-6.5,2.0],dog:[-3.7,2.75],a:[-5.25,2.55],b:[-4.5,-.6],stork:[-4.75,-5.9],c:[-4.6,-9],beaver:[-2.7,-11.0],b0:[-2.75,-1.42],b1:[3.4,-1.56],r:[4.75,-1.0],cat:[5.35,.75],s:[4.85,3.0],hedgehog:[4.35,6.5],p:[5.05,-4.2],pig:[5.35,-5.55],q:[4.75,-8.8],cow:[4.2,-10.5],frog:[-5.55,4.9],duck:[2.6,3.55],fish:[.55,-1.5],carp:[2.35,7.4]};
+const E='bear-a dog-a a-b b-stork stork-c c-beaver b-b0 b0-fish fish-b1 b1-r r-cat cat-s s-hedgehog r-p p-pig p-q q-cow a-frog s-duck hedgehog-carp'.split(' ').map(e=>e.split('-'));
+const FACE={bear:[-7.6,.2],dog:[-4.3,1.6],stork:[-5.2,-7.2],beaver:[-1.4,-12.2],cat:[6.6,.2],hedgehog:[5.8,6.8],pig:[6.1,-6.6],cow:[4.7,-12],frog:[-3.8,6.2],duck:[1.3,3.3],fish:[-.4,2],carp:[-.2,7.4]};
+export class Walker{
+  constructor(ground){const P=ground.geometry.attributes.position,H=this.H=new Map,k=(x,z)=>Math.round(x*3)+','+Math.round(z*3);for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);if(Math.abs(x)>9||z<-15||z>12)continue;const q=k(x,z),v=H.get(q)||[0,0];v[0]+=P.getY(i);v[1]++;H.set(q,v)}
+    this.pos=new T.Vector3;this.dir=0;this.at='s';this.v=0;this.speed=1.55;this.place('s')}
+  ground(x,z){const u=(x+2.35)/5.4;if(u>-.04&&u<1.04&&Math.abs(z+1.5)<.6){const t=Math.min(1,Math.max(0,u));return .46+.62*Math.sin(Math.PI*t)}const X=x*3,Z=z*3,a=Math.floor(X),b=Math.floor(Z),g=(i,j)=>{const v=this.H.get(i+','+j);return v?v[0]/v[1]:0},f=X-a,h=Z-b;return (g(a,b)*(1-f)+g(a+1,b)*f)*(1-h)+(g(a,b+1)*(1-f)+g(a+1,b+1)*f)*h}
+  place(n){const p=N[n];this.at=n;this.pos.set(p[0],this.ground(...p),p[1]);this.path=null;this.v=0}
+  route(to){const prev={[this.at]:null},q=[this.at];while(q.length){const n=q.shift();if(n==to)break;for(const [a,b] of E){const o=a==n?b:b==n?a:null;if(o&&!(o in prev)){prev[o]=n;q.push(o)}}}const r=[];for(let n=to;n!=null;n=prev[n])r.unshift(n);return r}
+  // resolves on arrival; long ways are walked a little faster, never a run
+  go(to,max=6){const r=this.route(to);this.at=to;if(r.length<2){this.turn=FACE[to];return Promise.resolve()}const pts=[this.pos.clone().setY(0),...r.slice(1).map(n=>new T.Vector3(N[n][0],0,N[n][1]))];this.c=new T.CatmullRomCurve3(pts,false,'centripetal');this.L=this.c.getLength();this.s=0;this.top=Math.min(2.7,Math.max(this.speed,this.L/max));this.path=to;this.turn=null;return new Promise(ok=>{this.ok=ok})}
+  eta(){return this.path?(this.L-this.s)/this.top:0}
+  update(dt){let want=null;const old=this.pos.clone();if(this.path){const left=this.L-this.s,g=Math.min(this.top,Math.max(.35,left*1.8));this.v+=(g-this.v)*(1-Math.exp(-dt*4));this.s=Math.min(this.L,this.s+this.v*dt);const u=this.s/this.L,p=this.c.getPointAt(u),d=this.c.getTangentAt(Math.min(1,u+.01));this.pos.set(p.x,0,p.z);want=Math.atan2(d.x,d.z);if(left<.03){const n=this.path;this.path=null;this.turn=FACE[n];const k=this.ok;this.ok=null;k&&k()}}else{this.v*=Math.exp(-dt*7);if(this.turn)want=Math.atan2(this.turn[0]-this.pos.x,this.turn[1]-this.pos.z)}
+    const y=this.ground(this.pos.x,this.pos.z);this.pos.y=old.y+(y-old.y)*(1-Math.exp(-dt*12));if(want!=null)this.dir+=Math.atan2(Math.sin(want-this.dir),Math.cos(want-this.dir))*(1-Math.exp(-dt*5));return Math.hypot(this.pos.x-old.x,this.pos.z-old.z)}}
