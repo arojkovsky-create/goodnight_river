@@ -5,7 +5,7 @@ const Y=V(0,1,0),X=V(1,0,0),Z=V(0,0,1),cl=x=>Math.max(0,Math.min(1,x));
 export class Stunt{constructor(root,mid=.45){this.r=root;this.mid=mid;this.K=root.scale.x;const p=root.parent;this.w=new T.Group;p.add(this.w);this.w.add(root);this.L=[];this.zero()}
   zero(){Object.assign(this,{y:0,z:0,x:0,pitch:0,roll:0,spin:0,sq:0,pv:null})}
   run(dur,f,end){this.L.push({t:0,dur,f,end})}
-  update(dt){this.zero();for(const l of this.L.slice()){l.t+=dt;l.f(Math.min(1,l.t/l.dur),this,l.t,dt);if(l.t>=l.dur){this.L.splice(this.L.indexOf(l),1);l.end?.()}}
+  update(dt){this.zero();this.pre?.(this);for(const l of this.L.slice()){l.t+=dt;l.f(Math.min(1,l.t/l.dur),this,l.t,dt);if(l.t>=l.dur){this.L.splice(this.L.indexOf(l),1);l.end?.()}}
     const r=this.r,s=this.K,yaw=r.rotation.y,q=this.w.quaternion,c=r.position.clone().add(V(0,(this.pv??this.mid)*s,0)),A=(a,v)=>new T.Quaternion().setFromAxisAngle(a,v);q.copy(A(Y,yaw)).multiply(A(X,this.pitch)).multiply(A(Z,this.roll)).multiply(A(Y,this.spin-yaw));
     this.w.position.copy(c).sub(c.clone().applyQuaternion(q)).add(V(this.x*Math.cos(yaw)+this.z*Math.sin(yaw),this.y,this.z*Math.cos(yaw)-this.x*Math.sin(yaw)));const k=this.sq;r.scale.set(s*(1+k*.5),s*(1-k),s*(1+k*.5));this.w.updateMatrixWorld(true)}}
 // one eye that winks, eyes that meet at the nose, eyes that go round
@@ -18,6 +18,9 @@ export function bug(lights){const g=new T.Group,L=c=>{const m=new T.MeshPhysical
 export class Fun{
   // c character, g rig, P poses, W walk, nose/mouth: points on the head bone, scene helpers in o
   constructor(o){Object.assign(this,o);const {c}=o;this.st=new Stunt(c.root);this.f=faceFun(c);this.B=bug(o.lights);o.scene.add(this.B);this.bugOn=null}
+  reset(){this.st.L.length=0;this.st.zero();this.bugOn=null;this.fly=null;this.fa=0;this.B.scale.setScalar(1e-4);const f=this.f;for(const k of['L','R','cross','swirl','gL','gR','gc','gs'])f[k]=0}
+  // a firefly dances over a point; k tells how big it is
+  lure(p,on){let k=0;const a=p.clone();this.bugOn=(t,dt)=>{k+=((on()?1:0)-k)*(1-Math.exp(-dt*5));const B=this.B;B.flap(t);B.position.set(a.x+Math.sin(t*2.3)*.12,a.y+.22+Math.sin(t*3.7)*.06+(1-k)*(on()?0:1.6),a.z+Math.cos(t*2.0)*.10);B.rotation.set(0,Math.sin(t*1.3)*1.5,0);B.scale.setScalar(2.3*Math.max(1e-4,k));if(!on()&&k<.01){this.bugOn=null;B.scale.setScalar(1e-4)}}}
   pt(v){return this.c.B.head.localToWorld(v.clone())}
   nosePt(){return this.pt(this.nose)}
   head(dy=0){return this.pt(V(0,.30+dy,0))}
@@ -48,4 +51,4 @@ export function guestFun(a,{fx,snd,id,A,floor=.015}){const root=a.g.ch.root,st=n
 // where the nose is, measured on the head bone before the rig moves anything
 export function noseOf(c){c.root.updateMatrixWorld(true);const g=c.parts.nose.geometry;g.computeBoundingBox();const b=g.boundingBox,p=V((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z);return c.B.head.worldToLocal(p)}
 // a sleepy bubble under the nose that grows with every breath
-export function snoreBubble(fun,make,r=.10){const m=make(r);m.visible=false;fun.c.B.head.add(m);m.position.copy(fun.nose).add(V(.035,-.02,.02));let k=0,on=false,rest=0;return{start(){on=true;m.visible=true},pop(fx){if(k<.1)return false;fx.bubbles(m.getWorldPosition(V(0,0,0)),{n:5,s:.03,wide:.06,dur:1.6});k=0;rest=3;return true},update(t){if(!on)return;m.update(t);rest=Math.max(0,rest-.016);const b=.5-.5*Math.sin(t*Math.PI*2*fun.g.breath.rate);k+=((rest?0:.25+.75*b)-k)*.05;m.scale.setScalar(Math.max(.001,k))}}}
+export function snoreBubble(fun,make,r=.10){const m=make(r);m.visible=false;fun.c.B.head.add(m);m.position.copy(fun.nose).add(V(.035,-.02,.02));let k=0,on=false,rest=0;return{start(){on=true;m.visible=true},stop(){on=false;k=0;rest=0;m.visible=false;m.scale.setScalar(.001)},pop(fx){if(k<.1)return false;fx.bubbles(m.getWorldPosition(V(0,0,0)),{n:5,s:.03,wide:.06,dur:1.6});k=0;rest=3;return true},update(t){if(!on)return;m.update(t);rest=Math.max(0,rest-.016);const b=.5-.5*Math.sin(t*Math.PI*2*fun.g.breath.rate);k+=((rest?0:.25+.75*b)-k)*.05;m.scale.setScalar(Math.max(.001,k))}}}

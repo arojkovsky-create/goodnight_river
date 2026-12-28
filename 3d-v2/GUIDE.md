@@ -33,12 +33,17 @@
 - `app.js` camera far is now 700 so the sky dome shows. Take the new copy.
 - Outdoor example: `src/valleyview.html` + `src/valley.js`. Outdoor light bake: `kit/bake2.py`.
 
-## Guests: Matyusha's version (animals in the wrong homes)
-Any animal must be able to appear in any home. `src/guest.js` does the acting; two small things are needed from each animal and each home. Working example: `bear.js` + `denscene.js`. Try it: `src/guestview.html?scene=denscene&fn=denScene&guest=frog`.
-1. `src/<animal>.js` exports `make(base)` -> Rig and `act`:
-   `{height, rest, greet:[[t,pose]..], laugh:[..], sleepy:[..], night:[..], helmet, seat?, seatZ?, swims?, pod?}`. Only poses, no scene code; the animal stands or sits at the origin on a flat floor, facing +Z. `height` = metres at scale 1. `helmet` = radius of the air bubble round the head under water (`helmetAt` optional, head space). `seat` = seat height if the poses need something to sit on (a stump appears). Swimmers: `swims:true, pod:<radius of the water bubble>`. `sleepy` ends lying or drowsy, `night` ends asleep.
-2. `src/<home>scene.js`: `xScene(app, base, snd, o={})`. If `o.guest` is set, build the home without its own animal and return `guestActor(app,{base,guest:o.guest,snd,at:[x,y,z],yaw,size,lights,wet,cams:{wide,face,sleep},lamp:{at,r,off(){..}},update(t,dt){..}})`. `size` = height in metres a guest should have there; `wet:true` for under water homes.
-Matyusha's map: den=carp, kennel=frog, stork nest=cow, beaver lodge=cat, cowshed=hedgehog, pigpen=stork, cat house=bear, hedgehog tree=duck, duck nest=dog, frog pond=fish, fish home=pig, carp jug=beaver.
+## Matyusha's version
+Since 2026-12-28 (Anton): every animal lives in its OWN home, only the voices are swapped (audio.js). Guests, `guest.js` and `pranks.js` are no longer used by the game.
+
+## Homes are built once (preload, since 2026-12-28)
+- `Game.prepare()` builds the 12 homes, the menu, the children and the tents behind the loading screen. Entering a home swaps the stage (own scene, taps, upd, camera) and calls `room.reset()`.
+- A scene must return `reset()`: everything back to the start of an evening, at once, without building anything. No `setTimeout`, no own clocks: use `fx.after` or time in `upd`. No new meshes or materials after the build.
+- Season is a switch: `winterize()` returns `set(true/false)`, New Year dress has `show(true/false)`. `room.play.tree(v)` tells the animal that the fir stands in its way.
+- Memory: `pack.js` (small number types, shared shadow maps and textures, `slim()` drops the copies in RAM), `tuft.js` (grass and hay as instanced blades). `files.js` downloads everything first; `build.mjs` writes `data/files.json` and packs the glb files (`kit/glbz.mjs`).
+- Free life of the animals: `life.js` (what to do next, touches cut in), `fun.js` (walking, jumps, `score()` = a small script of steps, `Prop` = a thing that can be held and thrown and always comes home). The bear is a short example: `denplay.js`.
+- Light and air over the river: `atmos.js` (rays, leaves, wind curls, lights on the water, moths, constellations, driven snow), cloud shadows `shade()` in `sky.js`, wind waves and snow glitter in `valley.js`.
+- Tests: `evening.sh hero query out cartoon|taps` plays a whole evening on dist; `act.sh` in the bear's case shows one game as a strip of frames.
 
 ## Rules so scenes can be swapped in one app
 - Add things only to `app.scene`, `app.upd`, `app.taps`. Call `app.on.asleep?.(id)` once the animal sleeps. No global listeners, no intervals.
@@ -50,5 +55,8 @@ Matyusha's map: den=carp, kennel=frog, stork nest=cow, beaver lodge=cat, cowshed
 - `src/menuscene.js`: `menuScene(app,base,snd,{winter,valley,setNight})` answers through `app.on.start({hero,winter,cartoon})`; `dispose({keep:'mat'})` returns the chosen child ready for the map. `openMenu(game,q)` does the whole hand-over; `src/start.js` can become `export {openMenu} from './menuscene.js'`. Without `?winter` or `?summer` the season follows the month; the snow globe switches it.
 - `src/tentscene.js`: `tentScene(app,base,snd,{hero,winter,valley,setNight,say})`, the finale: wave, tent, torch off, asleep, then `app.on.asleep(hero)`. `openTent(game)` does it over the game's own valley and stars and resolves when the child sleeps; the scene is `game.tent`, with `dispose()`. Test page `src/tentview.html?hero=mat&winter`.
 - `shot.mjs`: an expression that returns a value gives a page screenshot (black in WebGPU) instead of the rendered frame; wrap it in `void(...)`.
+- Children re-sculpted 2026-12-28 after Anton's criticism. Their look follows the painted sprites `good-night-river/art/{uly,mat,eva}_*.webp`: round soft head, small nose and mouth, Ulyasha with long wavy auburn hair and plain pink pajamas. A solid `hairbase` shell sits under the strands.
+- Build and show are separate: `prepareMenu(game)` builds once (`game.menu`), `openMenu(game,q)` only shows it and can be called again; `prepareTent(game,hero)` builds (`game.tent_`), `openTent(game)` shows it and sets `game.tent`. Prepare starts no sounds, timers or clocks. The three children are shared by the menu, the map and the tent, so never dispose a hero's geometry when starting again.
+- `child.look(p)`: the child on the map looks at world point p while walking; `null` stops it.
 - Data: `mat|uly|eva.{glb,json,hair.bin}`, `menu.bin`, `title.json`. The .glb and .hair.bin files are gzip inside; `hero.js` unpacks them. `build.mjs` finds files by literal name in the code: check that `*.hair.bin` and the hero files are copied (names are built from the id).
 - Rebuild: `python3 kit/mat.py` (uly, eva); lettering `kit/title.py`, needs `pip install fonttools brotli` and npm `@fontsource/pacifico` (Pacifico, SIL OFL). Test pages: `src/heroview.html`, `src/menuview.html`.

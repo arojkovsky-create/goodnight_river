@@ -1,0 +1,11 @@
+<body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three/webgpu';import {loadCharacter,rim} from './character.js';import {loadDen,U,honeyPot} from './den.js';import * as P from './bear.js';import {makePost} from './post.js';
+const W=innerWidth,H=innerHeight,r=new T.WebGPURenderer({antialias:false});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;document.body.append(r.domElement);await r.init();
+const s=new T.Scene;s.background=new T.Color(0x04030a);s.fog=new T.FogExp2(0x0b0a22,.028);const c=new T.PerspectiveCamera(36,W/H,.1,40);
+const den=await loadDen('/out/');s.add(den.group);const meta=await(await fetch('/out/bear.json')).json();const b=await loadCharacter('/out/bear.glb',{meta,fur:{count:72000,len:.095,width:.0125}});s.add(b.root);
+for(const o of [b.root])o.traverse(m=>{if(m.isMesh)m.material.lightsNode=den.charLights});
+const hp=honeyPot(den);b.root.add(hp.g);hp.g.position.set(0,.02,.66);b.B.handR.add(hp.smear);hp.smear.position.set(0,-.07,.13);hp.g.visible=false;window.hp=hp;const g=P.bearRig(b,P.denLie);b.root.position.set(-.38,.10,-.18);b.root.rotation.y=-.60;b.root.scale.setScalar(1.24);rim.coolAmt.value=.55;rim.warmAmt.value=.35;const post=makePost(r,s,c);Object.assign(window,{T,P,U,b,g,den,r,rim,s,c});
+window.shot=(v,pose,f={},t=1)=>{v=v||[0,1.62,6.35,0,1.02,0,36];if(pose){g.set({...pose,...f});g.snap()}g.t=0;g.blinkT=9;g.sac=[0,0];g.sacT=9;g.lx=g.ly=null;g.apply(0);c.fov=v[6]||36;c.position.set(v[0],v[1],v[2]);c.lookAt(v[3],v[4],v[5]);c.updateProjectionMatrix();den.update(t,0);post.render();return r.domElement.toDataURL('image/jpeg',.95)};
+window.ready=1;
+</script>

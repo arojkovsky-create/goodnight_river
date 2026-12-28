@@ -1,6 +1,6 @@
 // The pig: soft translucent skin under a pale fuzz, and all of its poses.
 import * as T from 'three/webgpu';import {attribute,mx_noise_float,positionLocal,float,vec3,mix,smoothstep,pow,saturate,dot,normalize,normalWorld,cameraPosition,positionWorld} from 'three/tsl';
-import {loadCharacter,rim} from './character.js';import {Rig} from './rig.js';
+import {loadCharacter,rim,furCol} from './character.js';import {Rig} from './rig.js';
 export async function load(base,o={}){const meta=await(await fetch(base+'pig.json')).json();
   const b=await loadCharacter(base+'pig.glb',{meta,fur:{count:o.furCount||38000,len:.024,width:.0036,lift:.36},eyeYaw:.34,lid:0xe59a90,lash:0x3a1a14,eye:{c1:0x5a3a24,c2:0x24140c,ring:0x0d0604,iris:.90,pupil:.52}});
   const m=new T.MeshPhysicalNodeMaterial({roughness:.52,clearcoat:.10,clearcoatRoughness:.5}),vc=attribute('color','vec4'),fr=pow(saturate(float(1).sub(dot(normalWorld,normalize(cameraPosition.sub(positionWorld))))),2.4);
@@ -8,7 +8,7 @@ export async function load(base,o={}){const meta=await(await fetch(base+'pig.jso
   const cd=saturate(dot(normalWorld,normalize(rim.coolDir)).mul(.7).add(.3)),wd=saturate(dot(normalWorld,normalize(rim.warmDir)).mul(.7).add(.3));
   // light bleeding through thin skin (ears, snout, silhouette)
   m.emissiveNode=vc.rgb.mul(vec3(1,.30,.22)).mul(.055).add(vec3(1,.42,.30).mul(fr).mul(wd).mul(rim.warmAmt).mul(.55)).add(rim.cool.mul(rim.coolAmt).mul(fr).mul(cd).mul(.26).mul(smoothstep(.55,.95,vc.a)));
-  b.parts.body.material=m;const h=new T.MeshPhysicalNodeMaterial({color:0x6b4038,roughness:.45,clearcoat:.35});const fc=attribute('furCol','vec4');b.fur.material.colorNode=fc.rgb.mul(fc.rgb).div(fc.a.mul(.62).add(.5)).mul(mix(vec3(1.02,.90,.86),vec3(1.08,.98,.92),fc.a));b.parts.claws.material=h;return b}
+  b.parts.body.material=m;const h=new T.MeshPhysicalNodeMaterial({color:0x6b4038,roughness:.45,clearcoat:.35});const fc=furCol();b.fur.material.colorNode=fc.rgb.mul(fc.rgb).div(fc.a.mul(.62).add(.5)).mul(mix(vec3(1.02,.90,.86),vec3(1.08,.98,.92),fc.a));b.parts.claws.material=h;return b}
 export const stand={root:[0,0,0],rootRot:[0,0,0],hips:[0,0,0],spine:[0,0,0],chest:[0,0,0],neck:[0,0,0],head:[0,0,0],jaw:[-.07,0,0],
   handL:[.21,.09,.215],handR:[-.21,.09,.215],handLRot:[0,0,0],handRRot:[0,0,0],elbowL:[0,0,1],elbowR:[0,0,1],
   footL:[.22,.09,-.47],footR:[-.22,.09,-.47],footLRot:[0,0,0],footRRot:[0,0,0],kneeL:[0,0,-1],kneeR:[0,0,-1],

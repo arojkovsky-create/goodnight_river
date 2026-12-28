@@ -1,5 +1,5 @@
 // The bear's den: baked cool light + live fire, moss blades, volumetric flame.
-import * as T from 'three/webgpu';
+import * as T from 'three/webgpu';import {tuft} from './tuft.js';
 import * as N from 'three/tsl';
 import {attribute,color,float,vec2,vec3,vec4,mix,smoothstep,uv,texture,uniform,pow,saturate,dot,normalize,normalView,normalWorld,positionWorld,positionLocal,cameraPosition,time,sin,cos,mx_noise_float,bumpMap,lights,Fn,Loop,If,Discard,max,min,abs,length,exp,instanceIndex,hash,fract,varying,modelWorldMatrixInverse,transformNormalToView,normalLocal,step} from 'three/tsl';
 import {loadPak} from './pak.js';
@@ -51,7 +51,7 @@ function moss(src,count,len,only,seed){const g=src.geometry,P=g.attributes.posit
       const sf=v=>{v=v*v*4;return v/(1+v*1.1)*1.7};bk[e]=sf(q[0])+.05*q[3];bk[e+1]=sf(q[1])+.04*q[3];bk[e+2]=sf(q[2])+.06*q[3];bk[e+3]=q[4]*q[4]*4*2.6}
     idx.set([v0,v0+1,v0+2,v0+1,v0+3,v0+2,v0+2,v0+3,v0+4],i*9)}
   const B=new T.BufferGeometry;B.setAttribute('position',new T.BufferAttribute(pos,3));B.setAttribute('normal',new T.BufferAttribute(nor,3));B.setAttribute('mc',new T.BufferAttribute(col,3));B.setAttribute('mb',new T.BufferAttribute(bk,4));B.setIndex(new T.BufferAttribute(idx,1));
-  const M=new T.MeshStandardNodeMaterial({roughness:.8,side:T.DoubleSide});M.lightsNode=only;const c0=attribute('mc','vec3').mul(1.9),mb=attribute('mb','vec4');M.colorNode=c0;M.emissiveNode=c0.mul(mb.rgb.mul(U.cool).add(vec3(1,.4,.12).mul(mb.a).mul(U.fire).mul(U.flick)));M.normalNode=normalize(varying(transformNormalToView(normalLocal)));const r=new T.Mesh(B,M);r.receiveShadow=true;r.frustumCulled=false;return r}
+  const M=new T.MeshStandardNodeMaterial({roughness:.8,side:T.DoubleSide});M.lightsNode=only;const K=tuft([0,0,.55,.55,1]),c0=K.a('mc','vec3').mul(1.9),mb=K.a('mb','vec4',1);M.colorNode=c0;M.emissiveNode=c0.mul(mb.rgb.mul(U.cool).add(vec3(1,.4,.12).mul(mb.a).mul(U.fire).mul(U.flick)));M.normalNode=normalize(varying(transformNormalToView(normalLocal)));const r=K.mesh(B,M);r.receiveShadow=true;return r}
 
 function fire(){const g=new T.BoxGeometry(.78,1.15,.78);g.translate(0,.575,0);const M=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.FrontSide});
   const field=Fn(([p])=>{const y=p.y,tt=U.t;const sway=vec3(sin(tt.mul(1.7).add(y.mul(3))).mul(.05).mul(y),0,cos(tt.mul(1.3).add(y.mul(2.4))).mul(.05).mul(y));const q=p.sub(sway);

@@ -6,11 +6,10 @@ const V=(x,y,z)=>new T.Vector3(x,y,z),ease=u=>u<=0?0:u>=1?1:1+2.2*Math.pow(u-1,3
 const gold=(rimd)=>{const M=new T.MeshBasicNodeMaterial({fog:false});const n=normalView,l=saturate(n.y.mul(.55).add(n.x.mul(-.30)).add(n.z.mul(.35)).add(.12)),b=mix(vec3(.30,.075,.012),vec3(.95,.42,.06),smoothstep(.0,.45,l)),c=mix(b,vec3(1.25,.86,.30),smoothstep(.40,.85,l));const sp=pow(saturate(dot(n,normalize(vec3(-.35,.62,.70)))),26);const u=attribute('uv','vec2');M.colorNode=c.mul(mix(float(.80),float(1.12),smoothstep(-.1,.6,u.y))).add(vec3(1,.9,.65).mul(sp).mul(.75)).add(vec3(.9,.25,.45).mul(pow(float(1).sub(saturate(n.z)),3)).mul(.35));return M};
 const plateMat=()=>{const M=new T.MeshBasicNodeMaterial({fog:false});const n=normalView;M.colorNode=mix(vec3(.055,.018,.050),vec3(.20,.075,.10),saturate(n.y.mul(.6).add(.35)));return M};
 export async function menuScene(app,base,snd=()=>{},o={}){
-  const s=app.scene,own=!o.valley,fov0=app.minFov,miss0=app.miss,on0=app.on.start;let winter=!!o.winter;const night=()=>winter?.50:.30,setNight=o.setNight||(v=>{nightG=v});let nightG=night();S.winter.value=winter?1:0;S.night.value=night();setNight(night());app.dim.g=1;app.minFov=22;
-  const rim0=['cool','coolDir','coolAmt','warm','warmDir','warmAmt'].map(k=>[k,rim[k].value.clone?.()??rim[k].value]);
-  const [val,pk,ti,mat,uly,eva,wt]=await Promise.all([o.valley||loadValley(app,base),loadPak(base+'menu.bin'),fetch(base+'title.json').then(r=>r.json()),make(base,'mat'),make(base,'uly',{torch:false}),make(base,'eva',{torch:false}),new T.TextureLoader().loadAsync(base+'tex/wood.jpg')]);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.colorSpace=T.SRGBColorSpace;wt.anisotropy=8;
-  rim.cool.value.set(0xff7a58);rim.coolDir.value.set(-.62,.42,-.55);rim.coolAmt.value=1.15;rim.warm.value.set(0x8a6cff);rim.warmDir.value.set(.8,.3,-.4);rim.warmAmt.value=.45;
-  LIT.dir.value.set(.55,.55,.75).normalize();LIT.col.value.set(1,.80,.62);LIT.hair.value=.62;LIT.skin.value=.17;
+  const s=app.scene,own=!o.valley;let fov0,miss0,on0,rim0,winter=!!o.winter;const night=()=>winter?.50:.30,setNight=o.setNight||(v=>{nightG=v});let nightG=night();
+  const [val,pk,ti,mat,uly,eva,wt]=await Promise.all([o.valley||loadValley(app,base),loadPak(base+'menu.bin'),fetch(base+'title.json').then(r=>r.json()),...(o.kids||[make(base,'mat',{hair:.85}),make(base,'uly',{hair:.85}),make(base,'eva')]),new T.TextureLoader().loadAsync(base+'tex/wood.jpg')]);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.colorSpace=T.SRGBColorSpace;wt.anisotropy=8;
+  const mood=()=>{rim.cool.value.set(0xff7a58);rim.coolDir.value.set(-.62,.42,-.55);rim.coolAmt.value=1.15;rim.warm.value.set(0x8a6cff);rim.warmDir.value.set(.8,.3,-.4);rim.warmAmt.value=.45;
+  LIT.dir.value.set(.55,.55,.75).normalize();LIT.col.value.set(1,.80,.62);LIT.hair.value=.62;LIT.skin.value=.17};
   const G=new T.Group;s.add(G);const DY=.66,cx=-1.45;
   // light for the children only: a peach key from the camera side and the sky's violet
   const key=new T.DirectionalLight(0xffd2a6,2.45),fill=new T.DirectionalLight(0xb48cff,.55),hemi=new T.HemisphereLight(0xb79af0,0x8a5a58,1.0);key.position.set(2.6,3.4,5);fill.position.set(-4,1.2,3);for(const l of[key,fill,hemi]){l.updateMatrixWorld();if(l.target)l.target.updateMatrixWorld()}
@@ -38,10 +37,11 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   const lan=[lantern(V(PX[2][0],DY+PX[2][2]-.01,PX[2][1])),lantern(V(PX[3][0],DY+PX[3][2]-.01,PX[3][1]))];
   // ---- the children
   const K={mat:{g:mat,x:cx-1.02,z:z0+.98,yaw:.34,hero:'matyusha'},uly:{g:uly,x:cx-.10,z:z0+.70,yaw:.06,hero:'ulyasha'},eva:{g:eva,x:cx+.80,z:z0+1.10,yaw:-.24,hero:'eva'}},ids=['mat','uly','eva'];
-  for(const k in K){const q=K[k];q.id=k;q.home={x:q.x,z:q.z,yaw:q.yaw};q.g.wind=1;G.add(q.g.ch.root);setLights(q.g.ch,hl);q.g.ch.root.position.set(q.x,DY,q.z);q.g.ch.root.rotation.y=q.yaw;q.yawG=q.yaw;q.head=()=>q.g.ch.B.head.getWorldPosition(V()).add(V(0,.07,0))}
-  mat.act.torch(true);mat.snap&&mat.snap();
+  for(const k in K){const q=K[k];q.id=k;q.home={x:q.x,z:q.z,yaw:q.yaw};q.head=()=>q.g.ch.B.head.getWorldPosition(V()).add(V(0,.07,0))}
+  // everybody back to their places, also when a child returns from the map or the tent
+  const places=()=>{for(const k in K){const q=K[k],r=q.g.ch.root;G.add(r);setLights(q.g.ch,hl);q.g.walk(0);q.g.wind=1;q.g.lookAt=null;r.position.set(q.x,DY,q.z);r.rotation.set(0,q.home.yaw,0);r.scale.setScalar(1);q.yawG=q.home.yaw;q.g.torch.set(false);q.g.torch.show(k=='mat');q.g.act.stand()}mat.act.torch(true)};
   // fireflies made for a close camera: a bright core in a soft round glow (the valley's own ones are for far away)
-  const own_ff=[];val.group.traverse(q=>{if(q.isInstancedMesh&&q.count==90)own_ff.push(q)});own_ff.forEach(q=>q.layers.disable(0));
+  const own_ff=[];val.group.traverse(q=>{if(q.isInstancedMesh&&q.count==90)own_ff.push([q,q.layers.mask])});
   {const n=34,m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}),i=float(instanceIndex),a=fract(i.mul(.6180)),b=fract(i.mul(.7548)),d=fract(i.mul(.5698)),t=S.t;m.positionNode=positionGeometry.mul(a.mul(.5).add(.6)).add(vec3(a.sub(.5).mul(8).add(cx),b.mul(1.9).add(DY+.15),d.mul(7.5).add(z0-5.5))).add(vec3(sin(t.mul(.37).add(a.mul(40))).mul(.6),sin(t.mul(.53).add(b.mul(40))).mul(.28),sin(t.mul(.31).add(d.mul(40))).mul(.6)));const f=saturate(dot(normalize(normalWorld),normalize(cameraPosition.sub(positionWorld))));m.colorNode=vec3(1.0,.78,.22).mul(pow(f,5)).mul(.75).add(vec3(3,2.7,1.3).mul(smoothstep(.955,.985,f))).mul(pow(sin(t.mul(a.mul(1.1).add(.7)).add(b.mul(50))).mul(.5).add(.5),2)).mul(float(1).sub(S.winter));const q=new T.InstancedMesh(new T.SphereGeometry(.055,20,14),m,n);q.frustumCulled=false;q.renderOrder=7;G.add(q)}
   // ---- lettering, solid and golden, hung in front of the camera
   const goldM=gold(),plM=plateMat(),TG=new T.Group;s.add(TG);const mkWord=(tag,sc,y,par)=>{const w=new T.Group;w.scale.setScalar(sc);w.position.y=y;par.add(w);w.L=ti[tag].l.map((q,i)=>{const g=new T.Group;for(const [n,m] of[[q.n,goldM],[q.n+'_b',plM]]){const M=pk[n];M.material=m;M.castShadow=M.receiveShadow=false;M.frustumCulled=false;g.add(M)}g.position.x=q.x;g.x0=q.x;g.i=i;w.add(g);return g});w.W=ti[tag].w;return w};
@@ -65,12 +65,12 @@ export async function menuScene(app,base,snd=()=>{},o={}){
     const gM=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending});const nv=normalView,fr=pow(float(1).sub(saturate(nv.z)),2.6),sp=pow(saturate(dot(nv,normalize(vec3(-.45,.62,.62)))),90),s2=smoothstep(.80,.90,dot(nv,normalize(vec3(.55,-.35,.70)))).mul(.10);gM.colorNode=vec3(.62,.72,1).mul(fr).mul(.75).add(vec3(1.6,1.45,1.2).mul(sp)).add(vec3(1,.7,.8).mul(s2)).add(vec3(.02,.03,.06));const gl=add(new T.SphereGeometry(R0,48,32),gM,C,ball);gl.renderOrder=8}
   // ---- flow
   const h=hint(s);let state='in',idle=0,pick=null,tp_=0,next=3.2,seen=0,sw=0;const cams={wide:[[cx+.05,1.86,z0+5.7],[cx+.10,1.93,z0+.8],2.12,1.36],far:[[cx+.3,2.7,z0+8.6],[cx,2.5,z0-1],3.6,2.2]};const cam=(k,now)=>app.look(...cams[k],now);
-  const close=q=>{const H=q.g.ch.meta.height,y=DY+H*.80;app.look([q.home.x*.72+cx*.28,y+.10,q.home.z+3.0],[q.home.x+.02,y+.09,q.home.z],1.05,.74)};
+  const nearTo=q=>{const H=q.g.ch.meta.height,y=DY+H*.80;app.look([q.home.x*.72+cx*.28,y+.10,q.home.z+3.0],[q.home.x+.02,y+.09,q.home.z],1.05,.74)};
   const look=(q,p)=>{q.g.lookAt=p};
   const turnTo=(q,p)=>{const a=Math.atan2(p.x-q.x,p.z-q.z)-q.home.yaw;return Math.max(-.62,Math.min(.62,a))};
   const D={
     choose(id){const q=K[id];if(pick===q){if(state=='picked'&&tp_>.7)D.go();return}
-      if(pick)names[pick.id].t=0;pick=q;state='picked';tp_=0;h.hide();snd(id+'_hello');names[id].t=1;close(q);const f=app.view.p.clone();q.yawG=Math.atan2(f.x-q.x,f.z-q.z)*.8;look(q,app.cam.position);
+      if(pick)names[pick.id].t=0;pick=q;state='picked';tp_=0;h.hide();snd(id+'_hello');names[id].t=1;nearTo(q);const f=app.view.p.clone();q.yawG=Math.atan2(f.x-q.x,f.z-q.z)*.8;look(q,app.cam.position);
       if(id=='mat')q.g.act.wave();else if(id=='uly')q.g.act.wave();else{q.g.act.cheer();q.g.play([[1.7,()=>q.g.act.wave()]],{clear:false})}
       for(const k of ids)if(k!=id){const r=K[k];r.yawG=r.home.yaw;look(r,q.head());r.g.play([[.25,{head:[-.02,turnTo(r,q)*.8,0],chest:[.01,turnTo(r,q)*.25,0],...r.g.P.happy}],[.7,()=>{if(k!='mat')r.g.act.clap()}]])}},
     go(){if(state=='gone')return;state='gone';snd('menu_start');pick.g.act.laugh();setTimeout(()=>app.on.start&&app.on.start({hero:pick.hero,winter,cartoon}),app.manual?0:900)},
@@ -80,12 +80,12 @@ export async function menuScene(app,base,snd=()=>{},o={}){
     gag(){const L=[()=>{snd('uly_look');uly.play([[0,{...uly.P.point,...uly.P.happy,look:[.45,.02],head:[-.02,.34,-.04]}],[2.5,{...uly.P.stand}],[2.9,uly.P.calm]]);for(const k of['mat','eva']){const g=K[k].g;g.play([[.4,{head:[-.03,.30,0],look:[.3,.05],...g.P.happy}],[2.6,{head:g.P.stand.head,look:[0,0]}],[3,g.P.calm]])}},
         ()=>{snd('eva_wow');eva.act.wonder()},()=>{snd('eva_giggle');eva.act.laugh()},()=>{snd('mat_torch');mat.play([[0,{...mat.P.torch,handR:mat.P.h(-1,.10,-.40,.62),handRRot:[-.25,-.35,0],head:[-.05,-.12,.05],...mat.P.happy}],[.8,{handRRot:[-.25,.45,0],head:[-.05,.22,-.03]}],[1.7,{handRRot:[-.20,-.30,0],head:[-.04,-.15,0]}],[2.6,{...mat.P.stand,...mat.P.torch}],[3.2,mat.P.calm]])},
         ()=>{snd('uly_giggle');uly.act.laugh()},()=>{snd('eva_clap');eva.act.clap()},()=>{snd('mat_yawn');mat.act.yawn()}];L[seen++%L.length]()}};
-  const upd0=app.upd.length,taps0=app.taps.splice(0);app.taps.push(...ids.map(k=>({name:k,r:k=='eva'?.40:.46,bias:1,at:()=>{const q=K[k];return V(q.x,DY+q.g.ch.meta.height*.62,q.z)},do:()=>D.choose(k)})),...ids.map(k=>({name:k,r:.32,bias:1,at:()=>V(K[k].x,DY+.28,K[k].z),do:()=>D.choose(k)})),
+  let taps0=[];const taps=[];taps.push(...ids.map(k=>({name:k,r:k=='eva'?.40:.46,bias:1,at:()=>{const q=K[k];return V(q.x,DY+q.g.ch.meta.height*.62,q.z)},do:()=>D.choose(k)})),...ids.map(k=>({name:k,r:.32,bias:1,at:()=>V(K[k].x,DY+.28,K[k].z),do:()=>D.choose(k)})),
     {name:'season',r:.24,bias:2,at:()=>globe.localToWorld(V(0,.60,0)),do:()=>D.season()},
     {name:'cartoon',r:.30,bias:2,at:()=>sign.localToWorld(V(0,.72,0)),do:()=>D.cartoon()},{name:'title',r:.9,at:()=>TG.position.clone(),do:D.title},{name:'titleL',r:.6,at:()=>TG.localToWorld(V(-1.5,0,0)),do:D.title},{name:'titleR',r:.6,at:()=>TG.localToWorld(V(1.5,0,0)),do:D.title},
     ...lan.map((l,i)=>({name:'lantern'+i,r:.2,at:()=>l.position.clone().add(V(0,.1,0)),do(){l.k=1;snd('lantern')}})));
-  app.miss=ray=>{const t=(.42-ray.origin.y)/ray.direction.y;if(t>0&&t<40){const p=ray.at(t,V());val.ripple(p.x,p.z,1);snd('drop')}};
-  cam('far',true);setTimeout(()=>{},0);const q0=new T.Quaternion;let u0=0;
+  const miss=ray=>{const t=(.42-ray.origin.y)/ray.direction.y;if(t>0&&t<40){const p=ray.at(t,V());val.ripple(p.x,p.z,1);snd('drop')}};
+  let u0=0;
   const step=(t,dt)=>{if(own)val.update(t,dt);
     {const k=1-Math.exp(-dt*1.5);S.winter.value+=((winter?1:0)-S.winter.value)*k;if(own)S.night.value+=(nightG-S.night.value)*k;shake*=Math.exp(-dt*2.2);swirl.value+=dt*shake*1.6;globe.b.rotation.z=.16*Math.sin(t*17)*shake;globe.b.scale.setScalar(1+.12*shake+.012*Math.sin(t*2.1))}
     idle+=dt;u0+=dt;if(state=='in'&&u0>.4){cam('wide');state='wait';snd('menu_welcome')}
@@ -99,15 +99,23 @@ export async function menuScene(app,base,snd=()=>{},o={}){
     flame.value=.92+.08*Math.sin(t*9+Math.sin(t*5))+.04*Math.sin(t*17);lan.forEach((l,i)=>{l.k=(l.k||0)*Math.exp(-dt*2);l.flame.scale.set(1+.4*l.k,1+.10*Math.sin(t*11+i*2)+.05*Math.sin(t*19+i)+.7*l.k,1+.4*l.k);l.flame.rotation.z=.10*Math.sin(t*6+i*3)});
     if(mat.torch.pos){torchL.position.copy(mat.torch.pos).addScaledVector(mat.torch.dir,.35);torchL.intensity=1.1*mat.torch.on.value;torchL.updateMatrixWorld()}
     if(state=='wait'){if(idle>next){D.gag();idle=0;next=4.6+Math.random()*1.6}const k=ids[Math.floor(t/3.4)%3],q=K[k];if(u0>4)h.show(V(q.x,DY+q.g.ch.meta.height*.55,q.z),.36);for(const k2 of ids)if(!K[k2].g.q.length)look(K[k2],app.cam.position)}
-    if(state=='picked'){tp_+=dt;if(tp_>4.2)D.go()}h.update(t,dt)};app.upd.push(step);
-  // dispose({keep:'mat'}) gives everything back: touches, clockwork, rim light; the kept child comes out ready for the map
-  const dispose=({keep}={})=>{let kid=null;if(keep){kid=K[keep].g;setLights(kid.ch,null);kid.lookAt=null;kid.wind=.5;kid.ch.root.position.set(0,0,0);kid.ch.root.rotation.set(0,0,0);kid.ch.root.removeFromParent();kid.act.stand()}
-    const i=app.upd.indexOf(step);if(i>=0)app.upd.splice(i,1);app.taps.length=0;app.taps.push(...taps0);app.miss=miss0;app.minFov=fov0;app.on.start=on0;h.hide();for(const [k,v] of rim0)v.clone?rim[k].value.copy(v):rim[k].value=v;own_ff.forEach(q=>q.layers.enable(0));
-    for(const g of[G,TG]){g.removeFromParent();g.traverse(q=>{q.geometry?.dispose();for(const x of[].concat(q.material||[]))x.dispose()})}return kid};
-  return {D,K,val,TG,sign,globe,names,group:G,get state(){return state},get cartoon(){return cartoon},get winter(){return winter},dispose}}
-// The start of the evening for Game: shows the menu over the game's own valley and hands the chosen child to the map.
+    if(state=='picked'){tp_+=dt;if(tp_>4.2)D.go()}h.update(t,dt)};
+  let live=false;const show=v=>{G.visible=TG.visible=v};
+  // open() puts the menu on, close({keep:'mat'}) takes it off and hands the chosen child over, ready for the map. Nothing is rebuilt.
+  const open=(q={})=>{if(live)return;live=true;winter=q.winter??winter;fov0=app.minFov;miss0=app.miss;on0=app.on.start;rim0=['cool','coolDir','coolAmt','warm','warmDir','warmAmt'].map(k=>[k,rim[k].value.clone?.()??rim[k].value]);S.winter.value=winter?1:0;S.night.value=nightG=night();setNight(night());app.dim.g=1;app.minFov=22;mood();places();
+    if(pick)names[pick.id].t=0;for(const k of ids){names[k].u=names[k].age=0;names[k].g.visible=false}state='in';idle=tp_=u0=tIn=sw=shake=0;TG.f=0;hop=-9;pick=null;cartoon=false;own_ff.forEach(([f])=>f.layers.mask=0);taps0=app.taps.splice(0);app.taps.push(...taps);app.miss=miss;cam('far',true);show(true);app.upd.push(step)};
+  const close=({keep}={})=>{if(!live)return null;live=false;let kid=null;if(keep){kid=K[keep].g;setLights(kid.ch,null);kid.lookAt=null;kid.wind=.5;kid.ch.root.position.set(0,0,0);kid.ch.root.rotation.set(0,0,0);kid.ch.root.removeFromParent();kid.act.stand()}
+    const i=app.upd.indexOf(step);if(i>=0)app.upd.splice(i,1);app.taps.length=0;app.taps.push(...taps0);app.miss=miss0;app.minFov=fov0;app.on.start=on0;h.hide();for(const [k,v] of rim0)v.clone?rim[k].value.copy(v):rim[k].value=v;own_ff.forEach(([f,m])=>f.layers.mask=m);show(false);return kid};
+  const dispose=q=>{const kid=close(q);for(const g of[G,TG]){g.removeFromParent();g.traverse(q=>{q.geometry?.dispose();for(const x of[].concat(q.material||[]))x.dispose()})}return kid};
+  if(!o.hold)open();
+  return {D,K,val,TG,sign,globe,names,group:G,show,get state(){return state},get cartoon(){return cartoon},get winter(){return winter},open,close,dispose}}
+const HID={matyusha:'mat',ulyasha:'uly',eva:'eva'};
+// Loads and builds the menu and the three children once, silently and out of sight. Call it on the map's stage, after the valley.
+export async function prepareMenu(game){if(game.menu)return game.menu;const app=game.app,m=await menuScene(app,game.base,n=>game.snd(n),{valley:game.valley,setNight:v=>{game.nightG=v},hold:true});m.show(false);return game.menu=m}
+// The start of the evening. No files are read here if prepareMenu has run; may be opened again after the finale.
 // ?hero=eva&winter&cartoon skips the menu. Months from December to February open in winter.
-export async function openMenu(game,q){const app=game.app,unlock=()=>game.sound.unlock();addEventListener('pointerdown',unlock);
-  if(q.has('hero')){const c={hero:q.get('hero'),winter:q.has('winter'),cartoon:q.has('cartoon')},g=await make(game.base,c.hero,{snd:game.snd,hair:.4});g.act.torch(true);game.setHero(forMap(g));game.start(c);return c}
-  const mo=new Date().getMonth(),n0=game.nightG,m=game.menu=await menuScene(app,game.base,game.snd,{winter:q.has('winter')||(!q.has('summer')&&(mo==11||mo<2)),valley:game.valley,setNight:v=>{game.nightG=v}});
-  app.on.start=async c=>{await game.fade(0);const id=c.hero.slice(0,3),g=m.dispose({keep:id});game.menu=null;game.nightG=n0;S.night.value=n0;g.act.torch(true);game.setHero(forMap(g));app.look(...(game.wide||[[0,6.0,18],[.4,3.25,-4],11.3,7.0]),true);game.start(c);await game.fade(1,1.6)};return m}
+export async function openMenu(game,q=new URLSearchParams){const app=game.app,m=await prepareMenu(game),n0=game.nightG,mo=new Date().getMonth();if(!game.unl){game.unl=()=>game.sound.unlock();addEventListener('pointerdown',game.unl)}
+  if(game.heroG){game.heroG.removeFromParent();game.heroG=game.child=null}m.open({winter:q.has('winter')||(!q.has('summer')&&(mo==11||mo<2))});
+  const go=c=>{const g=m.close({keep:HID[c.hero]});game.nightG=n0;S.night.value=n0;g.act.torch(true);game.kid=g;game.setHero(forMap(g));app.look(...(game.wide||[[0,6.0,18],[.4,3.25,-4],11.3,7.0]),true);game.start(c)};
+  if(q.has('hero')){const c={hero:q.get('hero'),winter:q.has('winter'),cartoon:q.has('cartoon')};go(c);return c}
+  app.on.start=async c=>{await game.fade(0);go(c);await game.fade(1,1.6)};return m}
