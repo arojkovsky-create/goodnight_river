@@ -63,11 +63,11 @@ export async function openNewYear(game,o={}){const app=game.app,map=game.map,v=g
     grow=Math.min(1,grow+dt*2.2);const e=1+2.4*(grow-1)**3+1.4*(grow-1)**2,part=[sm.A,sm.B,sm.C][sk-1];if(part)part.scale.setScalar(Math.max(.05,e));hop+=dt;const j=hop<.95&&sk==3?Math.sin(hop/.95*Math.PI):0;sm.position.y=sy-.02+j*.34;sm.B.rotation.z=.035*Math.sin(t*1.1)+j*.14*Math.sin(hop*17);sm.C.rotation.set(.02*Math.sin(t*.9),.10*Math.sin(t*.6)+(j?hop/.95*6.283:0),.05*Math.sin(t*1.3)+j*.10);if(n>=9)shut=1;if(!n)shut=0;sm.bucket.position.y+=((.385+j*.22-shut*.115)-sm.bucket.position.y)*(1-Math.exp(-dt*(j?16:4)));sm.bucket.rotation.x+=((shut?.22:0)-sm.bucket.rotation.x)*(1-Math.exp(-dt*3));for(const a of sm.arms)a.rotation.z=a.e*(.10*Math.sin(t*1.4+a.e)+j*.9);
     lump.children[0].scale.setScalar(.62*(1+.05*Math.sin(t*2.6)));for(const id in door){const g=door[id];if(g.bounce){g.bounce*=Math.exp(-dt*3.4);g.lid.position.y=g.size*.82*.78+Math.abs(Math.sin(g.bounce*8))*g.bounce*.10;if(g.bounce<.01)g.bounce=0}}};map.upd.push(step);
   // ---- outside wrappers: the game itself stays as it is
-  const O={start:game.start,enter:game.enter,star:game.star,splash:game.splash,finale:game.finale,again:game.again,leave:game.leave};let skyN=0,own=false,cur=null;
+  const O={start:game.start,star:game.star,splash:game.splash,finale:game.finale,again:game.again,leave:game.leave};let skyN=0,own=false,cur=null;
   game.start=function(q={}){if(!act)return O.start.call(this,q);const r=O.start.call(this,{...q,winter:true});nyS.warm();near=q.cartoon?2:6.5;return r};
-  game.enter=function(id){cur=this.rooms?.[id]?.ny||cur;return O.enter.call(this,id)};
+  game.inside=st=>{cur=st.ny||cur};
   // every home gets its tree, present and hats once; the season only shows or hides them
-  game.dress=(id,st)=>{app.st_sleep=()=>game.cur?.state=='asleep';return cur=dressHome(app,id,o.guestOf?.(id)??null,{snd})};
+  game.dress=(id,st,a=app)=>{app.st_sleep=()=>game.cur?.state=='asleep';return dressHome(a,id,o.guestOf?.(id)??null,{snd})};
   game.star=function(id,now){const r=O.star.call(this,id,now);if(act&&HOMES.includes(id)){leftAt(id,now);if(!now){ded.act.wave();const p=HOMEAT[id];if(!lit)light();fx.after(2.6,()=>big([p[0]*1.5-1,13+2*Math.random(),-34],{shape:['heart','star','ring','willow'][game.asleep.size%4]}))}}return r};
   // a touch on the sky lights a firework there
   game.splash=function(ray){if(act&&this.st==map&&ray.direction.y>.015&&!this.busy){const k=(-34-ray.origin.z)/ray.direction.z,p=ray.at(Math.max(20,k),V());if(p.y>4.5&&(++skyN%4||!this.won)){big(p);return}}return O.splash.call(this,ray)};
@@ -81,4 +81,4 @@ export async function openNewYear(game,o={}){const app=game.app,map=game.map,v=g
   game.again=async function(){if(!act||!this.dozing)return O.again.call(this);const r=O.again.call(this);await wait(app.manual?0:1.4);home();for(const id in door){door[id].removeFromParent();free(door[id]);delete door[id]}lit=0;first=0;said=0;sk=0;shut=0;sm.show(0);lump.visible=true;tl.mode.value=lights.mode.value=0;ded.shine(.35);return r};
   const HOMEAT={bear:[-7.5,1],dog:[-4.4,1],stork:[-5.2,1],beaver:[-1.4,1],cow:[4.9,1],pig:[6.2,1],cat:[7,1],hedgehog:[5.9,1],frog:[-4.2,1],fish:[-.4,1],carp:[-.1,1],duck:[1.4,1]};
   const api={G,ded,DG,tree,tl,lights,snowman:sm,fx,light,show,big,build,tapDed,tapTree,leftAt,toTent,home,handout,get cur(){return cur},get lit(){return lit},get active(){return act},force(v){act=v;G.visible=v;fold(v)},
-    dispose(){for(const k in O)delete game[k];delete game.dress;fold(false);nyS.undo();const i=map.upd.indexOf(step);if(i>=0)map.upd.splice(i,1);for(const q of taps){const j=map.taps.indexOf(q);if(j>=0)map.taps.splice(j,1)}G.removeFromParent();fx.G.removeFromParent();for(const g of[G,fx.G])free(g);app.st_sleep=null}};game.ny=api;return api}
+    dispose(){for(const k in O)delete game[k];delete game.dress;delete game.inside;fold(false);nyS.undo();const i=map.upd.indexOf(step);if(i>=0)map.upd.splice(i,1);for(const q of taps){const j=map.taps.indexOf(q);if(j>=0)map.taps.splice(j,1)}G.removeFromParent();fx.G.removeFromParent();for(const g of[G,fx.G])free(g);app.st_sleep=null}};game.ny=api;return api}

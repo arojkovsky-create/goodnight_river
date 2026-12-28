@@ -37,10 +37,14 @@
 Since 2026-12-28 (Anton): every animal lives in its OWN home, only the voices are swapped (audio.js). Guests, `guest.js` and `pranks.js` are no longer used by the game.
 
 ## Homes are built once (preload, since 2026-12-28)
-- `Game.prepare()` builds the 12 homes, the menu, the children and the tents behind the loading screen. Entering a home swaps the stage (own scene, taps, upd, camera) and calls `room.reset()`.
+- **First start must be fast.** On 2026-12-28 it took three minutes on a MacBook M2, because 1002 shader programs were compiled before the menu. Now the menu waits only for the river, the children and the menu itself (about 105 programs, 11 to 14 MB). Everything else is made behind it by `backstage.js`: New Year decorations, hidden things on the map, the 12 homes one after another, the tent of this evening's child.
+- A home that is not ready has dark windows (`game.windows()`). `back.need(id)` puts it first in the queue (its files too, see `files:` in `homes.js`); the child knocks and waits at the door.
+- Shared uniforms (`S`, `rim`) belong to the picture on the screen. While a home is built they are swapped, so every frame, touch and write to `S` goes through `app.around(f)` / `game.back.live(f)`.
+- Count programs after changes: each new combination of material, lights and sample count is a new one. Children have the same list of lamps in the menu and on the map; the reflection in the water uses 4 samples like the screen.
+- `Game.prepare()` makes everything at once, only for tests (`?manual&prep`). Entering a home swaps the stage (own scene, taps, upd, camera) and calls `room.reset()`.
 - A scene must return `reset()`: everything back to the start of an evening, at once, without building anything. No `setTimeout`, no own clocks: use `fx.after` or time in `upd`. No new meshes or materials after the build.
 - Season is a switch: `winterize()` returns `set(true/false)`, New Year dress has `show(true/false)`. `room.play.tree(v)` tells the animal that the fir stands in its way.
-- Memory: `pack.js` (small number types, shared shadow maps and textures, `slim()` drops the copies in RAM), `tuft.js` (grass and hay as instanced blades). `files.js` downloads everything first; `build.mjs` writes `data/files.json` and packs the glb files (`kit/glbz.mjs`).
+- Memory: `pack.js` (small number types, shared shadow maps and textures, `slim()` drops the copies in RAM), `tuft.js` (grass and hay as instanced blades). `files.js` downloads everything first; `build.mjs` writes `data/files.json` and makes all files smaller: `kit/glbz.mjs` (glb, hair), `kit/lean.mjs` (sets), `kit/voicez.sh` (sounds, needs ffmpeg); npm packages: three, esbuild, meshoptimizer. The sources stay as they were.
 - Free life of the animals: `life.js` (what to do next, touches cut in), `fun.js` (walking, jumps, `score()` = a small script of steps, `Prop` = a thing that can be held and thrown and always comes home). The bear is a short example: `denplay.js`.
 - Light and air over the river: `atmos.js` (rays, leaves, wind curls, lights on the water, moths, constellations, driven snow), cloud shadows `shade()` in `sky.js`, wind waves and snow glitter in `valley.js`.
 - Tests: `evening.sh hero query out cartoon|taps` plays a whole evening on dist; `act.sh` in the bear's case shows one game as a strip of frames.

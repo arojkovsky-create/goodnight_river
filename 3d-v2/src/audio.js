@@ -9,7 +9,8 @@ export class Sound{
   raw(f){const get=u=>fetch(this.base+u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),k=this.m.packs?.[f];if(!k)return get(f);const P=this.packs||={};return(P[k[0]]||=get(k[0]).catch(e=>{delete P[k[0]];throw e})).then(a=>a.slice(k[1],k[1]+k[2]))}
   buf(f){if(!this.bufs.has(f)){this.bufs.set(f,this.raw(f).then(a=>this.c.decodeAudioData(a)).catch(()=>null));if(this.bufs.size>70)this.bufs.delete(this.bufs.keys().next().value)}return this.bufs.get(f)}
   pick(L,k){let i=Math.random()*L.length|0;if(L.length>1&&i==this.last[k])i=(i+1)%L.length;this.last[k]=i;return L[i]}
-  async shot(f,{bus='fx',gain=1,rate=1}={}){const talk=f?.startsWith('speech/');if(!this.c||!f||!this.ok(f))return 0;const b=await this.buf(f);if(!b)return 0;
+  async shot(f,{bus='fx',gain=1,rate=1}={}){const talk=f?.startsWith('speech/');if(!this.c||!f||!this.ok(f))return 0;const t0=performance.now(),b=await this.buf(f);if(!b||(!talk&&performance.now()-t0>1200))return 0; // a sound that is still on its way says nothing rather than speaks late
+   
     // people finish their sentence: an animal does not interrupt the narrator
     if(talk){bus='vox';this.till=this.c.currentTime+b.duration}else if(bus=='vox'&&this.c.currentTime<(this.till||0))return 0;const s=this.c.createBufferSource(),g=this.c.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain;s.connect(g).connect(this[bus]);if(bus=='vox'){this.hush();this.cur={s,g}}s.start();return b.duration/rate}
   hush(){const q=this.cur;if(q){const t=this.c.currentTime;q.g.gain.setTargetAtTime(0,t,.05);q.s.stop(t+.3);this.cur=null}}
