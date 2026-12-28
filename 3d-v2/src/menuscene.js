@@ -12,6 +12,7 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   LIT.dir.value.set(.55,.55,.75).normalize();LIT.col.value.set(1,.80,.62);LIT.hair.value=.62;LIT.skin.value=.17};
   const G=new T.Group;s.add(G);const DY=.66,cx=-1.45;
   // light for the children only: a peach key from the camera side and the sky's violet
+  // (the same kinds of lamps in the same order as valley.heroLights: the children need no other shaders on the map)
   const key=new T.DirectionalLight(0xffd2a6,2.45),fill=new T.DirectionalLight(0xb48cff,.55),hemi=new T.HemisphereLight(0xb79af0,0x8a5a58,1.0);key.position.set(2.6,3.4,5);fill.position.set(-4,1.2,3);for(const l of[key,fill,hemi]){l.updateMatrixWorld();if(l.target)l.target.updateMatrixWorld()}
   const torchL=new T.PointLight(0xffc878,0,2.6,1.6);const vf=V(),hl=lights([val.sun,key,fill,hemi,torchL]),dl=lights([val.sun,fill,hemi,torchL]);
   // soft contact shadow under the slippers and a long evening shadow toward the viewer
@@ -108,14 +109,14 @@ export async function menuScene(app,base,snd=()=>{},o={}){
     const i=app.upd.indexOf(step);if(i>=0)app.upd.splice(i,1);app.taps.length=0;app.taps.push(...taps0);app.miss=miss0;app.minFov=fov0;app.on.start=on0;h.hide();for(const [k,v] of rim0)v.clone?rim[k].value.copy(v):rim[k].value=v;own_ff.forEach(([f,m])=>f.layers.mask=m);show(false);return kid};
   const dispose=q=>{const kid=close(q);for(const g of[G,TG]){g.removeFromParent();g.traverse(q=>{q.geometry?.dispose();for(const x of[].concat(q.material||[]))x.dispose()})}return kid};
   if(!o.hold)open();
-  return {D,K,val,TG,sign,globe,names,group:G,show,get state(){return state},get cartoon(){return cartoon},get winter(){return winter},open,close,dispose}}
+  return {D,K,val,lights:hl,TG,sign,globe,names,group:G,show,get state(){return state},get cartoon(){return cartoon},get winter(){return winter},open,close,dispose}}
 const HID={matyusha:'mat',ulyasha:'uly',eva:'eva'};
 // Loads and builds the menu and the three children once, silently and out of sight. Call it on the map's stage, after the valley.
 export async function prepareMenu(game){if(game.menu)return game.menu;const app=game.app,m=await menuScene(app,game.base,n=>game.snd(n),{valley:game.valley,setNight:v=>{game.nightG=v},hold:true});m.show(false);return game.menu=m}
 // The start of the evening. No files are read here if prepareMenu has run; may be opened again after the finale.
 // ?hero=eva&winter&cartoon skips the menu. Months from December to February open in winter.
 export async function openMenu(game,q=new URLSearchParams){const app=game.app,m=await prepareMenu(game),n0=game.nightG,mo=new Date().getMonth();if(!game.unl){game.unl=()=>game.sound.unlock();addEventListener('pointerdown',game.unl)}
-  if(game.heroG){game.heroG.removeFromParent();game.heroG=game.child=null}m.open({winter:q.has('winter')||(!q.has('summer')&&(mo==11||mo<2))});
-  const go=c=>{const g=m.close({keep:HID[c.hero]});game.nightG=n0;S.night.value=n0;g.act.torch(true);game.kid=g;game.setHero(forMap(g));app.look(...(game.wide||[[0,6.0,18],[.4,3.25,-4],11.3,7.0]),true);game.start(c)};
+  if(game.heroG){game.heroG.removeFromParent();game.heroG=game.child=null}game.back.live(()=>m.open({winter:q.has('winter')||(!q.has('summer')&&(mo==11||mo<2))}));
+  const go=c=>game.back.live(()=>{const g=m.close({keep:HID[c.hero]});game.nightG=n0;S.night.value=n0;g.act.torch(true);game.kid=g;game.setHero(forMap(g));app.look(...(game.wide||[[0,6.0,18],[.4,3.25,-4],11.3,7.0]),true);game.start(c)});
   if(q.has('hero')){const c={hero:q.get('hero'),winter:q.has('winter'),cartoon:q.has('cartoon')};go(c);return c}
   app.on.start=async c=>{await game.fade(0);go(c);await game.fade(1,1.6)};return m}

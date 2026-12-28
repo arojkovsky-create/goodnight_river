@@ -91,10 +91,10 @@ export async function tentScene(app,base,snd=()=>{},o={}){
   const close=()=>{if(!live)return;live=false;const i=app.upd.indexOf(step);if(i>=0)app.upd.splice(i,1);app.taps.length=0;app.taps.push(...taps0);app.miss=miss0;app.minFov=fov0;h.hide();drift(true);for(const [k,v] of rim0)v.clone?rim[k].value.copy(v):rim[k].value=v;g.ch.root.removeFromParent();setLights(g.ch,null);G.visible=false};
   const dispose=()=>{close();api.dead=true;G.removeFromParent();G.traverse(q=>{q.geometry?.dispose();for(const x of[].concat(q.material||[]))x.dispose()})};
   if(!o.hold)open();
-  return api={D,g,val,hero:id,winter:!!o.winter,open,close,season(w){o.winter=!!w},group:G,bed,quilt,LIE,cam,cams,get state(){return state},dispose}}
+  return api={D,g,val,lights:LN,hero:id,winter:!!o.winter,open,close,season(w){o.winter=!!w},group:G,bed,quilt,LIE,cam,cams,get state(){return state},dispose}}
 // Builds the tent for this evening's child, silently and out of sight. Reads no files when the child comes from the menu.
 export async function prepareTent(game,hero=game.hero){const id=hero.slice(0,3),T_=game.tents||={},old=T_[id];if(old&&!old.dead){old.season(game.winter);return old}
   const m=await tentScene(game.app,game.base,n=>game.snd(n),{hero,winter:game.winter,valley:game.valley,child:game.menu?.K[id]?.g||(game.kid?.ch.name==id?game.kid:null),say:n=>game.sound.say(n),setNight:v=>{game.nightG=v},hold:true});m.group.visible=false;return T_[id]=m}
 // The finale for Game, over the game's own valley and stars. Resolves with the scene once the child is asleep; the picture stays.
 // Before a new evening call game.tent.close(); then openMenu takes the child back.
-export async function openTent(game){const app=game.app;game.busy=true;game.h?.hide();await game.fade(0,1.6);const m=await prepareTent(game);if(game.heroG)game.heroG.visible=false;game.tent=m;m.open();const p=new Promise(ok=>{app.on.asleep=()=>ok(m)});await game.fade(1,1.4);return p}
+export async function openTent(game){const app=game.app;game.busy=true;game.h?.hide();await game.fade(0,1.6);const m=await prepareTent(game);if(game.heroG)game.heroG.visible=false;game.tent=m;game.back.live(()=>m.open());const p=new Promise(ok=>{app.on.asleep=()=>ok(m)});await game.fade(1,1.4);return p}
