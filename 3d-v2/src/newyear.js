@@ -35,10 +35,11 @@ export async function openNewYear(game,o={}){const app=game.app,map=game.map,v=g
   G.add(lights.build());
   // ---- snowman: three touches build him
   const sm=snowman(),sy=gy(...SNOW);sm.position.set(SNOW[0],sy-.02,SNOW[1]);sm.rotation.y=.42;sm.scale.setScalar(1.12);G.add(sm);let sk=0,grow=1,hop=9,shut=0;sm.show(0);const lump=gift.lump=new T.Group;{const q=snowman();q.show(1);q.scale.setScalar(.62);lump.add(q)}lump.position.copy(sm.position);G.add(lump);
-  const build=()=>{if(sk<3){sk++;lump.visible=false;sm.show(sk);grow=0;hop=0;snd('snow_pack');fx.puff([SNOW[0],sy+.3+.45*sk,SNOW[1]+.3],{n:10,c:'#f2f7ff',s:.13});if(sk==3){fx.confetti([SNOW[0],sy+1.6,SNOW[1]],{n:50,s:.04,up:4.5,wide:1.6,floor:sy});fx.after(.5,()=>game.sound.say('snowman'))}}else if(game.asleep.size>=8){shut=1;game.sound.say('snowman_sleeps')}else{hop=0;snd('snow_pack');snd('ny_bells');fx.puff([SNOW[0],sy+.1,SNOW[1]+.2],{n:8,c:'#f2f7ff',s:.12})}};
+  const build=()=>{if(sk<3){sk++;lump.visible=false;sm.show(sk);grow=0;hop=0;snd('snow_pack');fx.puff([SNOW[0],sy+.3+.45*sk,SNOW[1]+.3],{n:10,c:'#f2f7ff',s:.13});if(sk==3){fx.confetti([SNOW[0],sy+1.6,SNOW[1]],{n:50,s:.04,up:4.5,wide:1.6,floor:sy});fx.after(.5,()=>snd('ny_bells'))}}else if(game.asleep.size>=8){shut=1;snd('snow_pack')}else{hop=0;snd('snow_pack');snd('ny_bells');fx.puff([SNOW[0],sy+.1,SNOW[1]+.2],{n:8,c:'#f2f7ff',s:.12})}};
   // ---- Ded Moroz
   const ded=await makeDed(game.base,{hair:.45}),dy=()=>gy(DED[0],DED[1]);setLights(ded.ch,v.heroLights);const DG=new T.Group;DG.add(ded.ch.root);DG.position.set(DED[0],dy(),DED[1]);DG.rotation.y=.02;G.add(DG);const bag=sack(.62);bag.position.set(DED[0]-.72,gy(DED[0]-.72,DED[1]-.25)-.02,DED[1]-.25);bag.rotation.y=.5;G.add(bag);
-  let said=0,talkT=0,lit=0;const say=async(n,act)=>{act&&act();const d=await game.sound.say(n);return d};
+  let said=0,talkT=0,lit=0;const say=(n,act)=>{act&&act();if(n!='ded_shh')snd('ny_bells')}; // he speaks with his hands and his bells: only the narrator has words
+  
   const light=()=>{lit=1;tl.beat.value=S.t.value;tl.mode.value=0;const p=[TREE[0],ty+H*1.05,TREE[1]];fx.twinkle(p,{n:36,r:.7,s:.03});fx.stars(p,{n:14,s:.07,v:2.6});snd('ny_tree')};
   const big=(to,q={})=>{const p=to.clone?to.clone():V(...to);p.y=Math.max(p.y,9);const col=q.c,sh=q.shape||['ball','ring','ball','willow','heart','star'][Math.random()*6|0];fx.firework([p.x*.92,2.5,p.z],p.toArray(),{r:sh=="willow"?5.6:4.4,s:4.4,rise:1.15,shape:sh,c:col,quiet:q.quiet})};
   const show=(n=3,gap=1.1)=>{const Sh=['ball','heart','ring','star','willow','ball'];for(let i=0;i<n;i++)fx.after(i*gap,()=>big([(i%2?1:-1)*(3+5*Math.random())-2,12.5+3*Math.random(),-33],{shape:Sh[i%6],quiet:i%2==1}))};
@@ -67,14 +68,14 @@ export async function openNewYear(game,o={}){const app=game.app,map=game.map,v=g
   game.start=function(q={}){if(!act)return O.start.call(this,q);const r=O.start.call(this,{...q,winter:true});nyS.warm();near=q.cartoon?2:6.5;return r};
   game.inside=st=>{cur=st.ny||cur};
   // every home gets its tree, present and hats once; the season only shows or hides them
-  game.dress=(id,st,a=app)=>{app.st_sleep=()=>game.cur?.state=='asleep';return dressHome(a,id,o.guestOf?.(id)??null,{snd})};
+  game.dress=(id,st,a=app)=>{app.st_sleep=()=>game.cur?.state=='asleep';return dressHome(a,id,game.guestOf(id),{snd})};
   game.star=function(id,now){const r=O.star.call(this,id,now);if(act&&HOMES.includes(id)){leftAt(id,now);if(!now){ded.act.wave();const p=HOMEAT[id];if(!lit)light();fx.after(2.6,()=>big([p[0]*1.5-1,13+2*Math.random(),-34],{shape:['heart','star','ring','willow'][game.asleep.size%4]}))}}return r};
   // a touch on the sky lights a firework there
   game.splash=function(ray){if(act&&this.st==map&&ray.direction.y>.015&&!this.busy){const k=(-34-ray.origin.z)/ray.direction.z,p=ray.at(Math.max(20,k),V());if(p.y>4.5&&(++skyN%4||!this.won)){big(p);return}}return O.splash.call(this,ray)};
   // the last walk: fireworks, then Ded Moroz takes the child to the tent and says good night
-  game.finale=async function(){if(!act)return O.finale.call(this);this.busy=true;const k=this.hero.slice(0,3),man=app.manual,w=s=>man?0:wait(s);this.weather();this.sound.talk(['all_asleep_'+k,.8]);app.stiff=.35;app.look([0,5.4,18],[.2,7.5,-30],11.3,6.6);tl.mode.value=1;lights.mode.value=.7;this.won?.aurora(90);show(6,1.15);await w(10);
-    const D=DG.position;app.stiff=.8;app.look([D.x+.9,D.y+1.55,D.z+5.2],[D.x+.35,D.y+1.15,D.z],1.9,1.25);if(this.heroG){W.go('duck');await w(1.2)}const d=this.sound.say('ded_go_'+k);ded.act.wave();ded.act.talk(3.4);await d;await w(2.6);
-    let tn;const p=openTent(this);for(let i=0;i<600&&!this.tent;i++)await new Promise(r=>setTimeout(r,man?5:30));tn=this.tent;if(tn)await toTent(tn);await p;own=true;ded.act.talk(4.2);await this.sound.say('ded_night_'+k);ded.act.shh();fx.after(1.5,()=>ded.shine(.12));await w(2.5);return this.sleep()};
+  game.finale=async function(){if(!act)return O.finale.call(this);this.busy=true;const man=app.manual,w=s=>man?0:wait(s);this.weather();app.stiff=.35;app.look([0,5.4,18],[.2,7.5,-30],11.3,6.6);tl.mode.value=1;lights.mode.value=.7;this.won?.aurora(90);show(6,1.15);await w(10);
+    const D=DG.position;app.stiff=.8;app.look([D.x+.9,D.y+1.55,D.z+5.2],[D.x+.35,D.y+1.15,D.z],1.9,1.25);if(this.heroG){W.go('duck');await w(1.2)}snd('ny_bells');ded.act.wave();await w(3.4);
+    let tn;const p=openTent(this);for(let i=0;i<600&&!this.tent;i++)await new Promise(r=>setTimeout(r,man?5:30));tn=this.tent;if(tn)await toTent(tn);await p;own=true;ded.act.shh();fx.after(1.5,()=>ded.shine(.12));await w(2.5);return this.sleep()};
   // he stands guard beside the tent, a present waits at the entrance
   let tentGift=null;const toTent=async tn=>{own=true;const rc=new T.Raycaster,fl=[];tn.group.updateMatrixWorld(true);tn.group.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&!m.isSkinnedMesh)fl.push(m)});const gr=(x,z)=>{rc.set(V(x,1.6,z),V(0,-1,0));const h=rc.intersectObjects(fl,false).filter(h=>h.point.y<.9)[0];return h?h.point.y:.55},tall=app.cam.aspect<1,x=tall?-2.55:-2.98,z=tall?10.2:9.1;DG.position.set(x,gr(x,z),z);DG.rotation.y=.42;ded.lookAt=null;const tg=tentGift=gift(.36,4);const gx=tall?-1.95:-2.42,gz=tall?10.75:10.15;tg.position.set(gx,gr(gx,gz)-.01,gz);tg.rotation.y=.4;G.add(tg);bag.visible=false};
   const home=()=>{own=false;DG.position.set(DED[0],dy(),DED[1]);DG.rotation.y=.02;bag.visible=true;if(tentGift){tentGift.removeFromParent();free(tentGift);tentGift=null}};

@@ -1,7 +1,7 @@
 <!DOCTYPE html><body style="margin:0;background:#000"><div id="v" style="position:fixed;inset:0"></div><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <script type="module">
-// ?scene=denscene&fn=denScene&guest=frog : try any guest in any home
-import {App} from './app.js';const q=new URLSearchParams(location.search);const app=new App;await app.init(document.getElementById('v'),{manual:true});app.auto=false;app.dim.v=1;
-const S=await import('./'+q.get('scene')+'.js'),A=await import('./'+q.get('guest')+'.js');const sc=await S[q.get('fn')](app,q.get('base')||'/out/',()=>{},{guest:{id:q.get('guest'),make:A.make,act:A.act}});
-Object.assign(window,{app,sc,adv(s,dt=1/30){for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)},grab(){app.render();return app.r.domElement.toDataURL('image/jpeg',.93)}});window.ready=1;
+// ?home=bear : the guest of Matvey's version in that home (or &guest=frog for any other). window.toys() lists what can be touched
+import {App} from './app.js';import {HOME,SWAP,ANIMAL} from './homes.js';const q=new URLSearchParams(location.search),id=q.get('home'),who=q.get('guest')||SWAP[id];const app=new App;await app.init(document.getElementById('v'),{manual:true});app.auto=false;app.dim.v=1;const log=[];
+const fn=await HOME[id].scene(),A=await ANIMAL[who]();const sc=await fn(app,q.get('base')||'/out/',n=>log.push(n),{guest:{id:who,home:id,make:A.make,act:A.act}});
+Object.assign(window,{app,sc,log,adv(s,dt=1/30){for(let i=0,n=Math.round(s/dt);i<n;i++)app.frame(dt)},grab(){app.render();return app.r.domElement.toDataURL('image/jpeg',.93)},toys(){return app.taps.map(t=>{const p=t.at();return t.name+'@'+[p.x,p.y,p.z].map(v=>v.toFixed(2))}).join(' ')}});window.ready=1;
 </script></body>

@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';import {makeFx,wink,ease} from './fx.js';
 const TAU=Math.PI*2,sat=u=>Math.max(0,Math.min(1,u)),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),R=(a,b)=>a+(b-a)*Math.random();
 const ALL=['cow','dog','cat','pig','duck','frog','bear','stork'];
 export function makePranks(app,g,{h,grp,snd,world,k,body}){
-  const ch=g.ch,A=body,fx=makeFx(app,{snd,scale:Math.min(1.2,.7*k*h),warm:['spark','paper','ribbon','star','note','puff','heart']});
+  const ch=g.ch,A=body,fx=makeFx(app,{snd,scale:Math.min(1.2,.7*k*h),warm:['spark','paper','ribbon','star','note','puff','heart','zed','down','bubble','drop']});
   const o={x:0,y:0,z:0,rx:0,ry:0,rz:0,s:1,sq:0,wk:0,sh:0},spring={x:0,v:0},qx=new T.Quaternion,qy=new T.Quaternion,e=new T.Euler,pv=V();let clips=[],now=0;
   const tw=(t0,d,f,end)=>clips.push({t0:now+t0,d,f,end}),at=(t,f)=>clips.push({t0:now+t,d:0,f(){},end:f}),boing=v=>{spring.v+=v};
   // points in the room: the middle of the animal, over its head, at its feet
@@ -29,7 +29,7 @@ export function makePranks(app,g,{h,grp,snd,world,k,body}){
     // stands on its head and looks at the child from down there
     head(){tw(0,.25,u=>{o.sq=.18*u});at(.25,()=>snd('jump'));tw(.25,.7,u=>{o.sq=.18*(1-sat(u*6));o.y=.45*h*ease.arc(u);o.rz=Math.PI*ease.io(u)},()=>{o.y=0;boing(-3.4);snd('land')});at(.9,()=>g.play([[0,A.rest]]));tw(1.1,2,u=>{o.rz=Math.PI+.13*Math.sin(u*12);o.x=.05*h*Math.sin(u*6)});at(1.5,()=>fx.hearts(mid().add(V(0,.4*h*k,.2)),{n:5}));tw(1.6,.8,u=>{o.wk=Math.sin(u*Math.PI)});tw(3.1,.6,u=>{o.y=.34*h*ease.arc(u);o.rz=Math.PI*(1+ease.io(u));o.x=0},()=>{o.y=o.rz=0;boing(-4);snd('land');fx.puff(feet(),{n:10,s:.13})});at(3.8,laugh);return 5.4}};
   let L=[];const next=()=>{if(!L.length){const last=api.last;L=Object.keys(P).sort(()=>Math.random()-.5);if(L[0]==last)L.push(L.shift())}return api.do(L.shift())};
-  const api={fx,names:Object.keys(P),do(n){api.last=n;clips=[];return P[n]()},next,
+  const api={fx,boing,stop(){clips=[];spring.x=spring.v=0;Object.assign(o,{x:0,y:0,z:0,rx:0,ry:0,rz:0,s:1,sq:0,wk:0,sh:0});L=[];fx.clear()},names:Object.keys(P),do(n){api.last=n;clips=[];return P[n]()},next,
     update(dt){dt=Math.min(dt,.05);now+=dt;for(const c of clips.slice()){if(now<c.t0)continue;const u=c.d?Math.min(1,(now-c.t0)/c.d):1;c.f(u);if(u>=1){clips.splice(clips.indexOf(c),1);c.end?.()}}
       for(let i=0,n=Math.max(1,Math.ceil(dt/.01)),q=dt/n;i<n;i++){spring.v+=(-190*spring.x-11*spring.v)*q;spring.x+=spring.v*q}
       const S=o.s>1?1+(o.s-1)*big:o.s,sq=Math.max(-.3,Math.min(.3,spring.x-o.sq)),sy=S*(1+sq),sx=S*(1-sq*.5),c=h*.5;qy.setFromEuler(e.set(0,o.ry+.12*o.sh*Math.sin(now*44),0));qx.setFromEuler(e.set(o.rx,0,o.rz));grp.quaternion.copy(qy).multiply(qx);grp.scale.set(sx,sy,sx);

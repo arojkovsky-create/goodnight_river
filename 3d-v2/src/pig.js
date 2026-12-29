@@ -36,7 +36,7 @@ export const leap={...stand,...smile,head:[-.10,0,0],handL:[.22,.34,.52],handR:[
 export const splat={...stand,...smile,root:[0,-.16,0],handL:[.42,.09,.40],handR:[-.42,.09,.40],elbowL:[.8,.3,.4],elbowR:[-.8,.3,.4],footL:[.40,.09,-.50],footR:[-.40,.09,-.50],lid:.9,lidLow:.7,jaw:[.30,0,0]};
 // what the pig does as a guest in somebody else's home (see guest.js)
 const front={...stand,...calm},fs={...front,...smile},hop=(y,p={})=>({...fs,root:[0,y,0],handL:[.21,.09+y,.215],handR:[-.21,.09+y,.215],footL:[.22,.09+y,-.47],footR:[-.22,.09+y,-.47],...p});
-export const act={height:1.36,helmet:.50,helmetAt:[0,.14,.12],rest:front,
+export const act={walk:stand,height:1.36,helmet:.50,helmetAt:[0,.14,.12],rest:front,
   greet:[[0,{...front,browLY:.02,browRY:.02}],[.4,{...fs,root:[0,-.06,0]}],[.6,hop(.16,{jaw:[.4,0,0]})],[.85,hop(0,{jaw:[.2,0,0]})],[1.15,{...fs,root:[0,-.06,0]}],[1.35,hop(.16,{jaw:[.4,0,0]})],[1.6,hop(0)],[2.2,{...fs,handR:[-.26,.40,.46],handRRot:[-.5,0,0],head:[0,.1,.14]}],[2.6,{handR:[-.34,.34,.46]}],[2.95,{handR:[-.22,.42,.46]}],[3.3,{handR:[-.34,.34,.46]}],[3.7,fs]],
   laugh:[0,1,2,3,4,5].map(i=>[i*.2,{...fs,root:[0,i%2?.02:-.03,0],jaw:[i%2?.12:.36,0,0],lid:.6,lidLow:.7,head:[-.06+(i%2)*.12,0,i%2?.12:-.08]}]).concat([[1.4,fs]]),
   sleepy:[[0,{...front,lid:.5,neck:[.12,0,0]}],[.8,{...front,jaw:[.62,0,0],lid:1,lidLow:.4,head:[-.22,0,.12],earL:[.35,0,-.2],earR:[.35,0,.2]}],[2.7,{...front,lid:.6,neck:[.14,0,0],head:[.06,0,.08]}],[3.4,{...lie,lid:.55}],[5,{lid:.65}]],
