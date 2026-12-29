@@ -38,7 +38,7 @@ export const ah={...stand,root:[0,.01,-.05],neck:[-.20,0,0],head:[-.30,0,0],jaw:
 export const choo={...stand,root:[0,-.06,-.10],neck:[.34,0,0],head:[.26,0,0],jaw:[.62,0,0],lid:1,lidLow:.7,earL:[-.4,0,.5],earR:[-.4,0,-.5],handL:[.27,.13,.36],handR:[-.27,.13,.36]};
 // what the cow does as a guest in somebody else's home (see guest.js)
 const front={...stand,...calm},fs={...front,...smile},gm={...moo,chest:[-.05,0,0],neck:[-.12,0,0],head:[-.16,0,.03]};
-export const act={height:1.88,helmet:.58,helmetAt:[0,.06,.16],rest:front,
+export const act={walk:stand,height:1.88,helmet:.58,helmetAt:[0,.06,.16],rest:front,
   greet:[[0,{...front,browLY:.015,browRY:.015}],[.5,{...front,root:[0,-.02,-.02],neck:[.10,0,0]}],[.9,gm],[2.3,fs],[2.8,{neck:[.14,0,0],head:[.12,0,.10]}],[3.2,fs],[3.6,{neck:[.14,0,0],head:[.12,0,-.10]}],[4,fs]],
   laugh:[0,1,2,3,4,5].map(i=>[i*.24,{...fs,jaw:[i%2?.10:.30,0,0],lid:.7,lidLow:.6,neck:[-.06+(i%2)*.10,0,0],head:[-.08+(i%2)*.10,0,i%2?.10:-.06]}]).concat([[1.6,{handL:paw.handL,handLRot:paw.handLRot}],[2.1,fs]]),
   sleepy:[[0,{...front,lid:.5,neck:[.14,0,0]}],[.8,{...yawn,neck:[-.12,0,0],head:[-.20,0,.10],chest:[0,0,0]}],[2.8,{...front,lid:.6,neck:[.16,0,0],head:[.1,0,.08]}],[3.6,{...kneel,neck:[0,0,0],head:[.02,0,0]}],[4.8,{...lie,neck:[.10,0,0],head:[.04,0,.05]}],[6,{lid:.6}]],

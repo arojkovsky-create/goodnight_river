@@ -51,4 +51,4 @@ export const make=async base=>new FrogRig(await loadFrog(base),sit,soft);
 
 const quake=n=>[...Array(n)].flatMap((_,i)=>[[i*.55,breatheIn],[i*.55+.22,{...croak,lid:.9}]]);
 // as a guest in somebody else's home (guest.js)
-export const act={height:1.6,seat:.5,seatZ:0,helmet:.40,helmetAt:[0,.19,.05],rest:{...sit,...calm},greet:[[0,wave1],[.4,wave2],[.75,wave1],[1.1,wave2],[1.45,wave1]],laugh:[...quake(3),[1.9,{...sit,...smile}]],sleepy:[[0,drowsy],[.9,yawn],[2.9,drowsy]],night:[[0,{...drowsy,lid:.8}],[1.2,asleep]]};
+export const act={walk:squat,fly:leap,down:{...squat,lid:.10,lidLow:.12,head:[-.18,0,0]},height:1.6,seat:.5,seatZ:0,helmet:.40,helmetAt:[0,.19,.05],rest:{...sit,...calm},greet:[[0,wave1],[.4,wave2],[.75,wave1],[1.1,wave2],[1.45,wave1]],laugh:[...quake(3),[1.9,{...sit,...smile}]],sleepy:[[0,drowsy],[.9,yawn],[2.9,drowsy]],night:[[0,{...drowsy,lid:.8}],[1.2,asleep]]};

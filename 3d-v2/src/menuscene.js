@@ -1,13 +1,13 @@
-// Menu: the three children stand on a little pier over the evening river. Tap a child to play as that child.
+// Menu: Matvey and Eva stand on a little pier over the evening river. Tap a child to play as that child.
 // menuScene(app, base, snd, {winter, valley, setNight}) ; answers with app.on.start({hero, winter, cartoon}).
 import * as T from 'three/webgpu';import {uniformArray,Loop,Fn,exp,attribute,color,float,vec2,vec3,mix,smoothstep,uniform,pow,saturate,dot,normalize,sin,abs,uv,texture,normalView,normalWorld,positionWorld,positionGeometry,cameraPosition,lights,bumpMap,mx_noise_float,fract,instanceIndex} from 'three/tsl';
 import {loadValley} from './valley.js';import {loadPak} from './pak.js';import {S} from './sky.js';import {rim,rng} from './character.js';import {make,LIT,setLights,forMap} from './hero.js';import {hint} from './app.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z),ease=u=>u<=0?0:u>=1?1:1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2);
 const gold=(rimd)=>{const M=new T.MeshBasicNodeMaterial({fog:false});const n=normalView,l=saturate(n.y.mul(.55).add(n.x.mul(-.30)).add(n.z.mul(.35)).add(.12)),b=mix(vec3(.30,.075,.012),vec3(.95,.42,.06),smoothstep(.0,.45,l)),c=mix(b,vec3(1.25,.86,.30),smoothstep(.40,.85,l));const sp=pow(saturate(dot(n,normalize(vec3(-.35,.62,.70)))),26);const u=attribute('uv','vec2');M.colorNode=c.mul(mix(float(.80),float(1.12),smoothstep(-.1,.6,u.y))).add(vec3(1,.9,.65).mul(sp).mul(.75)).add(vec3(.9,.25,.45).mul(pow(float(1).sub(saturate(n.z)),3)).mul(.35));return M};
 const plateMat=()=>{const M=new T.MeshBasicNodeMaterial({fog:false});const n=normalView;M.colorNode=mix(vec3(.055,.018,.050),vec3(.20,.075,.10),saturate(n.y.mul(.6).add(.35)));return M};
-export async function menuScene(app,base,snd=()=>{},o={}){
+export async function menuScene(app,base,snd=()=>{},o={}){const game_=o.game;
   const s=app.scene,own=!o.valley;let fov0,miss0,on0,rim0,winter=!!o.winter;const night=()=>winter?.50:.30,setNight=o.setNight||(v=>{nightG=v});let nightG=night();
-  const [val,pk,ti,mat,uly,eva,wt]=await Promise.all([o.valley||loadValley(app,base),loadPak(base+'menu.bin'),fetch(base+'title.json').then(r=>r.json()),...(o.kids||[make(base,'mat',{hair:.85}),make(base,'uly',{hair:.85}),make(base,'eva')]),new T.TextureLoader().loadAsync(base+'tex/wood.jpg')]);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.colorSpace=T.SRGBColorSpace;wt.anisotropy=8;
+  const [val,pk,ti,mat,eva,wt]=await Promise.all([o.valley||loadValley(app,base),loadPak(base+'menu.bin'),fetch(base+'title.json').then(r=>r.json()),...(o.kids||[make(base,'mat',{hair:.85}),make(base,'eva')]),new T.TextureLoader().loadAsync(base+'tex/wood.jpg')]);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.colorSpace=T.SRGBColorSpace;wt.anisotropy=8;
   const mood=()=>{rim.cool.value.set(0xff7a58);rim.coolDir.value.set(-.62,.42,-.55);rim.coolAmt.value=1.15;rim.warm.value.set(0x8a6cff);rim.warmDir.value.set(.8,.3,-.4);rim.warmAmt.value=.45;
   LIT.dir.value.set(.55,.55,.75).normalize();LIT.col.value.set(1,.80,.62);LIT.hair.value=.62;LIT.skin.value=.17};
   const G=new T.Group;s.add(G);const DY=.66,cx=-1.45;
@@ -16,7 +16,7 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   const key=new T.DirectionalLight(0xffd2a6,2.45),fill=new T.DirectionalLight(0xb48cff,.55),hemi=new T.HemisphereLight(0xb79af0,0x8a5a58,1.0);key.position.set(2.6,3.4,5);fill.position.set(-4,1.2,3);for(const l of[key,fill,hemi]){l.updateMatrixWorld();if(l.target)l.target.updateMatrixWorld()}
   const torchL=new T.PointLight(0xffc878,0,2.6,1.6);const vf=V(),hl=lights([val.sun,key,fill,hemi,torchL]),dl=lights([val.sun,fill,hemi,torchL]);
   // soft contact shadow under the slippers and a long evening shadow toward the viewer
-  const ft=uniformArray(Array.from({length:6},()=>new T.Vector4(0,-9,0,1)),'vec4');const feetAO=Fn(()=>{const k=float(1).toVar(),p=positionWorld;Loop(6,({i})=>{const f=ft.element(i),x=p.x.sub(f.x),z=p.z.sub(f.z.add(.03)),q=x.mul(x).mul(190).add(z.mul(z).mul(62));k.mulAssign(float(1).sub(exp(q.negate()).mul(.80).mul(f.w)));const a=z.sub(.42),c=x.sub(z.mul(.42)),r=c.mul(c).mul(72).add(a.mul(a).mul(5.5));k.mulAssign(float(1).sub(exp(r.negate()).mul(.27)))});return k});
+  const ft=uniformArray(Array.from({length:4},()=>new T.Vector4(0,-9,0,1)),'vec4');const feetAO=Fn(()=>{const k=float(1).toVar(),p=positionWorld;Loop(4,({i})=>{const f=ft.element(i),x=p.x.sub(f.x),z=p.z.sub(f.z.add(.03)),q=x.mul(x).mul(190).add(z.mul(z).mul(62));k.mulAssign(float(1).sub(exp(q.negate()).mul(.80).mul(f.w)));const a=z.sub(.42),c=x.sub(z.mul(.42)),r=c.mul(c).mul(72).add(a.mul(a).mul(5.5));k.mulAssign(float(1).sub(exp(r.negate()).mul(.27)))});return k});
   // ---- pier: worn planks on posts
   const R=rng(12),wood=(tint,k=1,sh)=>{const M=new T.MeshStandardNodeMaterial({roughness:.86});const w=texture(wt,uv()),l=dot(w.rgb,vec3(.33)),v=attribute('pv','float');const top=saturate(normalWorld.y);let c=mix(vec3(l.mul(1.5)),w.rgb.mul(1.7),.45).mul(color(tint)).mul(v);c=mix(c,vec3(.80,.87,1),smoothstep(.5,.85,normalWorld.y.add(mx_noise_float(positionWorld.mul(5)).mul(.35))).mul(S.winter).mul(.92));if(sh)c=c.mul(feetAO().toVar());M.colorNode=c;M.emissiveNode=c.mul(mix(vec3(.17,.12,.16),vec3(.42,.31,.42),top)).mul(k);M.normalNode=bumpMap(l,float(1.6));M.lightsNode=dl;return M};
   const geos=[];const plank=(w,h,d,x,y,z,ry,rz,u0,v)=>{const g=new T.BoxGeometry(w,h,d,Math.max(2,Math.round(w/.09)),2,6),p=g.attributes.position,uvA=g.attributes.uv,q=V();const pv=new Float32Array(p.count).fill(v),sx=R()*9;
@@ -37,7 +37,7 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   const lantern=p=>{const g=new T.Group;g.position.copy(p);const add=(geo,m,y=0)=>{const q=new T.Mesh(geo,m);q.position.y=y;q.castShadow=m==iron;g.add(q);return q};const L=a=>new T.LatheGeometry(a.map(q=>new T.Vector2(...q)),28);add(L([[.001,0],[.085,0],[.092,.012],[.075,.028],[.066,.034]]),iron);add(L([[.066,.034],[.078,.09],[.074,.16],[.052,.20]]),glassM);add(L([[.10,.190],[.088,.206],[.050,.236],[.020,.262],[.001,.268]]),iron);add(new T.TorusGeometry(.034,.006,8,24),iron,.296);for(let i=0;i<4;i++){const a=i*Math.PI/2+.4,b=add(new T.CylinderGeometry(.0055,.0055,.168,8),iron,.112);b.position.x=Math.cos(a)*.080;b.position.z=Math.sin(a)*.080}add(new T.CylinderGeometry(.020,.022,.05,18),new T.MeshBasicNodeMaterial({color:0xffd9a0}),.055);const fg=new T.SphereGeometry(.017,18,14);{const p=fg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>0)p.setXYZ(i,p.getX(i)*(1-y/.021),y*2.7,p.getZ(i)*(1-y/.021))}}g.flame=add(fg,fl,.098);G.add(g);return g};
   const lan=[lantern(V(PX[2][0],DY+PX[2][2]-.01,PX[2][1])),lantern(V(PX[3][0],DY+PX[3][2]-.01,PX[3][1]))];
   // ---- the children
-  const K={mat:{g:mat,x:cx-1.02,z:z0+.98,yaw:.34,hero:'matyusha'},uly:{g:uly,x:cx-.10,z:z0+.70,yaw:.06,hero:'ulyasha'},eva:{g:eva,x:cx+.80,z:z0+1.10,yaw:-.24,hero:'eva'}},ids=['mat','uly','eva'];
+  const K={mat:{g:mat,x:cx-.62,z:z0+.96,yaw:.26,hero:'matvey'},eva:{g:eva,x:cx+.52,z:z0+1.06,yaw:-.22,hero:'eva'}},ids=['mat','eva'];
   for(const k in K){const q=K[k];q.id=k;q.home={x:q.x,z:q.z,yaw:q.yaw};q.head=()=>q.g.ch.B.head.getWorldPosition(V()).add(V(0,.07,0))}
   // everybody back to their places, also when a child returns from the map or the tent
   const places=()=>{for(const k in K){const q=K[k],r=q.g.ch.root;G.add(r);setLights(q.g.ch,hl);q.g.walk(0);q.g.wind=1;q.g.lookAt=null;r.position.set(q.x,DY,q.z);r.rotation.set(0,q.home.yaw,0);r.scale.setScalar(1);q.yawG=q.home.yaw;q.g.torch.set(false);q.g.torch.show(k=='mat');q.g.act.stand()}mat.act.torch(true)};
@@ -46,6 +46,8 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   {const n=34,m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}),i=float(instanceIndex),a=fract(i.mul(.6180)),b=fract(i.mul(.7548)),d=fract(i.mul(.5698)),t=S.t;m.positionNode=positionGeometry.mul(a.mul(.5).add(.6)).add(vec3(a.sub(.5).mul(8).add(cx),b.mul(1.9).add(DY+.15),d.mul(7.5).add(z0-5.5))).add(vec3(sin(t.mul(.37).add(a.mul(40))).mul(.6),sin(t.mul(.53).add(b.mul(40))).mul(.28),sin(t.mul(.31).add(d.mul(40))).mul(.6)));const f=saturate(dot(normalize(normalWorld),normalize(cameraPosition.sub(positionWorld))));m.colorNode=vec3(1.0,.78,.22).mul(pow(f,5)).mul(.75).add(vec3(3,2.7,1.3).mul(smoothstep(.955,.985,f))).mul(pow(sin(t.mul(a.mul(1.1).add(.7)).add(b.mul(50))).mul(.5).add(.5),2)).mul(float(1).sub(S.winter));const q=new T.InstancedMesh(new T.SphereGeometry(.055,20,14),m,n);q.frustumCulled=false;q.renderOrder=7;G.add(q)}
   // ---- lettering, solid and golden, hung in front of the camera
   const goldM=gold(),plM=plateMat(),TG=new T.Group;s.add(TG);const mkWord=(tag,sc,y,par)=>{const w=new T.Group;w.scale.setScalar(sc);w.position.y=y;par.add(w);w.L=ti[tag].l.map((q,i)=>{const g=new T.Group;for(const [n,m] of[[q.n,goldM],[q.n+'_b',plM]]){const M=pk[n];M.material=m;M.castShadow=M.receiveShadow=false;M.frustumCulled=false;g.add(M)}g.position.x=q.x;g.x0=q.x;g.i=i;w.add(g);return g});w.W=ti[tag].w;return w};
+  // «Матвей» is put together from letters that are already there: М, а, т of its own word, в of «Ева», е of «река», й of «Спокойной»
+  {const box=n=>{const g=pk[n].geometry;g.boundingBox||g.computeBoundingBox();return g.boundingBox},K_=(box('mat1').max.y-box('mat1').min.y)/(box('b9').max.y-box('b9').min.y),L=[['mat0',1],['mat1',1],['mat2',1],['eva1',1],['b7',K_],['a8',K_]];let x=0;const O=L.map(([n,k],i)=>{const b=box(n),w=(b.max.x-b.min.x)*k,c=(b.max.x+b.min.x)/2*k,name='mv'+i;for(const q of['','_b']){const m=pk[name+q]=new T.Mesh(pk[n+q].geometry);m.scale.setScalar(k)}const o={n:name,x:x+w/2-c};x+=w+.075;return o});x-=.075;for(const o of O)o.x-=x/2;ti.mat={l:O,w:x}}
   const wa=mkWord('a',1,.24,TG),wb=mkWord('b',.90,-.56,TG);const all=[...wa.L,...wb.L];let hop=-9,tIn=0;
   const names={};for(const k of ids){const g=new T.Group;G.add(g);names[k]={g,w:mkWord(k,.30,0,g),u:0,t:0};g.visible=false}
   // ---- the "cartoon" sign: a wooden disc with a golden play triangle; the lamp behind it lights up when it is on
@@ -71,16 +73,15 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   const turnTo=(q,p)=>{const a=Math.atan2(p.x-q.x,p.z-q.z)-q.home.yaw;return Math.max(-.62,Math.min(.62,a))};
   const D={
     choose(id){const q=K[id];if(pick===q){if(state=='picked'&&tp_>.7)D.go();return}
-      if(pick)names[pick.id].t=0;pick=q;state='picked';tp_=0;h.hide();snd(id+'_hello');names[id].t=1;nearTo(q);const f=app.view.p.clone();q.yawG=Math.atan2(f.x-q.x,f.z-q.z)*.8;look(q,app.cam.position);
-      if(id=='mat')q.g.act.wave();else if(id=='uly')q.g.act.wave();else{q.g.act.cheer();q.g.play([[1.7,()=>q.g.act.wave()]],{clear:false})}
+      if(pick)names[pick.id].t=0;pick=q;state='picked';tp_=0;h.hide();snd(id+'_giggle');game_?.back.cast(q.hero);names[id].t=1;nearTo(q);const f=app.view.p.clone();q.yawG=Math.atan2(f.x-q.x,f.z-q.z)*.8;look(q,app.cam.position);
+      if(id=='mat')q.g.act.wave();else{q.g.act.cheer();q.g.play([[1.7,()=>q.g.act.wave()]],{clear:false})}
       for(const k of ids)if(k!=id){const r=K[k];r.yawG=r.home.yaw;look(r,q.head());r.g.play([[.25,{head:[-.02,turnTo(r,q)*.8,0],chest:[.01,turnTo(r,q)*.25,0],...r.g.P.happy}],[.7,()=>{if(k!='mat')r.g.act.clap()}]])}},
     go(){if(state=='gone')return;state='gone';snd('menu_start');pick.g.act.laugh();setTimeout(()=>app.on.start&&app.on.start({hero:pick.hero,winter,cartoon}),app.manual?0:900)},
     cartoon(v=!cartoon){cartoon=v;snd(v?'cartoon_on':'cartoon_off');sw=1},
     season(v=!winter){winter=v;setNight(night());shake=1;snd('snow_globe');for(const k of ids)if(k!='mat')K[k].g.act[v?'wonder':'clap']();mat.act.wave();idle=0},
     title(){hop=app.t;snd('chime')},
-    gag(){const L=[()=>{snd('uly_look');uly.play([[0,{...uly.P.point,...uly.P.happy,look:[.45,.02],head:[-.02,.34,-.04]}],[2.5,{...uly.P.stand}],[2.9,uly.P.calm]]);for(const k of['mat','eva']){const g=K[k].g;g.play([[.4,{head:[-.03,.30,0],look:[.3,.05],...g.P.happy}],[2.6,{head:g.P.stand.head,look:[0,0]}],[3,g.P.calm]])}},
-        ()=>{snd('eva_wow');eva.act.wonder()},()=>{snd('eva_giggle');eva.act.laugh()},()=>{snd('mat_torch');mat.play([[0,{...mat.P.torch,handR:mat.P.h(-1,.10,-.40,.62),handRRot:[-.25,-.35,0],head:[-.05,-.12,.05],...mat.P.happy}],[.8,{handRRot:[-.25,.45,0],head:[-.05,.22,-.03]}],[1.7,{handRRot:[-.20,-.30,0],head:[-.04,-.15,0]}],[2.6,{...mat.P.stand,...mat.P.torch}],[3.2,mat.P.calm]])},
-        ()=>{snd('uly_giggle');uly.act.laugh()},()=>{snd('eva_clap');eva.act.clap()},()=>{snd('mat_yawn');mat.act.yawn()}];L[seen++%L.length]()}};
+    gag(){const L=[()=>{snd('eva_giggle');eva.act.wonder()},()=>{snd('eva_giggle');eva.act.laugh()},()=>{snd('mat_torch');mat.play([[0,{...mat.P.torch,handR:mat.P.h(-1,.10,-.40,.62),handRRot:[-.25,-.35,0],head:[-.05,-.12,.05],...mat.P.happy}],[.8,{handRRot:[-.25,.45,0],head:[-.05,.22,-.03]}],[1.7,{handRRot:[-.20,-.30,0],head:[-.04,-.15,0]}],[2.6,{...mat.P.stand,...mat.P.torch}],[3.2,mat.P.calm]])},
+        ()=>{snd('mat_giggle');mat.act.laugh()},()=>{snd('eva_clap');eva.act.clap()},()=>{snd('mat_yawn');mat.act.yawn()}];L[seen++%L.length]()}};
   let taps0=[];const taps=[];taps.push(...ids.map(k=>({name:k,r:k=='eva'?.40:.46,bias:1,at:()=>{const q=K[k];return V(q.x,DY+q.g.ch.meta.height*.62,q.z)},do:()=>D.choose(k)})),...ids.map(k=>({name:k,r:.32,bias:1,at:()=>V(K[k].x,DY+.28,K[k].z),do:()=>D.choose(k)})),
     {name:'season',r:.24,bias:2,at:()=>globe.localToWorld(V(0,.60,0)),do:()=>D.season()},
     {name:'cartoon',r:.30,bias:2,at:()=>sign.localToWorld(V(0,.72,0)),do:()=>D.cartoon()},{name:'title',r:.9,at:()=>TG.position.clone(),do:D.title},{name:'titleL',r:.6,at:()=>TG.localToWorld(V(-1.5,0,0)),do:D.title},{name:'titleR',r:.6,at:()=>TG.localToWorld(V(1.5,0,0)),do:D.title},
@@ -89,7 +90,7 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   let u0=0;
   const step=(t,dt)=>{if(own)val.update(t,dt);
     {const k=1-Math.exp(-dt*1.5);S.winter.value+=((winter?1:0)-S.winter.value)*k;if(own)S.night.value+=(nightG-S.night.value)*k;shake*=Math.exp(-dt*2.2);swirl.value+=dt*shake*1.6;globe.b.rotation.z=.16*Math.sin(t*17)*shake;globe.b.scale.setScalar(1+.12*shake+.012*Math.sin(t*2.1))}
-    idle+=dt;u0+=dt;if(state=='in'&&u0>.4){cam('wide');state='wait';snd('menu_welcome')}
+    idle+=dt;u0+=dt;if(state=='in'&&u0>.4){cam('wide');state='wait';snd('chime')}
     for(const k of ids){const q=K[k],r=q.g.ch.root;let d=q.yawG-r.rotation.y;r.rotation.y+=d*(1-Math.exp(-dt*3.4));q.g.update(dt);['L','R'].forEach((S_,i)=>{const e=q.g.ch.B['foot'+S_].getWorldPosition(vf),j=ids.indexOf(k)*2+i;ft.array[j].set(e.x,e.y,e.z,Math.max(0,1-Math.max(0,e.y-DY-q.g.ch.meta.joints.an[1])*7))})}
     const n=names;for(const k of ids){const w=n[k];w.u+=(w.t-w.u)*(1-Math.exp(-dt*5));w.g.visible=w.u>.02;const q=K[k],p=q.head();w.g.position.set(q.x+(app.cam.aspect<1?.10:0),DY+q.g.ch.meta.height+(k=='mat'?.30:.15),q.z+.10);w.g.quaternion.copy(app.cam.quaternion);w.g.scale.setScalar(Math.min(1,app.cam.aspect*1.12));w.age=w.t?(w.age||0)+dt:0;w.w.L.forEach((l,i)=>{const e=w.t?ease((w.age-.15-i*.06)/.5):w.u;l.scale.setScalar(Math.max(.001,e));l.position.y=.03*Math.sin(t*2+i*.8);l.rotation.z=.05*Math.sin(t*1.6+i)})}
     if(state=='wait'||state=='in')app.view.w=app.cam.aspect<1?3.35:2.12;
@@ -99,7 +100,7 @@ export async function menuScene(app,base,snd=()=>{},o={}){
     cg.value+=((cartoon?1:0)-cg.value)*(1-Math.exp(-dt*6));sign.t.scale.setScalar(.32*(1+.05*Math.sin(t*2.4)+.22*sw+.10*cg.value));sign.rotation.z=.10*Math.sin(t*14)*sw;
     flame.value=.92+.08*Math.sin(t*9+Math.sin(t*5))+.04*Math.sin(t*17);lan.forEach((l,i)=>{l.k=(l.k||0)*Math.exp(-dt*2);l.flame.scale.set(1+.4*l.k,1+.10*Math.sin(t*11+i*2)+.05*Math.sin(t*19+i)+.7*l.k,1+.4*l.k);l.flame.rotation.z=.10*Math.sin(t*6+i*3)});
     if(mat.torch.pos){torchL.position.copy(mat.torch.pos).addScaledVector(mat.torch.dir,.35);torchL.intensity=1.1*mat.torch.on.value;torchL.updateMatrixWorld()}
-    if(state=='wait'){if(idle>next){D.gag();idle=0;next=4.6+Math.random()*1.6}const k=ids[Math.floor(t/3.4)%3],q=K[k];if(u0>4)h.show(V(q.x,DY+q.g.ch.meta.height*.55,q.z),.36);for(const k2 of ids)if(!K[k2].g.q.length)look(K[k2],app.cam.position)}
+    if(state=='wait'){if(idle>next){D.gag();idle=0;next=4.6+Math.random()*1.6}const k=ids[Math.floor(t/3.4)%ids.length],q=K[k];if(u0>4)h.show(V(q.x,DY+q.g.ch.meta.height*.55,q.z),.36);for(const k2 of ids)if(!K[k2].g.q.length)look(K[k2],app.cam.position)}
     if(state=='picked'){tp_+=dt;if(tp_>4.2)D.go()}h.update(t,dt)};
   let live=false;const show=v=>{G.visible=TG.visible=v};
   // open() puts the menu on, close({keep:'mat'}) takes it off and hands the chosen child over, ready for the map. Nothing is rebuilt.
@@ -110,9 +111,9 @@ export async function menuScene(app,base,snd=()=>{},o={}){
   const dispose=q=>{const kid=close(q);for(const g of[G,TG]){g.removeFromParent();g.traverse(q=>{q.geometry?.dispose();for(const x of[].concat(q.material||[]))x.dispose()})}return kid};
   if(!o.hold)open();
   return {D,K,val,lights:hl,TG,sign,globe,names,group:G,show,get state(){return state},get cartoon(){return cartoon},get winter(){return winter},open,close,dispose}}
-const HID={matyusha:'mat',ulyasha:'uly',eva:'eva'};
-// Loads and builds the menu and the three children once, silently and out of sight. Call it on the map's stage, after the valley.
-export async function prepareMenu(game){if(game.menu)return game.menu;const app=game.app,m=await menuScene(app,game.base,n=>game.snd(n),{valley:game.valley,setNight:v=>{game.nightG=v},hold:true});m.show(false);return game.menu=m}
+const HID={matvey:'mat',mat:'mat',eva:'eva'};
+// Loads and builds the menu and the two children once, silently and out of sight. Call it on the map's stage, after the valley.
+export async function prepareMenu(game){if(game.menu)return game.menu;const app=game.app,m=await menuScene(app,game.base,n=>game.snd(n),{game,valley:game.valley,setNight:v=>{game.nightG=v},hold:true});m.show(false);return game.menu=m}
 // The start of the evening. No files are read here if prepareMenu has run; may be opened again after the finale.
 // ?hero=eva&winter&cartoon skips the menu. Months from December to February open in winter.
 export async function openMenu(game,q=new URLSearchParams){const app=game.app,m=await prepareMenu(game),n0=game.nightG,mo=new Date().getMonth();if(!game.unl){game.unl=()=>game.sound.unlock();addEventListener('pointerdown',game.unl)}

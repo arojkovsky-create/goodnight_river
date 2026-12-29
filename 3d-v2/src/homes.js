@@ -13,6 +13,6 @@ export const HOME={
   carp:{files:['carp','jug'],at:[-.1,.1,7.4],r:1.1,near:[[.1,1.7,11.0],[-.1,-.1,7.4]],scene:()=>import('./carpscene.js').then(m=>m.carpScene),amb:'underwater_home'},
   duck:{files:['duck','reeds'],at:[1.4,.5,3.2],r:.95,near:[[.9,1.6,6.6],[1.4,.4,3.2]],scene:()=>import('./duckscene.js').then(m=>m.duckScene),winter:{}}};
 export const ANIMAL={fish:()=>import('./fish.js'),beaver:()=>import('./beaver.js'),hedgehog:()=>import('./hedgehog.js'),dog:()=>import('./dog.js'),bear:()=>import('./bear.js'),cat:()=>import('./cat.js'),carp:()=>import('./carp.js'),frog:()=>import('./frog.js'),cow:()=>import('./cow.js'),duck:()=>import('./duck.js'),pig:()=>import('./pig.js'),stork:()=>import('./stork.js')};
-// Matyusha: who sits in whose home
+// Matvey's evening: who sits in whose home (home: guest)
 export const SWAP={bear:'carp',dog:'frog',stork:'cow',beaver:'cat',cow:'hedgehog',pig:'stork',cat:'bear',hedgehog:'duck',duck:'dog',frog:'fish',fish:'pig',carp:'beaver'};
 export const TENT=()=>import('./tentscene.js').then(m=>m.openTent); // the child goes to bed

@@ -1,5 +1,5 @@
 // The children: smooth sculpted heads with expression morphs, strand hair, cloth, live eyes, finger bones.
-// loadHero(base,'mat'|'uly'|'eva') -> character for HeroRig (same interface as character.js + rig.js).
+// loadHero(base,'mat'|'eva') -> character for HeroRig (same interface as character.js + rig.js).
 import * as T from 'three/webgpu';
 import {attribute,color,float,vec2,vec3,vec4,mix,smoothstep,uniform,pow,saturate,dot,normalize,length,atan,sin,cos,abs,max,min,mx_noise_float,varying,normalWorld,normalLocal,cameraPosition,positionWorld,positionGeometry,modelWorldMatrix,transformNormalToView,bumpMap,mod,step,fract,sqrt,hash,fwidth} from 'three/tsl';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -86,9 +86,9 @@ export function makeTorch(g){const ch=g.ch,A=ch.meta.axes,k=ch.meta.hs*.92,G=new
   const lamp=new T.Object3D;lamp.position.y=.10;G.add(lamp);const T_={group:G,on,lamp,g:0,dir:new T.Vector3,show(v=true){G.visible=v},set(v){this.g=v?1:0},update(dt,t){on.value+=(this.g-on.value)*(1-Math.exp(-dt*(this.g?16:9)));lamp.getWorldPosition(_v);this.pos=(this.pos||new T.Vector3).copy(_v);this.dir.set(0,1,0).transformDirection(G.matrixWorld)}};G.traverse(o=>{o.frustumCulled=false});g.torch=T_;return T_}
 // the same child stands in the menu, on the map and in the tent: a material for each light is kept, so nothing is prepared again on the way
 export const setLights=(ch,node=null)=>ch.root.traverse(o=>{if(!o.isMesh||!o.material.isMeshStandardNodeMaterial)return;const L=o.lit||=new Map([[o.material.lightsNode||null,o.material]]);let M=L.get(node);if(!M){M=o.material.clone();M.lightsNode=node;L.set(node,M)}o.material=M});
-// ---- a ready child. make(base,'matyusha'|'ulyasha'|'eva') -> HeroRig with .P (poses), .walk(speed), .act.*, .torch
-const FILE={matyusha:'mat',ulyasha:'uly',mat:'mat',uly:'uly',eva:'eva'};
-export async function make(base,id='matyusha',o={}){const ch=await loadHero(base,FILE[id]||id,o),P=poses(ch),g=new HeroRig(ch,P.stand);g.P=P;g.id=id;makeTorch(g);if(o.torch===false)g.torch.show(false);const S=n=>o.snd&&o.snd(n),nm=ch.name;
+// ---- a ready child. make(base,'matvey'|'eva') -> HeroRig with .P (poses), .walk(speed), .act.*, .torch
+const FILE={matvey:'mat',mat:'mat',eva:'eva'};
+export async function make(base,id='matvey',o={}){const ch=await loadHero(base,FILE[id]||id,o),P=poses(ch),g=new HeroRig(ch,P.stand);g.P=P;g.id=id;makeTorch(g);if(o.torch===false)g.torch.show(false);const S=n=>o.snd&&o.snd(n),nm=ch.name;
   const back=(t,x={})=>[t,{...P.stand,...(g.torch.group.visible&&g.torch.g?P.torch:{}),...x}];
   // a hand that holds the torch keeps holding it, whatever the rest of the body does
   const ground={root:P.stand.root||[0,0,0],footL:P.stand.footL,footR:P.stand.footR,footLRot:P.stand.footLRot,footRRot:P.stand.footRRot};

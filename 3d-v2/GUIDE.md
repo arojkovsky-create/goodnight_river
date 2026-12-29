@@ -33,8 +33,11 @@
 - `app.js` camera far is now 700 so the sky dome shows. Take the new copy.
 - Outdoor example: `src/valleyview.html` + `src/valley.js`. Outdoor light bake: `kit/bake2.py`.
 
-## Matyusha's version
-Since 2026-12-28 (Anton): every animal lives in its OWN home, only the voices are swapped (audio.js). Guests, `guest.js` and `pranks.js` are no longer used by the game.
+## Two versions: Matvey and Eva (Anton, 2026-12-29)
+Two children, `matvey` and `eva` (Ulyasha is removed). Eva: every animal at home, own voice. Matvey, the funny one: homes AND voices mixed up (`SWAP` in homes.js, voices in audio.js).
+- Only the chosen child's 12 homes are in memory. `back.cast(who)` drops the other child's homes and builds the new ones behind the menu; `game.guestOf(id)` = who lives there tonight, or null.
+- `guest.js` = a guest's life in somebody else's home (walks, tries the owner's things, plays pranks). `mixup.js` = where it may walk and the one big joke of each of the 12 pairs. `pranks.js` = shared small jokes and particles. No timers, no new meshes after the build: jokes are generators, `reset()` must bring everything back. Test page `src/guestview.html?home=bear`.
+- Speech: nobody talks but the narrator, and only at the start (`intro_mat|eva`), when an animal falls asleep (Eva `good_night_<home>`, Matvey `mat_night_<guest>`, with the address «уважаемый ...») and once at the end (`all_asleep_mat|eva`). Texts in `audio-build/lines2.py`, `duo.py <audio> <new mp3>` puts them into the manifest. After `pack.py` run `duo.py` again.
 
 ## Homes are built once (preload, since 2026-12-28)
 - **First start must be fast.** On 2026-12-28 it took three minutes on a MacBook M2, because 1002 shader programs were compiled before the menu. Now the menu waits only for the river, the children and the menu itself (about 105 programs, 11 to 14 MB). Everything else is made behind it by `backstage.js`: New Year decorations, hidden things on the map, the 12 homes one after another, the tent of this evening's child.
@@ -55,12 +58,12 @@ Since 2026-12-28 (Anton): every animal lives in its OWN home, only the voices ar
 - Budget per home: under 8 MB of data, under 1.2 M triangles with fur, at most one shadow light.
 
 ## Heroes and menu (ready)
-- `src/hero.js`: `make(base,'matyusha'|'ulyasha'|'eva',{hair:.4,snd})` -> Rig with `.act` (stand, torch, wave, shh, yawn, laugh, cheer, clap, point, wonder, knock), `.P` poses, `.walk(speed)`, `.torch`. `forMap(rig)` returns the child that `Game.setHero` expects. Heights: 1.14, 1.33, 0.87. Call `rig.update(dt)` every frame. `src/mat.js, uly.js, eva.js` are thin `make/act` wrappers.
+- `src/hero.js`: `make(base,'matvey'|'eva',{hair:.4,snd})` -> Rig with `.act` (stand, torch, wave, shh, yawn, laugh, cheer, clap, point, wonder, knock), `.P` poses, `.walk(speed)`, `.torch`. `forMap(rig)` returns the child that `Game.setHero` expects. Heights: 1.14, 1.33, 0.87. Call `rig.update(dt)` every frame. `src/mat.js, uly.js, eva.js` are thin `make/act` wrappers.
 - `src/menuscene.js`: `menuScene(app,base,snd,{winter,valley,setNight})` answers through `app.on.start({hero,winter,cartoon})`; `dispose({keep:'mat'})` returns the chosen child ready for the map. `openMenu(game,q)` does the whole hand-over; `src/start.js` can become `export {openMenu} from './menuscene.js'`. Without `?winter` or `?summer` the season follows the month; the snow globe switches it.
 - `src/tentscene.js`: `tentScene(app,base,snd,{hero,winter,valley,setNight,say})`, the finale: wave, tent, torch off, asleep, then `app.on.asleep(hero)`. `openTent(game)` does it over the game's own valley and stars and resolves when the child sleeps; the scene is `game.tent`, with `dispose()`. Test page `src/tentview.html?hero=mat&winter`.
 - `shot.mjs`: an expression that returns a value gives a page screenshot (black in WebGPU) instead of the rendered frame; wrap it in `void(...)`.
 - Children re-sculpted 2026-12-28 after Anton's criticism. Their look follows the painted sprites `good-night-river/art/{uly,mat,eva}_*.webp`: round soft head, small nose and mouth, Ulyasha with long wavy auburn hair and plain pink pajamas. A solid `hairbase` shell sits under the strands.
 - Build and show are separate: `prepareMenu(game)` builds once (`game.menu`), `openMenu(game,q)` only shows it and can be called again; `prepareTent(game,hero)` builds (`game.tent_`), `openTent(game)` shows it and sets `game.tent`. Prepare starts no sounds, timers or clocks. The three children are shared by the menu, the map and the tent, so never dispose a hero's geometry when starting again.
 - `child.look(p)`: the child on the map looks at world point p while walking; `null` stops it.
-- Data: `mat|uly|eva.{glb,json,hair.bin}`, `menu.bin`, `title.json`. The .glb and .hair.bin files are gzip inside; `hero.js` unpacks them. `build.mjs` finds files by literal name in the code: check that `*.hair.bin` and the hero files are copied (names are built from the id).
-- Rebuild: `python3 kit/mat.py` (uly, eva); lettering `kit/title.py`, needs `pip install fonttools brotli` and npm `@fontsource/pacifico` (Pacifico, SIL OFL). Test pages: `src/heroview.html`, `src/menuview.html`.
+- Data: `mat|eva.{glb,json,hair.bin}`, `menu.bin`, `title.json`. The .glb and .hair.bin files are gzip inside; `hero.js` unpacks them. `build.mjs` finds files by literal name in the code: check that `*.hair.bin` and the hero files are copied (names are built from the id).
+- Rebuild: `python3 kit/mat.py` (eva); lettering `kit/title.py`, needs `pip install fonttools brotli` and npm `@fontsource/pacifico` (Pacifico, SIL OFL). Test pages: `src/heroview.html`, `src/menuview.html`.

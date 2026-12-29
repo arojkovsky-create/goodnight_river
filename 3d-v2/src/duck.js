@@ -22,7 +22,7 @@ export const duckRig=(ch,base=stand)=>new BirdRig(ch,base,birdSoft,{home:new T.V
 const J=(b,n)=>fetch(b+n+'.json').then(r=>r.json());
 export const make=async(base,n)=>duckRig(await loadDuck(base+'duck.glb',await J(base,'duck'),{fur:n?n*.6|0:0}));
 const flap=(t,on)=>[t,r=>{r.flapHz=3.2;r.flapAmp=on}],q=t=>[[t,{jaw:[.36],headR:[-.16,0,0],headP:[0,.95,.30]}],[t+.22,{jaw:[.04],headR:[0,0,0],headP:stand.headP}]],wag=(t,n=4)=>[...Array(n)].map((_,i)=>[t+i*.16,{tail:[0,i%2?.45:-.45,0]}]).concat([[t+n*.16,{tail:[0,0,0]}]]);
-export const act={height:1.22,rest:stand,greet:[...q(0),...q(.42),[1.0,openW],flap(1.1,.45),flap(2.3,0),[2.4,stand],...wag(2.8,6),...q(3.9)],
+export const act={walk:stand,wings:openW,height:1.22,rest:stand,greet:[...q(0),...q(.42),[1.0,openW],flap(1.1,.45),flap(2.3,0),[2.4,stand],...wag(2.8,6),...q(3.9)],
   laugh:[...q(0),...q(.34),...q(.68),...wag(.2,8),[1.6,stand]],
   sleepy:[[0,{lid:.5,headR:[.2,0,.08]}],[.8,{jaw:[.42],lid:1,headP:[0,.98,.20],headR:[-.45,0,0],chest:[-.12,0,0]}],[2.4,{...stand,lid:.6}],[3.2,{...sit,lid:.6}]],
   night:[[0,{lid:.75}],[.7,{headP:[.12,.78,.20],headR:[.25,1.4,0],neckLen:[.9]}],[1.7,{...asleep,headP:[.06,.66,.36],headR:[.62,.42,.12],neckBend:[0,0,0],nape:[0,-1,-.2],neckLen:[.85]}]],helmet:.36,helmetAt:[0,.10,.08]};

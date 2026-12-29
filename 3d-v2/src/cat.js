@@ -37,4 +37,4 @@ export const tongueLayer=g=>{const B=g.ch.B.tong,t=g.g('tong');if(!B)return;B.po
 export const make=async(base,n=62000)=>rig(await load(base,{count:n}),sit);
 // what the cat can do as a guest in somebody else's home (see guest.js)
 const paw=[[0,{...batUp,...smile,handL:[.24,.78,.46],handLRot:[-1.2,0,0]}],[.4,{handL:[.34,.74,.46],handLRot:[-1.2,0,-.4]}],[.8,{handL:[.24,.78,.46],handLRot:[-1.2,0,.1]}],[1.2,{handL:[.34,.74,.46],handLRot:[-1.2,0,-.4]}],[1.6,{...sit,...smile}]];
-export const act={height:1.48,rest:sit,greet:paw,laugh:[[0,washA],[.6,washB],[1.1,washA],[1.7,washB],[2.3,{...sit,...happy,head:[-.06,.05,.14]}],[3.4,sit]],sleepy:[[0,{...sit,lid:.6,head:[.10,0,.06]}],[.9,yawn],[2.8,{...sit,lid:.7,head:[.10,0,.06]}],[3.6,lie]],night:[[0,{...lie,lid:.7}],[1.4,asleep]],helmet:.60};
+export const act={walk:stand,height:1.48,rest:sit,greet:paw,laugh:[[0,washA],[.6,washB],[1.1,washA],[1.7,washB],[2.3,{...sit,...happy,head:[-.06,.05,.14]}],[3.4,sit]],sleepy:[[0,{...sit,lid:.6,head:[.10,0,.06]}],[.9,yawn],[2.8,{...sit,lid:.7,head:[.10,0,.06]}],[3.6,lie]],night:[[0,{...lie,lid:.7}],[1.4,asleep]],helmet:.60};

@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';import {attribute,color,float,vec2,vec3,mix,sm
 import {loadValley,HOMES} from './valley.js';import {S} from './sky.js';import {rim,rng} from './character.js';import {make,LIT,setLights} from './hero.js';import {hint} from './app.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z),sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 // stripes, trim, quilt patches for each child
-const LOOK={mat:{a:0x3f63b8,b:0xf6e7c6,trim:0xf0b545,q:[0x3f63b8,0xf0b545,0x3f8a92,0xb5495b]},uly:{a:0xe0577c,b:0xfdeee0,trim:0xf2b950,q:[0xe0577c,0xf7c6c9,0x7fae7a,0xf2b950]},eva:{a:0x8d6fcf,b:0xf9ecdf,trim:0xf08fae,q:[0x8d6fcf,0xf08fae,0x8cc3dc,0xf6dc9a]}};
+const LOOK={mat:{a:0x3f63b8,b:0xf6e7c6,trim:0xf0b545,q:[0x3f63b8,0xf0b545,0x3f8a92,0xb5495b]},eva:{a:0x8d6fcf,b:0xf9ecdf,trim:0xf08fae,q:[0x8d6fcf,0xf08fae,0x8cc3dc,0xf6dc9a]}};
 function surf(nu,nv,f){const p=new Float32Array((nu+1)*(nv+1)*3),u=new Float32Array((nu+1)*(nv+1)*2),ix=[];for(let j=0,k=0;j<=nv;j++)for(let i=0;i<=nu;i++,k++){const q=f(i/nu,j/nv);p.set(q,k*3);u[k*2]=i/nu;u[k*2+1]=j/nv;if(i<nu&&j<nv){const a=k,b=k+1,c=k+nu+1,d=c+1;ix.push(a,b,d,a,d,c)}}const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g}
 export async function tentScene(app,base,snd=()=>{},o={}){
   const s=app.scene,own=!o.valley,id=(o.hero||'eva').slice(0,3),Q=LOOK[id],night=()=>o.winter?.92:.86;let fov0,miss0,rim0,taps0=[];
@@ -75,7 +75,7 @@ export async function tentScene(app,base,snd=()=>{},o={}){
     off(){if(state!='bed')return;state='off';t0=0;h.hide();g.play([[0,{gripR:[.95,.9,1],...P.happy,look:[0,0]}],[.35,()=>{snd('torch_off');g.torch.set(false)}],[1.2,{...P.sleepy,neck:LIE.neck,head:[.12,-.50,.04],lid:[.45]}],[3.0,{...P.yawn,...armR,handRFollow:[0],neck:LIE.neck,head:[.02,-.50,.04],handL:LIE.handL,elbowL:LIE.elbowL,gripL:LIE.gripL,chest:[0,0,0],spine:[0,0,0]}],[4.6,{...P.calm,lid:[.7],head:[.12,-.52,.05]}],[6.0,{lid:[1],smile:[.55],head:[.10,-.60,.10],handRFollow:[0],handR:P.h(-1,.05,-.60,id=='eva'?1.0:.68),handRRot:[.75,.45,0],gripR:[.5,.55,.4],squint:[.1]}],[7.2,()=>snd('child_breath')]]);snd(id+'_yawn')},
     star(m){m.k=1;snd('chime')},wink(){if(state!='bed')return;g.play([[0,{...P.laughF,head:[.06,-.55,0]}],[1.3,{...P.happy,head:LIE.head}],[2.4,P.calm]]);snd(id+'_giggle')}};
   const step=(t,dt)=>{if(own){val.update(t,dt);S.night.value=night()}t0+=dt;g.update(dt);
-    if(state=='in'&&t0>.5){state='hello';t0=0;cam('wide');(o.say||snd)('tent_'+id);g.act.wave();g.play([[4.4,()=>g.act.yawn()]],{clear:false})}
+    if(state=='in'&&t0>.5){state='hello';t0=0;cam('wide');g.act.wave();g.play([[4.4,()=>g.act.yawn()]],{clear:false})}
     if(state=='hello'){if(t0>2.5)h.show(V(cx,GY+.5,cz+.6),.42);if(t0>8.5)D.enter()}
     if(state=='enter'&&(t0>1.7)){state='bed';t0=0;inBed();drift(false);hm.scale.setScalar(hk);app.stiff=.8;cam('bed',true);cam('face');app.dim.k=1.3;app.dim.g=1;g.play([[1.2,{...P.happy}],[3.6,P.calm],[4.4,{lid:[.35]}],[5.4,{lid:[.1]}]],{clear:false})}
     if(state=='bed'){if(t0>2.8)h.show((g.torch.pos||V(cx,GY+.5,cz)).clone().divideScalar(hk),.13/hk);if(t0>(app.autoDelay&&app.autoDelay<6?6:16))D.off();const a=t*.55;tb=1;spot.value.set(cx+.35*Math.sin(a),GY+1.25+.12*Math.sin(a*1.7),cz-.95-.05*Math.cos(a))}
