@@ -1,0 +1,7 @@
+cd /home/claude/w; H=$1;O=$2;Q=$3
+A=("(async()=>{adv(3);const t=app.taps.find(t=>t.name=='$H');t.do();adv(2.6);for(let i=0;i<60&&!game.on;i++){adv(.2);await new Promise(r=>setTimeout(r,5))}app.auto=false;window.L=[];const y=()=>new Promise(r=>setTimeout(r,0));const err=console.error;
+ window.go=async(h,mode)=>{await game.enter(h);const c=game.cur;let t=0;if(mode){c.D.greet();while(t<25&&c.state=='busy'){adv(.2,.05);t+=.2;await y()}const T=app.taps.filter(x=>!x.off);for(let k=0;k<6;k++){T[Math.random()*T.length|0]?.do();adv(.7,.05);await y()}for(let k=0;k<20&&c.state!='busy';k++){T[Math.random()*T.length|0]?.do();adv(.1,.05)}}const s0=c.state;game.bed();let u=0,p='',S=[],g=null;while(u<40&&c.state!='asleep'){adv(.2,.05);u+=.2;await y();if(c.state!=p){S.push(c.state+'@'+u.toFixed(1));p=c.state}}adv(5,.05);console.log(h,'pressed in',s0,'asleep',c.state=='asleep'?u.toFixed(1)+' s':'NEVER',S.join(' '));const im=await grab();app.on.asleep();for(let k=0;k<60&&(game.busy||game.st!=game.map);k++){adv(.2);await y()}return im}})()")
+for h in bear dog stork beaver cow pig cat hedgehog frog fish carp duck; do A+=("go('$h',1)"); done
+# second pass from the first moment
+A+=("(async()=>{game.asleep.clear();game.asleep.add('x');})()"); for h in bear dog stork beaver cow pig cat hedgehog frog fish carp; do A+=("go('$h',0)"); done
+TO=900000 timeout 1800 node shot.mjs "dist/index.html?manual&prep&child=$H&$Q" $O 480x270 5 "${A[@]}" 2>&1 | grep -v "ms$\|^load\|index count"

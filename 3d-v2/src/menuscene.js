@@ -67,7 +67,7 @@ export async function menuScene(app,base,snd=()=>{},o={}){const game_=o.game;
     fM.positionNode=positionGeometry.mul(a.mul(.7).add(.6)).mul(smoothstep(-.42,-.30,yy)).add(vec3(sin(an).mul(rr),yy.mul(R0*.86).add(C),sin(an.add(1.571)).mul(rr)));fM.colorNode=vec3(1.05,1.1,1.25);const fI=new T.InstancedMesh(new T.IcosahedronGeometry(.0042,0),fM,fn);fI.frustumCulled=false;ball.add(fI);
     const gM=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending});const nv=normalView,fr=pow(float(1).sub(saturate(nv.z)),2.6),sp=pow(saturate(dot(nv,normalize(vec3(-.45,.62,.62)))),90),s2=smoothstep(.80,.90,dot(nv,normalize(vec3(.55,-.35,.70)))).mul(.10);gM.colorNode=vec3(.62,.72,1).mul(fr).mul(.75).add(vec3(1.6,1.45,1.2).mul(sp)).add(vec3(1,.7,.8).mul(s2)).add(vec3(.02,.03,.06));const gl=add(new T.SphereGeometry(R0,48,32),gM,C,ball);gl.renderOrder=8}
   // ---- flow
-  const h=hint(s);let state='in',idle=0,pick=null,tp_=0,next=3.2,seen=0,sw=0;const cams={wide:[[cx+.05,1.86,z0+5.7],[cx+.10,1.93,z0+.8],2.12,1.36],far:[[cx+.3,2.7,z0+8.6],[cx,2.5,z0-1],3.6,2.2]};const cam=(k,now)=>app.look(...cams[k],now);
+  const h=hint(s);let state='in',auto=0,idle=0,pick=null,tp_=0,next=3.2,seen=0,sw=0;const cams={wide:[[cx+.05,1.86,z0+5.7],[cx+.10,1.93,z0+.8],2.12,1.36],far:[[cx+.3,2.7,z0+8.6],[cx,2.5,z0-1],3.6,2.2]};const cam=(k,now)=>app.look(...cams[k],now);
   const nearTo=q=>{const H=q.g.ch.meta.height,y=DY+H*.80;app.look([q.home.x*.72+cx*.28,y+.10,q.home.z+3.0],[q.home.x+.02,y+.09,q.home.z],1.05,.74)};
   const look=(q,p)=>{q.g.lookAt=p};
   const turnTo=(q,p)=>{const a=Math.atan2(p.x-q.x,p.z-q.z)-q.home.yaw;return Math.max(-.62,Math.min(.62,a))};
@@ -77,7 +77,7 @@ export async function menuScene(app,base,snd=()=>{},o={}){const game_=o.game;
       if(id=='mat')q.g.act.wave();else{q.g.act.cheer();q.g.play([[1.7,()=>q.g.act.wave()]],{clear:false})}
       for(const k of ids)if(k!=id){const r=K[k];r.yawG=r.home.yaw;look(r,q.head());r.g.play([[.25,{head:[-.02,turnTo(r,q)*.8,0],chest:[.01,turnTo(r,q)*.25,0],...r.g.P.happy}],[.7,()=>{if(k!='mat')r.g.act.clap()}]])}},
     go(){if(state=='gone')return;state='gone';snd('menu_start');pick.g.act.laugh();setTimeout(()=>app.on.start&&app.on.start({hero:pick.hero,winter,cartoon}),app.manual?0:900)},
-    cartoon(v=!cartoon){cartoon=v;snd(v?'cartoon_on':'cartoon_off');sw=1},
+    cartoon(v=!cartoon){cartoon=v;auto=0;snd(v?'cartoon_on':'cartoon_off');sw=1;game_?.onAuto?.(v)},
     season(v=!winter){winter=v;setNight(night());shake=1;snd('snow_globe');for(const k of ids)if(k!='mat')K[k].g.act[v?'wonder':'clap']();mat.act.wave();idle=0},
     title(){hop=app.t;snd('chime')},
     gag(){const L=[()=>{snd('eva_giggle');eva.act.wonder()},()=>{snd('eva_giggle');eva.act.laugh()},()=>{snd('mat_torch');mat.play([[0,{...mat.P.torch,handR:mat.P.h(-1,.10,-.40,.62),handRRot:[-.25,-.35,0],head:[-.05,-.12,.05],...mat.P.happy}],[.8,{handRRot:[-.25,.45,0],head:[-.05,.22,-.03]}],[1.7,{handRRot:[-.20,-.30,0],head:[-.04,-.15,0]}],[2.6,{...mat.P.stand,...mat.P.torch}],[3.2,mat.P.calm]])},
@@ -100,6 +100,8 @@ export async function menuScene(app,base,snd=()=>{},o={}){const game_=o.game;
     cg.value+=((cartoon?1:0)-cg.value)*(1-Math.exp(-dt*6));sign.t.scale.setScalar(.32*(1+.05*Math.sin(t*2.4)+.22*sw+.10*cg.value));sign.rotation.z=.10*Math.sin(t*14)*sw;
     flame.value=.92+.08*Math.sin(t*9+Math.sin(t*5))+.04*Math.sin(t*17);lan.forEach((l,i)=>{l.k=(l.k||0)*Math.exp(-dt*2);l.flame.scale.set(1+.4*l.k,1+.10*Math.sin(t*11+i*2)+.05*Math.sin(t*19+i)+.7*l.k,1+.4*l.k);l.flame.rotation.z=.10*Math.sin(t*6+i*3)});
     if(mat.torch.pos){torchL.position.copy(mat.torch.pos).addScaledVector(mat.torch.dir,.35);torchL.intensity=1.1*mat.torch.on.value;torchL.updateMatrixWorld()}
+    // the sign is lit and nobody is chosen: the child of the last evening goes
+    if(state=='wait'&&cartoon&&(auto+=dt)>3)D.choose(game_?.back.who=='eva'?'eva':'mat');
     if(state=='wait'){if(idle>next){D.gag();idle=0;next=4.6+Math.random()*1.6}const k=ids[Math.floor(t/3.4)%ids.length],q=K[k];if(u0>4)h.show(V(q.x,DY+q.g.ch.meta.height*.55,q.z),.36);for(const k2 of ids)if(!K[k2].g.q.length)look(K[k2],app.cam.position)}
     if(state=='picked'){tp_+=dt;if(tp_>4.2)D.go()}h.update(t,dt)};
   let live=false;const show=v=>{G.visible=TG.visible=v};

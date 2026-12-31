@@ -52,6 +52,12 @@ Two children, `matvey` and `eva` (Ulyasha is removed). Eva: every animal at home
 - Light and air over the river: `atmos.js` (rays, leaves, wind curls, lights on the water, moths, constellations, driven snow), cloud shadows `shade()` in `sky.js`, wind waves and snow glitter in `valley.js`.
 - Tests: `evening.sh hero query out cartoon|taps` plays a whole evening on dist; `act.sh` in the bear's case shows one game as a strip of frames.
 
+## Buttons over the picture (Anton, 2026-12-31)
+Three round buttons with captions, class `.k` in index.html, inside `#w` so that they turn with the picture.
+- «К реке» (`#b`): out of the home at any moment. If the animal already sleeps, it counts as put to bed.
+- «Спать» (`#z`): `game.bed()`; `toBed()` calls D.sleepy() from rest or full, D.night() from bed. In the middle of a game the picture dims for half a second, the home is reset() and then D.sleepy(). So every home needs: `state`, `reset()`, `D.sleepy()`, `D.night()`, and sleepy must start well right after reset. 5 to 10 s from the touch to sleep, checked for all homes and guests with test/bed.sh.
+- «Автопоказ» (`#g`): `game.show(on)` = `game.cartoon` + `app.autoDelay` 3 or 16, can be switched anywhere. In the menu it lights the wooden sign; if no child is chosen in 3 s, the child of the last evening goes by itself. Hidden during the finale.
+
 ## Speed on a tablet (since 2026-12-31)
 Anton: the game was unplayable on an iPad M4 opened from the Home Screen. Found with test/frame-stat.mjs: the river drew 8.5 to 11.4 million triangles in a frame (balls of the garlands, the sun shadow and the river mirror more than the homes). Now the worst river frame is about 3 million. three.js 0.188 was already the newest, engine time on the processor is 7 to 9 ms and did not change. The real iPad was never measured.
 - Budget: river about 3 M triangles in the worst frame (picture + sun shadow + mirror), a home under 1.7 M. Count after adding things. Hundreds of small copies (balls, bulbs, sparks) get the lowest geometry that still looks round.
