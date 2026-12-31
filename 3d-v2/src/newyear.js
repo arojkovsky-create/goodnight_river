@@ -12,7 +12,7 @@ export const newYearNow=(q,d=new Date())=>globalThis.NY||(q.has('ny')?q.get('ny'
 export async function openNewYear(game,o={}){const app=game.app,map=game.map,v=game.valley,G=new T.Group,W=game.walk;G.name='newyear';map.scene.add(G);const gy=(x,z)=>W.ground(x,z),lights=new Lights({lit:v.lit,seed:4}),nyS=nySounds(game.sound),snd=game.snd;S.winter.value=1;
   const keep=game.st;if(game.st!=map)throw Error('open the New Year from the valley');const fx=makeFx({scene:map.scene,cam:app.cam},{snd});
   // ---- the big tree
-  const H=o.H||3.1,ty=gy(...TREE)-.03,tree=new T.Group;tree.position.set(TREE[0],ty,TREE[1]);G.add(tree);const f=fir(H,{tiers:15,boughs:17,dens:1,seed:21,w:H*.36,snow:.8,needle:.026,nw:.0019});tree.add(f.group);
+  const H=o.H||3.1,ty=gy(...TREE)-.03,tree=new T.Group;tree.position.set(TREE[0],ty,TREE[1]);G.add(tree);const f=fir(H,{tiers:15,boughs:17,dens:.55,seed:21,w:H*.36,snow:.8,needle:.026,nw:.0029});tree.add(f.group);
   const tl=new Lights({seed:9,on:.12}),hp=[],bead=[];for(let i=0;i<=260;i++){const u=i/260,y=H*(.12+.80*u),a=u*7.5*6.2832,r=f.rad(y);hp.push(V(Math.sin(a)*r*.96,y,Math.cos(a)*r*.96));const b=a+3.14,q=f.rad(y+.03*H);bead.push(V(Math.sin(b)*q*.98,y+.018*H*Math.cos(a*7),Math.cos(b)*q*.98))}tl.path(hp,{step:.135,s:.033,drop:0,wire:0});tree.add(tl.build());
   {const cu=new T.CatmullRomCurve3(bead),L=cu.getLength(),n=Math.round(L/.052),B=[];for(let i=0;i<=n;i++)B.push({p:cu.getPointAt(i/n),s:.0125,c:'#e8b23c'});tree.add(balls(B))}
   {const B=[];f.tips.forEach((t,i)=>{if(i%2==0&&t.k<13&&t.p.y>.42)B.push({p:t.p.clone().add(V(0,-.075,0)),s:.062*(1.1-.45*t.k/14)*(i%6==0?1.25:1),c:GLASS[(i/2|0)%GLASS.length]})});tree.add(balls(B))}

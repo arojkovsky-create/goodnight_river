@@ -1,5 +1,5 @@
 // A sculpted character: skinned skin + real 3D fur blades + live eyes, lids and springs.
-import * as T from 'three/webgpu';
+import * as T from 'three/webgpu';import {fat} from './less.js';
 import {attribute,color,float,vec3,vec4,mix,smoothstep,normalView,normalLocal,positionLocal,positionViewDirection,uniform,vertexColor,pow,saturate,dot,normalize,length,atan,sin,mx_noise_float,varying,normalWorld,cameraPosition,positionWorld,max,clamp} from 'three/tsl';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
@@ -42,7 +42,7 @@ export function buildFur(body,{count=60000,len=.075,width=.0105,lift=.42,seed=7}
   const m=new T.SkinnedMesh(G,M);m.bind(body.skeleton,body.bindMatrix);m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;m.name='fur';m.userData.hat=hat;return m}
 // grows the blade out of its root before the bones take it along
 function blade(hat){const p=attribute('position','vec3').toVar(),n=normalize(attribute('normal','vec4').xyz).toVar(),fd=attribute('fd','vec4'),f=normalize(fd.xyz).toVar(),q=attribute('fp','vec4'),b=attribute('bv','vec2'),h=b.x,s=normalize(cross(f,n)).toVar(),L=q.x.mul(float(1).sub(fd.w.mul(hat)));// under a hat the coat lies flat
-  const w=q.y.mul(float(1).sub(pow(h,1.6))).mul(mix(.8,1,step(.01,h)));
+  const w=q.y.mul(fat).mul(float(1).sub(pow(h,1.6))).mul(mix(.8,1,step(.01,h)));
   positionLocal.assign(p.add(f.mul(L.mul(h).mul(float(1).sub(h.mul(.10))))).add(n.mul(L.mul(q.z).mul(sin(h.mul(1.9))).mul(.62).sub(min(.004,L.mul(.05))))).add(s.mul(b.y.mul(w).mul(.5))));
   normalLocal.assign(normalize(n.add(s.mul(b.y.mul(.28))).add(f.mul(h.mul(.18).add(q.w.mul(.6))))))}
 // colour of a blade as a square root, darker at the root; .a = height along the blade

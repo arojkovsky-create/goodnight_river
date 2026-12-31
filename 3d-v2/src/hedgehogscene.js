@@ -7,7 +7,7 @@ export async function hedgehogScene(app,base,snd=()=>{},o={}){
   const [home,b]=await Promise.all([loadBurrow(app,base),P.loadHedgehog(base,{furCount:app.furCount?app.furCount*.5|0:34000,quills:app.quills||6200})]);const U=home.U;
   const H=new T.Group;H.add(b.root);s.add(H);b.root.traverse(m=>{if(m.isMesh)m.material.lightsNode=home.charLights});H.scale.setScalar(1.12);thinShadow(b.root);H.position.set(-.50,.21,.30);
   const g=P.hedgehogRig(b,P.loaf),h=hint(s),wp=k=>b.B[k].getWorldPosition(V());
-  const ap=apple(home.charLights),apHome=V(.50,.165,.98),apT={u:0,g:0};ap.g.scale.setScalar(1.25);s.add(ap.g);const cm=new T.MeshStandardNodeMaterial({color:0xecd193,roughness:.8});cm.lightsNode=home.charLights;const cr=crumbs(s,new T.IcosahedronGeometry(.011,1),cm,36);
+  const ap=apple(home.charLights),apHome=V(.50,.165,.98),apT={u:0,g:0};ap.g.scale.setScalar(1.25);s.add(ap.g);const cm=new T.MeshStandardNodeMaterial({color:0xecd193,roughness:.8});cm.lightsNode=home.charLights;const cr=crumbs(s,new T.IcosahedronGeometry(.011,0),cm,36);
   const fx=party(app,home,snd),head=(y=.42,z=0)=>b.B.head.localToWorld(V(0,y,z)),toys=burrowToys(app,home,fx,snd,{bonk(){g.mv.bonk=1;g.mv.kick(-2.2);snd('bonk');fx.stars(head(.42),{n:7})},sneeze(){if(state=='hungry'||state=='full')D.gag('sneeze')}});
   g.mv.ground=(x,z)=>{const d=Math.min(1,Math.max(0,(Math.hypot(x,z)-.35)/.4));return d*(toys.ground(H.position.x+x*1.12,H.position.z+z*1.12)+.02-H.position.y)/1.12};
   let zt=4,ride=0,flip_=0,gags=0;const ph=V();

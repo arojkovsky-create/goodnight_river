@@ -1,0 +1,5 @@
+import fs from 'fs';const t=fs.readFileSync('/home/claude/w/src/app.js','utf8');const i=t.indexOf('pace(dt){'),j=t.indexOf('\n  run(){');globalThis.document={hidden:false};
+const pace=eval('({'+t.slice(i,j)+'})').pace;
+const sim=(name,ms,sec=60,o={})=>{const a={F:[],good:0,skip:20,lv:o.lv??1,steady:false,level(n){this.lv=Math.max(0,Math.min(5,n));this.F.length=0;this.skip=o.sk??20;log.push(T.toFixed(1)+'s>'+this.lv)},pace};let T=0;const log=[];while(T<sec){a.steady=o.build?T<o.build:false;const d=ms(a.lv,T)/1000;T+=d;a.pace(d)}console.log(name,'start',o.lv??1,log.slice(0,14).join(' '),log.length>14?'… '+log.length+' changes':'')};
+const cap=(x,q=1000/60)=>Math.max(q,Math.ceil(x/q-.05)*q);const K=[1.3,1,.75,.55,.4,.28];
+sim('terrible 900ms',l=>900*K[l]);sim('heavy 100ms',l=>cap(100*K[l]));sim('middle 28ms',l=>cap(28*K[l]),120);sim('fast',l=>cap(8*K[l]));sim('fast from saved 5',l=>cap(8*K[l]),120,{lv:5});sim('power saving 30fps',l=>cap(8*K[l],33.3));sim('edge 17.5 at 0',l=>cap(14*K[l]),200);sim('while building',l=>cap(60*K[l]),60,{build:30});

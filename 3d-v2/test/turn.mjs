@@ -1,0 +1,16 @@
+import {chromium} from '/home/claude/w/node_modules/playwright-core/index.mjs';import http from 'http';import fs from 'fs';
+const port=8200+Math.floor(Math.random()*20000),mt={js:'text/javascript',html:'text/html',json:'application/json',jpg:'image/jpeg'},ROOT=process.env.ROOT||'/home/claude/w/dist/';
+http.createServer((q,s)=>{try{let p=decodeURI(q.url.split('?')[0]);if(p=='/')p='/index.html';p=ROOT+p;s.setHeader('content-type',mt[p.split('.').pop()]||'application/octet-stream');s.end(fs.readFileSync(p))}catch(e){s.statusCode=404;s.end()}}).listen(port);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:'--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader --enable-unsafe-swiftshader'.split(' ')});
+const cx=await b.newContext({viewport:{width:288,height:384},hasTouch:true,isMobile:true,deviceScaleFactor:1});const p=await cx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()=='error'&&!/404/.test(m.text()))console.log('>',m.text().slice(0,300))});
+await p.goto(`http://localhost:${port}/?manual`);while(!await p.evaluate('!!window.ready'))await new Promise(r=>setTimeout(r,300));
+const info=()=>p.evaluate(()=>{const c=app.r.domElement,r=c.getBoundingClientRect(),t=document.getElementById('t').getBoundingClientRect();return JSON.stringify({turned:app.turned,cls:document.getElementById('w').className,btn:document.getElementById('t').classList.contains('on'),canvas:[c.width,c.height],box:[r.x,r.y,r.width,r.height].map(Math.round),t:[t.x,t.y].map(Math.round),aspect:+app.cam.aspect.toFixed(3)})});
+const shot=async n=>{await p.evaluate(()=>{adv(.2);app.around(()=>app.render())});fs.writeFileSync('/tmp/rot_'+n+'.jpg',Buffer.from((await p.evaluate(()=>grab())).split(',')[1],'base64'));await p.screenshot({path:'/tmp/rotp_'+n+'.png',timeout:60000}).catch(e=>console.log('shot',e.message.slice(0,80)))};
+const tb=async()=>{const t=await p.evaluate(()=>{const r=document.getElementById('t').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});await p.touchscreen.tap(...t);await new Promise(r=>setTimeout(r,1500));await p.evaluate(()=>adv(.2))};
+console.log('portrait',await info());await shot('0');
+const hero=()=>p.evaluate(()=>{app.cam.updateMatrixWorld();const t=app.taps.find(t=>t.name=='mat');const o=t.o||t.obj||t.mesh;return {keys:Object.keys(t)}});console.log(JSON.stringify(await hero()));
+await tb();console.log('t1',await info());await shot('1');await tb();console.log('t2',await info());await shot('2');
+// every turned state: ptr for four screen corners
+for(const k of[2,0,1]){console.log('state',await info());for(const[x,y]of[[30,30],[250,30]])console.log([x,y],await p.evaluate(([x,y])=>{app.r.domElement.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y}));return app.ptr.toArray().map(v=>+v.toFixed(2))},[x,y]));await tb()}
+console.log('now',await info());await p.setViewportSize({width:384,height:288});await new Promise(r=>setTimeout(r,1500));await p.evaluate(()=>adv(.2));console.log('landscape',await info());await shot('3');await p.setViewportSize({width:288,height:384});await new Promise(r=>setTimeout(r,1500));console.log('back',await info());
+await b.close();process.exit()

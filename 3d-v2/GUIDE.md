@@ -52,6 +52,17 @@ Two children, `matvey` and `eva` (Ulyasha is removed). Eva: every animal at home
 - Light and air over the river: `atmos.js` (rays, leaves, wind curls, lights on the water, moths, constellations, driven snow), cloud shadows `shade()` in `sky.js`, wind waves and snow glitter in `valley.js`.
 - Tests: `evening.sh hero query out cartoon|taps` plays a whole evening on dist; `act.sh` in the bear's case shows one game as a strip of frames.
 
+## Speed on a tablet (since 2026-12-31)
+Anton: the game was unplayable on an iPad M4 opened from the Home Screen. Found with test/frame-stat.mjs: the river drew 8.5 to 11.4 million triangles in a frame (balls of the garlands, the sun shadow and the river mirror more than the homes). Now the worst river frame is about 3 million. three.js 0.188 was already the newest, engine time on the processor is 7 to 9 ms and did not change. The real iPad was never measured.
+- Budget: river about 3 M triangles in the worst frame (picture + sun shadow + mirror), a home under 1.7 M. Count after adding things. Hundreds of small copies (balls, bulbs, sparks) get the lowest geometry that still looks round.
+- Layers: 0 and 1 = the picture; 1 = not in the mirror or sun shadow; 3 = `ghost()` doubles, light copies seen only by the sun shadow and the mirror. Sun shadow every 4 to 10 frames, mirror every 2 to 4, lamps of a home every second frame (`st.lamps`).
+- `less.js`: share of the fur and grass blades per level (`LESS`) and how much wider the rest become (`WIDE`).
+- `app.js`: `LEVEL` = six levels (blades, megapixels). `pace()` takes the middle frame of 32 (or of 1.5 s) and steps down within 2 to 4 s, up after 8 s of smooth frames; it notices the 30 fps of power saving. The level is kept in localStorage `river.level`; `?level=0..5` sets it. Simulation: test/pace.mjs.
+- Homes are built behind the picture: no single step should hold the page longer than 0.1 s. Break work with `await rest()`; do not use Raycaster on whole homes (`under()` in nyhomes.js reads the numbers directly and gives the same heights). test/long-tasks.mjs lists the stalls. Known one left: about 1.6 s before the cowshed, a picture upload, seen only in the software renderer.
+- Turning: manifest `orientation: any`, `display: standalone`. iPadOS can keep the old settings of a saved icon until it is removed and added again. If turning is locked, the round button in the menu (portrait + touch only) turns the picture: `#w.t1/.t2`, `app.turned`, localStorage `river.turn`. Check with test/turn.mjs.
+- The «i» dialog in the menu shows frames per second, WebGPU or WebGL, picture size and quality 1 to 6.
+- One noisy measurement proves nothing: the software renderer drifts by 200 ms and more. Repeat with and without the thing at least three times.
+
 ## Rules so scenes can be swapped in one app
 - Add things only to `app.scene`, `app.upd`, `app.taps`. Call `app.on.asleep?.(id)` once the animal sleeps. No global listeners, no intervals.
 - Every scene is started when the child enters and thrown away afterwards, so set every shared uniform you use (S.night, rim, app.dim.g=1, app.minFov) at the start.

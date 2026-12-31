@@ -9,7 +9,7 @@ All sounds were cut, filtered and levelled from the recordings below. No recordi
 
 ## Speech
 
-All files in speech/ were synthesised for this game with Supertonic 3 (Supertone Inc.), a free model that runs offline: code MIT, model OpenRAIL-M (use restrictions apply, no fee). The voices are computer voices, not recordings of people. The texts are our own.
+All files in speech/ that the game uses were synthesised for this game with Google Gemini text-to-speech, voice Charon. It is a computer voice, not a recording of a person. The texts are our own.
 
 ## CC BY 3.0
 
