@@ -1,0 +1,14 @@
+import {chromium} from '/home/claude/w/node_modules/playwright-core/index.mjs';import http from 'http';import fs from 'fs';
+const port=8200+Math.floor(Math.random()*20000),mt={js:'text/javascript',html:'text/html',json:'application/json',jpg:'image/jpeg'},ROOT=process.env.ROOT||'/home/claude/w/dist/';
+http.createServer((q,s)=>{try{let p=decodeURI(q.url.split('?')[0]);if(p=='/')p='/index.html';p=ROOT+p;s.setHeader('content-type',mt[p.split('.').pop()]||'application/octet-stream');s.end(fs.readFileSync(p))}catch(e){s.statusCode=404;s.end()}}).listen(port);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:'--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader --enable-unsafe-swiftshader'.split(' ')});
+const cx=await b.newContext({viewport:{width:+(process.env.W||590),height:+(process.env.H||410)},hasTouch:true,isMobile:true,deviceScaleFactor:1});const p=await cx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://localhost:${port}/?manual&prep&child=eva`);while(!await p.evaluate('!!window.ready'))await new Promise(r=>setTimeout(r,300));
+const W=ms=>new Promise(r=>setTimeout(r,ms)),shot=async n=>{await p.evaluate(()=>{adv(.1);app.around(()=>app.render())});await W(900);await p.screenshot({path:'/tmp/ui_'+n+'.png',timeout:90000})};
+const tap=async id=>{const c=await p.evaluate(id=>{const r=document.getElementById(id).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/3]},id);await p.touchscreen.tap(...c);await W(200)};
+const st=()=>p.evaluate(()=>JSON.stringify({asleep:[...game.asleep],on:game.on,hero:game.hero,cartoon:game.cartoon,menu:game.menu.state,sign:game.menu.cartoon,delay:app.autoDelay,room:game.st.id,state:game.st.id?game.cur?.state:null,busy:game.busy,wish:!!game.wish,b:['b','z','g'].map(i=>document.getElementById(i).className).join('|')}));
+await p.evaluate(()=>adv(4));await shot('menu');await tap('g');console.log('auto in menu',await st());await p.evaluate(async()=>{for(let i=0;i<60&&!game.on;i++){adv(.3);await new Promise(r=>setTimeout(r,5))}adv(3)});console.log('went by itself',await st());
+await p.evaluate(async()=>{for(let i=0;i<60&&!game.st.id;i++){adv(.3);await new Promise(r=>setTimeout(r,20))}adv(1)});await shot('room');console.log('in a home by itself',await st());
+await tap('g');console.log('auto off',await st());await tap('z');console.log('sleep pressed',await st());await p.evaluate(async()=>{for(let i=0;i<200&&game.cur.state!='asleep';i++){adv(.2);await new Promise(r=>setTimeout(r,2))}adv(1)});console.log('then',await st());await shot('sleep');
+await tap('b');await p.evaluate(async()=>{for(let i=0;i<60&&(game.busy||game.st.id);i++){adv(.2);await new Promise(r=>setTimeout(r,5))}});console.log('arrow',await st());await shot('river');
+await b.close();process.exit()
